@@ -49,6 +49,15 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v26: art in four shapes
+
+- Every build renders the art in four shapes (sizes in `src/brand.json` `art`, the launcher's are the source of truth; `ART_SHAPES` and `ART` in `config.mjs`): `cover` 720×500, `hero` 3840×900 (was 1920×450), and new `banner` 3840×640 and `landscape` 1920×1080. Each is `__art/<shape>.png` in the build, `<id>-<shape>.png` in the release and an `assets` key in the index; the shipped manifest's `art` points at all four, and native zips carry them in `__art`.
+- `art.banner` and `art.landscape` (optional, in `manifest.schema.json`, checked like `cover` and `hero`): without them the hero's file is rendered again at their sizes, and with no art at all every shape comes from the screenshot (only the cover gets the title, which now sits at the bottom left).
+- `renderArt` (`pipeline.mjs`, also used by `art-shots`): SVG and HTML open at the shape's own viewport. An SVG's root is sized to the viewport and, unless it sets `preserveAspectRatio`, its viewBox is cropped to cover the shape anchored at 50% 30%, the same as pictures (`object-fit: cover; object-position: center 30%`, was centred). So an old 1920×450 hero still fills the new 3840×900 one.
+- The build warns (⚠) about any art PNG over 6 MB: phones skip art over 8 MB.
+- `art-shots` renders every shape as the build does, and no longer throws on a manifest with `art.screenshots`.
+- The starter's `art/hero.svg` is 3840×900 with its key visual in the middle 40% of the width and the top 55% of the height.
+
 ## v25: phones join in `dev` for any game that takes them
 
 - `dev.mjs`: a game with `phone-pads.js` (phones as controllers, not a party game) now gets the local relay too, listening on the Wi-Fi like a party game's, so its "Connect a phone" card opens a room and a real phone can join. Before, `dev` only started the relay for `online` and `party` games, and the card said it couldn't reach the game server. Which relay `dev` starts is `devRelay(manifest, { phonePads })` in `local-relay.mjs`, tested in `dev-relay.test.mjs`.

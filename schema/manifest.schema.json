@@ -399,6 +399,16 @@
           "minLength": 1,
           "maxLength": 512
         },
+        "banner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "landscape": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
         "screenshots": {
           "maxItems": 8,
           "type": "array",

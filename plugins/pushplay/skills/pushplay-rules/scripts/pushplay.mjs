@@ -7,7 +7,7 @@
 //   pushplay check [id ...]           build the games and play them headlessly; must pass before pushing
 //   pushplay setup                    install the headless browser the check plays games in
 //   pushplay art [id] [--dry] …       painted art from your own image API key (asks before it costs anything)
-//   pushplay art-shots [id]           render a game's cover, banner and art pages to look at
+//   pushplay art-shots [id]           render a game's art in every shape, and its art pages, to look at
 //   pushplay update-runtime           bring the runtime files of JavaScript games up to this kit's
 //   pushplay promote <id> …           move a workshop game into its own repo
 //   pushplay where                    print the folder the kit is unpacked in (its templates, its Playwright)

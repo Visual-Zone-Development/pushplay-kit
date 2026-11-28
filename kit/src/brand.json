@@ -13,8 +13,16 @@
       "height": 500
     },
     "hero": {
+      "width": 3840,
+      "height": 900
+    },
+    "banner": {
+      "width": 3840,
+      "height": 640
+    },
+    "landscape": {
       "width": 1920,
-      "height": 450
+      "height": 1080
     }
   },
   "topic": "pushplay-game",

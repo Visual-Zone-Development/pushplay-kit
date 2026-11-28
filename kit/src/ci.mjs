@@ -8,8 +8,9 @@
 //                  its own release (branchReleaseTag), each with its own index.
 // With no STAGE both run in one go (local runs and tests).
 //
-// The release holds one index (INDEX_ASSET) plus, per game: <id>-web.zip, <id>-cover.png,
-// <id>-hero.png and <id>-screenshot.png. A failed build keeps the game's last good build
+// The release holds one index (INDEX_ASSET) plus, per game: <id>-web.zip (and a zip per native
+// platform), the art as <id>-cover.png, <id>-hero.png, <id>-banner.png and <id>-landscape.png,
+// and <id>-screenshot.png. A failed build keeps the game's last good build
 // and records the error, so the launcher can show "build failed" instead of losing the game.
 //
 // DRY_RUN=1 skips GitHub entirely and writes the index to the work folder (used by tests).

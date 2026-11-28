@@ -12,7 +12,7 @@ PushPlay is a launcher: it follows a game's GitHub repo and plays its builds on 
 ## 1. What every game must do, whatever it is built with
 
 1. **A manifest.** `pushplay.json` next to the game (the repo root, or `games/<id>/` in a workshop repo of many games). Required: `id` (permanent: saves and the listing follow it), `name`, `entry` (or `release`, for a game that plays from its normal releases) and `inputs`, which the check plays the game by. The check asks for a `description` and `tags` with a ⚠; a finished game always has both. Every field, which fields each kind of game needs, the Plays-on labels and the fix for each check message: [manifest.md](references/manifest.md).
-2. **Art.** `art/cover` at 720×500 **with** the title, `art/hero` at 1920×450 **without** it (`.svg`, `.html`, `.png`, `.jpg` or `.webp`). The check passes a new game with placeholder art but notes it: a game isn't finished until it has its own. The `cover-art` skill makes both.
+2. **Art.** `art/cover` at 720×500 **with** the title, `art/hero` at 3840×900 **without** it (`.svg`, `.html`, `.png`, `.jpg` or `.webp`). The build also makes a 3840×640 banner and a 1920×1080 landscape, from the hero's file unless `art.banner` / `art.landscape` name their own, so keep the hero's key visual in the middle 40% of the width and the top 55% of the height, and its lower left dark and free of text. The check passes a new game with placeholder art but notes it: a game isn't finished until it has its own. The `cover-art` skill makes them.
 3. **A build PushPlay can use**, one of:
    - the folder as it is (`entry.web`, usually `index.html`), or the repo's npm `build` script (output `dist`);
    - the game's own build: `"build": { "outputs": { "web": "export/web", "linux-x64": "export/linux" } }` names the finished folder per platform and each `entry.<platform>` is a path inside it. The folders are committed, made by `"build": { "command": "…" }`, or handed over by the repo's own workflow as an Actions artifact;
@@ -53,7 +53,7 @@ Run it from the game's repo. It never leaves a file in the repo except what the 
 | `pushplay check [id ...]` | Build and play the games headlessly; prints ✗ problems, ⚠ notes and the absolute paths of the cover, hero and screenshot PNGs |
 | `pushplay setup` | Install the headless browser the check uses (the first `check` tries by itself) |
 | `pushplay art [id] [--dry] [--approve <$>]` | Painted art from the user's own image API key (asks before any cost) |
-| `pushplay art-shots [id]` | Render the game's art pages to PNG and print their paths |
+| `pushplay art-shots [id]` | Render every art shape (cover, hero, banner, landscape) as the build does, and the other art pages, to PNG and print their paths |
 | `pushplay update-runtime` | Replace the runtime files in JavaScript games with the kit's current ones |
 | `pushplay promote <id> [--repo owner/name] [--private] [--keep]` | Move a workshop game into its own repo |
 | `pushplay where` / `pushplay version` | The folder the kit is unpacked in (`templates/`, `node_modules/playwright`) / the kit version |

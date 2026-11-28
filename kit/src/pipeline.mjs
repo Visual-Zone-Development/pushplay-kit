@@ -4,7 +4,7 @@ import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, open
 import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
 import { chromium } from 'playwright'
-import { ART, ART_FONTS, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, RUNTIME_FILES, RUNTIME_HEADER_RE, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { ART, ART_FONTS, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, RUNTIME_FILES, RUNTIME_HEADER_RE, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
 import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
@@ -169,17 +169,18 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
       warnings.push(...play.warnings)
       if (play.errors.length) throw new GameError(id, play.errors.join('\n'))
     }
-    for (const kind of ['cover', 'hero']) await renderArt(browser, server, manifest, kind, join(out, ART_DIR, `${kind}.png`))
+    for (const kind of ART_SHAPES) await renderArt(browser, server, manifest, kind, join(out, ART_DIR, `${kind}.png`))
   } finally {
     await server.close()
     await relay?.close()
   }
+  warnings.push(...artSizeWarnings(out))
   if (Object.keys(natives).length) warnings.push(`${Object.keys(natives).join(', ')} not played: only web builds are play-tested`)
   // The launcher serves pre-compressed files as what they hold; the phone app's game view can't.
   if (webEntry && hasPrecompressed(out)) warnings.push(`this web build has pre-compressed files (.br or .gz). They play in the launcher but not in the phone app: export without compression (Unity: Compression Format "Disabled", or turn on Decompression Fallback) if the game should play on phones`)
 
   // 4. The manifest the launcher sees: built entry and generated art.
-  const art = { cover: `${ART_DIR}/cover.png`, hero: `${ART_DIR}/hero.png`, ...(webEntry ? { screenshots: [`${ART_DIR}/screenshot.png`] } : {}) }
+  const art = { ...Object.fromEntries(ART_SHAPES.map((kind) => [kind, `${ART_DIR}/${kind}.png`])), ...(webEntry ? { screenshots: [`${ART_DIR}/screenshot.png`] } : {}) }
   const shipped = shippedFor(webEntry ? { web: webEntry } : Object.fromEntries(Object.entries(natives).map(([p, n]) => [p, n.entry])), art)
   if (webEntry) {
     writeFileSync(join(out, MANIFEST_FILE), JSON.stringify(shipped, null, 2) + '\n')
@@ -1251,29 +1252,60 @@ function fontFaces(base) {
     .join('\n')
 }
 
-/** Render the game's own art (svg/html/image) at the exact size, or generate it from the screenshot. */
-async function renderArt(browser, server, manifest, kind, target) {
+/** The file a shape is drawn from: its own, else (banner and landscape) the hero's, else none (made from the screenshot). */
+export const artSource = (manifest, kind) => manifest.art?.[kind] ?? (ART_FROM_HERO.includes(kind) ? manifest.art?.hero : undefined)
+
+/**
+ * Render one shape of the game's art at its exact size. SVG and HTML open as documents at the
+ * shape's own viewport (so they can use the bundled fonts and lay out for each shape); an SVG's
+ * root is sized to the viewport and, unless it sets its own preserveAspectRatio, cropped like a
+ * picture. Pictures fill the shape (object-fit: cover), anchored at the centre and 30% down.
+ * With no source, the shape is made from the screenshot (the cover with the title).
+ * `errors` collects the page's errors, for art-shots.
+ */
+export async function renderArt(browser, server, manifest, kind, target, { errors } = {}) {
   const size = ART[kind]
   const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 })
+  if (errors) {
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  }
   try {
-    const source = manifest.art?.[kind]
+    const source = artSource(manifest, kind)
     if (source && /\.(svg|html)$/i.test(source)) {
-      // Open SVG/HTML as a document (not an <img>) so it can use the bundled fonts.
       await page.goto(`${server.url}/__src/${encodeURI(source)}`, { waitUntil: 'load' })
-      await page.evaluate(async (css) => {
+      await page.evaluate(async ({ css, size }) => {
         const doc = document.documentElement
-        const style =
-          doc.namespaceURI === 'http://www.w3.org/2000/svg'
-            ? document.createElementNS('http://www.w3.org/2000/svg', 'style')
-            : document.createElement('style')
+        const svg = doc.namespaceURI === 'http://www.w3.org/2000/svg'
+        if (svg) fitSvg(doc)
+        const style = svg ? document.createElementNS('http://www.w3.org/2000/svg', 'style') : document.createElement('style')
         style.textContent = css
         ;(document.head ?? doc).appendChild(style)
         await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})))
         await document.fonts.ready
-      }, fontFaces(server.url))
+
+        // Fill the viewport like a picture with object-fit: cover at 50% 30%: the drawing is
+        // scaled to cover the shape and the viewBox is cropped to what shows.
+        function fitSvg(root) {
+          const plain = (v) => (/^\s*\d+(\.\d+)?(px)?\s*$/.test(v ?? '') ? parseFloat(v) : 0)
+          const vb = root.viewBox?.baseVal
+          const box = vb && vb.width > 0 && vb.height > 0 ? [vb.x, vb.y, vb.width, vb.height] : plain(root.getAttribute('width')) && plain(root.getAttribute('height')) ? [0, 0, plain(root.getAttribute('width')), plain(root.getAttribute('height'))] : null
+          root.setAttribute('width', size.width)
+          root.setAttribute('height', size.height)
+          if (!box) return
+          if (root.hasAttribute('preserveAspectRatio')) {
+            if (!vb?.width) root.setAttribute('viewBox', box.join(' '))
+            return
+          }
+          const [x, y, w, h] = box
+          const scale = Math.max(size.width / w, size.height / h)
+          const [cw, ch] = [size.width / scale, size.height / scale]
+          root.setAttribute('viewBox', `${x + (w - cw) * 0.5} ${y + (h - ch) * 0.3} ${cw} ${ch}`)
+        }
+      }, { css: fontFaces(server.url), size })
     } else if (source) {
       await page.setContent(
-        `<style>html,body{margin:0;background:#000}img{display:block;width:${size.width}px;height:${size.height}px;object-fit:cover}</style>` +
+        `<style>html,body{margin:0;background:#000}img{display:block;width:${size.width}px;height:${size.height}px;object-fit:cover;object-position:center 30%}</style>` +
           `<img src="${server.url}/__src/${encodeURI(source)}">`
       )
       await page.locator('img').evaluate((img) => img.decode())
@@ -1289,16 +1321,28 @@ async function renderArt(browser, server, manifest, kind, target) {
   }
 }
 
+/** A warning for each rendered art PNG over ART_WARN_BYTES. */
+function artSizeWarnings(out) {
+  const mb = (bytes) => (bytes / 1024 / 1024).toFixed(1)
+  return ART_SHAPES.flatMap((kind) => {
+    const file = join(out, ART_DIR, `${kind}.png`)
+    const size = existsSync(file) ? statSync(file).size : 0
+    return size > ART_WARN_BYTES
+      ? [`${ART_DIR}/${kind}.png is ${mb(size)} MB (phones skip art over 8 MB): keep each picture under ${mb(ART_WARN_BYTES)} MB with fewer fine details and less noise or grain`]
+      : []
+  })
+}
+
 const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
-/** Screenshot + title. Used only when a game ships no art. */
+/** Screenshot (+ title on the cover). Used for a shape the game has no art for. */
 function fallbackArt(kind, name, base, size) {
   const cover = kind === 'cover'
   return `<style>${fontFaces(base)}
     html,body{margin:0;width:${size.width}px;height:${size.height}px;overflow:hidden;background:#0d0f14}
     img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.1)}
     .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(13,15,20,.92),rgba(13,15,20,.15) 65%)}
-    h1{position:absolute;left:36px;right:36px;bottom:120px;margin:0;color:#fff;
+    h1{position:absolute;left:36px;right:36px;bottom:40px;margin:0;color:#fff;
       font:700 64px/1 'Chakra Petch',sans-serif;text-shadow:0 2px 12px rgba(0,0,0,.5)}
   </style><img src="${base}/${ART_DIR}/screenshot.png"><div class="shade"></div>${cover ? `<h1>${escapeHtml(name)}</h1>` : ''}`
 }
@@ -1325,7 +1369,7 @@ function packageGame(id, out, { web, natives, shippedFor, art }) {
     writeFileSync(join(stage, MANIFEST_FILE), JSON.stringify(shippedFor({ [platform]: native.entry }, art), null, 2) + '\n')
     files[platform] = zipDir(stage, platform)
   }
-  for (const kind of ['cover', 'hero', ...(web ? ['screenshot'] : [])]) {
+  for (const kind of [...ART_SHAPES, ...(web ? ['screenshot'] : [])]) {
     const dest = join(distDir, `${id}-${kind}.png`)
     copyFileSync(join(out, ART_DIR, `${kind}.png`), dest)
     files[kind] = describeFile(dest)

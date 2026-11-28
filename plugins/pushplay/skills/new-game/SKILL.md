@@ -94,15 +94,16 @@ Run `pushplay check` after each milestone and fix every ✗.
   - `inputs` (required): the inputs the whole game is playable with; drop `"mouse"` or `"touch"` only when gameplay genuinely can't, and say so on the title screen.
   - `online` if the game is networked (the `--online` scaffold sets it), or `party` for a party game (`--party` sets it), or `phone: { orientation }` for a phone game (`--phone` sets it; it needs `"touch"` in `inputs`).
 - **Art** (use the `cover-art` skill):
-  - `art/cover.svg`: 720×500, big title, bottom 110px clear.
-  - `art/hero.svg`: 1920×450, no text, key visual on the right.
+  - `art/cover.svg`: 720×500, big title.
+  - `art/hero.svg`: 3840×900, no text, key visual in the middle 40% of the width and the top 55% of the height, lower left dark. The build draws the banner (3840×640) and the landscape (1920×1080) from it.
   - Both use DESIGN.md's palette, font and hero object; see the style's sheet in the `art-styles` skill.
-- **Check and review:** run `pushplay check`, then **open the three PNGs it lists** (if the screenshot doesn't show real gameplay, see *The library screenshot* in the `cover-art` skill):
+- **Check and review:** run `pushplay check`, then **open the PNGs it lists** (the four art shapes and the screenshot; if the screenshot doesn't show real gameplay, see *The library screenshot* in the `cover-art` skill):
   - Does the cover read at thumbnail size?
   - Is the title legible?
+  - Do the banner and the landscape still show the hero's key visual whole?
   - Does the screenshot show real gameplay or the title?
 
-  Refine and re-run until all three look good.
+  Refine and re-run until all of them look good.
 
 ## 7. Ship
 Update DESIGN.md if the design drifted (set Status to shipped, add a Changelog entry). Use the `release-notes` skill for the player-facing notes. Commit (`Add <Name>`).
