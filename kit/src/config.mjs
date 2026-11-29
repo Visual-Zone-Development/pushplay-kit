@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 26
+export const KIT_VERSION = 27
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -110,6 +110,38 @@ export const VIEWPORT_PHONE = {
 }
 /** Smallest text a phone game may draw, in game units of a 720-wide (short side) space: about 4.5 mm on a 6.1" phone. */
 export const PHONE_MIN_TEXT_PX = 32
+
+/**
+ * The TV pass (tv-pass.mjs): what decides whether a game earns the TV label. A 1080p Android TV
+ * gives the app's WebView 960×540 CSS pixels at 2×, and the app's device hint says it is slow.
+ */
+export const VIEWPORT_TV = { width: 960, height: 540, deviceScaleFactor: 2 }
+export const TV_DEVICE = { kind: 'tv', performance: 'low' }
+/** The kit version whose runtime files first follow the device hint (fit.js draws at 1×, save.js starts graphics on low). */
+export const TV_RUNTIME_KIT = 26
+/** The runtime files that follow the hint: each one a game has must be from TV_RUNTIME_KIT or later. */
+export const TV_RUNTIME_FILES = ['fit.js', 'save.js', 'settings.js']
+/**
+ * Smallest text a game may draw on a TV, in game units of an 800-tall space: 10 CSS px of the TV's
+ * 540, 20 px on a 1080p panel, and the smallest label the kit's own party lobby draws. Well under
+ * the 24 px the rules ask of menus and HUD: it catches text nobody can read from a sofa.
+ */
+export const TV_MIN_TEXT_PX = 15
+/**
+ * The frame-time step: how much the CPU is slowed (CDP Emulation.setCPUThrottlingRate), how long
+ * the game is played that way, how much of that is left out while it settles, and the frame rate
+ * under which the mobile app calls a session slow (its SLOW_DEFAULTS.fps, pad-shell.ts).
+ *
+ * All four, and TV_MIN_TEXT_PX above, are FIRST GUESSES. None has been measured against a real
+ * Chromecast, Google TV Streamer or Fire TV yet: they are tuned from real TVs in
+ * Visual-Zone-Development/pushplay#70. Until then the step only catches a game that is far too
+ * heavy. It promises no frame rate on a streaming stick: it runs in a headless browser on a build
+ * server, with a software GPU, not on a TV's.
+ */
+export const TV_CPU_THROTTLE = 4
+export const TV_PLAY_MS = 20_000
+export const TV_SETTLE_MS = 2000
+export const TV_SLOW_FPS = 24
 
 /** Online games: the hosted relay (wss://), and the port of the local one `npm run dev` starts. */
 export const RELAY_URL = brand.relayUrl ?? ''

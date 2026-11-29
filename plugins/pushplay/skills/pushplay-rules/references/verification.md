@@ -18,9 +18,38 @@ The check runs the game with the launcher's object present (`window.pushplay`), 
 | **A native build** | `entry.<platform>` other than `web` | The entry must exist in its folder and be a real program for that platform (ELF, AppImage or `#!` script on Linux; `.exe` on Windows; the binary inside `.app/Contents/MacOS/` on Mac). It is not play-tested. |
 | **No web build at all** | | `art.cover` and `art.hero` are required: there is no screenshot to generate them from. |
 
+| **Any web build that passed** | | Last, the **TV pass**, which is earned and never fails the check: see below. |
+
 For every game it fails on: missing `inputs`, an entry that doesn't exist, a `build.outputs` folder that doesn't exist. A missing or too-short `description`, missing `tags` and placeholder art are ⚠ notes, listed again at the end as what is left "before you share it": the game passes, but it isn't finished until they are done. For a runtime-file game it also fails on an F10 binding, a pause that doesn't happen and a blank screen after 3 s; it warns on console errors, `localStorage` keys that don't start with the game id, `menu.js` not being imported, `input.attach` never being called and a missing `window.__game`.
 
 If the headless browser can't be installed (some cloud sandboxes block the download; `pushplay setup` is the command that installs it), still do every other step, then push: the Actions run does the same check and its summary page lists the problems.
+
+## The TV pass
+
+Once a web build has passed everything above, the check plays it once more as a TV shows it, to decide whether it earns the **TV** label (what a TV lists). This pass is **earned, not required**: it never fails the check, never changes the exit code and prints no ✗ or ⚠. Its result is one of:
+
+```
+TV label: earned. Frame time with the CPU slowed 4×: median 16.7 ms, 95th percentile 16.7 ms (60 frames a second over 18 s of play).
+TV label: not earned. The game still passes and is published; it just isn't listed for TVs. Why:
+  - <one line per reason>
+TV label: not checked (<why>).
+```
+
+Don't treat "not earned" as a failed check. Tell the user what it says and ask whether the game is meant for a TV before changing anything: a phone-portrait game or a keyboard-and-mouse game is right not to earn it.
+
+It runs at 960×540 CSS px and DPR 2 with `window.pushplay.device = { kind: 'tv', performance: 'low' }`. All five conditions must hold:
+
+| # | Condition | How the pass checks it | The usual fix |
+|---|---|---|---|
+| 1 | Plays with what a TV has | `"gamepad"` in `inputs`, or `"party": true`, or `phone-pads.js` in the game. Then, with no controller connected, Enter (the remote's OK) on the title up to three times: `state.screen` must leave `title` for `playing` (or `lobby` in a party or online game). If it lands on another screen (one that asks for a controller), a virtual pad is paired and A must reach `playing`. | Build the title with `createMenu` and make its first item start play. List `"gamepad"` only if it really plays with one. |
+| 2 | Back opens its menu | In `playing`, the pass does what the app does on Back: it calls the `onPause` callbacks of `window.pushplay` and dispatches `pushplay:pause`. `state.screen` must become `paused`. A party game can't reach play without phones, so the party check sends the same event while its headless phones are playing. | `input.onPause(() => { if (state.screen === 'playing') pause() })`, as the starters have. |
+| 3 | Reads from the sofa | The largest canvas covers the 960×540 window (4 px of slack), and no `fillText` on a canvas in the page is under 15 px in game units of an 800-tall space. | `fitCanvas(…, { fill: true })` and the `screen-shapes` skill for bars; raise the font size for text (24 px is the rule for menus and HUD in [screens.md](screens.md); 15 is the floor). |
+| 4 | Follows the device hint | `fit.js`, `save.js` and `settings.js` (next to `game.js`, or in `src/`) carry `runtime v26` or later in their header. A game with no runtime files instead must not have a canvas of 1920×1080 pixels or more. | `pushplay update-runtime`, then look at the Settings screen (it gained a Graphics row in v26), check and push. |
+| 5 | Isn't grossly slow | A second visit: started the same way, then the CPU is slowed 4× (CDP `Emulation.setCPUThrottlingRate`) for 20 s while a virtual pad moves the stick in a circle and presses A every 2.5 s (a lobby is left to wait). After the first 2 s, the page's animation frames must average 24 a second or more. | Do less on `settings.data.quality === 'low'` (the default on a TV): see *Performance* in [screens.md](screens.md), and the `performance-pass` skill. |
+
+Read the frame-time line for what it is. The pass runs in headless Chromium on a software renderer, so it only catches a game that is far too heavy: it promises no frame rate on a streaming stick, a WebGL game can fail here and still play on a real TV, and a game that passes can still be slow on a weak one. The 4×, the 24 frames a second and the 15 px are first guesses, to be tuned against real TVs.
+
+`KIT_SKIP_TV=1 pushplay check` leaves the pass out (about 25 seconds per web game) while working on something unrelated. Run the check without it before pushing a change that could affect the TV label; the GitHub build always runs it.
 
 ## The matrix (a JavaScript game on the runtime files)
 
@@ -33,6 +62,7 @@ The check covers these headlessly; cover them for real too. Run the `input-walkt
 | Mouse only | hands off the keyboard | every menu by click; pause button works; gameplay if `inputs` includes `"mouse"` (the check's mouse-only pass backs the Desktop label) |
 | Touch | DevTools device mode (touch emulation) | every menu by tap; pause button; prompts say "Tap"; gameplay if `inputs` includes `"touch"` |
 | Phone (games with `phone`) | DevTools device mode at 390×844 or 844×390, DPR 3, touch only; or `pushplay dev --host` and a real phone on the same Wi-Fi | menus by tap; on-screen controls where needed and hidden with a controller; text ≥ 32px; nothing under the notch or home bar; `visibilitychange` pauses and saves |
+| TV (to earn the TV label) | `pushplay check` prints the TV pass; on a real TV, the PushPlay app with only its remote, then with a controller paired | OK on the remote starts the game from the title; Back opens the app's menu and the game is paused behind it; no bars; text readable from across the room; it doesn't crawl |
 | Scaling | resize the window to 1920×1080 (a TV) and 1024×768 (an iPad), then DevTools device mode at DPR 2; the `screen-shapes` skill's script does every shape | fills the screen with no bars (`fill: true`), HUD on the real edges, menus centred, crisp text, no blur or clipping; a phone-portrait game draws a designed backdrop beside its play area |
 | `pushplay check` | | passes; the screenshot shows real content; `window.__game.state.screen` exposed |
 | Every screen, every input | the `input-walkthrough` skill | every screen works with each input alone, or the report explains why not |

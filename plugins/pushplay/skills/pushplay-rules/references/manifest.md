@@ -86,6 +86,7 @@ PushPlay derives where a game plays from the manifest and the check's passes. If
 | **Tablet** | A landscape game with `"touch"` in `inputs`. Without `"touch"` it is listed as "Needs a controller". |
 | **Phone** | `phone` set, `"touch"` in `inputs`, and a green phone pass (touch only at 390×844 or 844×390, DPR 3). The `mobile-port` skill gets a game there. |
 | **Party** | `"party": true`. |
+| **TV** | A green TV pass, the one part of the check that is earned and can't fail a build: at a TV's 960×540 the game plays with a controller or phones, the remote's OK gets it going, Back opens its pause menu, it shows no bars and no tiny text, its runtime files are v26 or later, and it isn't grossly slow with the CPU slowed. The check prints why when it isn't earned: see *The TV pass* in [verification.md](verification.md). |
 
 ## What the check says, and the fix
 
