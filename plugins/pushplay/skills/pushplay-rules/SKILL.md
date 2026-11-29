@@ -11,7 +11,7 @@ PushPlay is a launcher: it follows a game's GitHub repo and plays its builds on 
 
 ## 1. What every game must do, whatever it is built with
 
-1. **A manifest.** `pushplay.json` next to the game (the repo root, or `games/<id>/` in a workshop repo of many games). Required: `id` (permanent: saves and the listing follow it), `name`, `entry` (or `release`, for a game that plays from its normal releases) and `inputs`, which the check plays the game by. The check asks for a `description` and `tags` with a ⚠; a finished game always has both. Every field, which fields each kind of game needs, the Plays-on labels and the fix for each check message: [manifest.md](references/manifest.md).
+1. **A manifest.** `pushplay.json` next to the game (the repo root, or `games/<id>/` in a workshop repo of many games). Required: `id` (permanent: saves and the listing follow it), `name`, `entry` (or `release`, for a game that plays from its normal releases) and `inputs`, which the check plays the game by. The check asks for a `description` and `tags` with a ⚠; a finished game always has both. Every field, which fields each kind of game needs, the Plays on and Plays with labels and the fix for each check message: [manifest.md](references/manifest.md).
 2. **Art.** `art/cover` at 720×500 **with** the title, `art/hero` at 1920×450 **without** it (`.svg`, `.html`, `.png`, `.jpg` or `.webp`). The check passes a new game with placeholder art but notes it: a game isn't finished until it has its own. The `cover-art` skill makes both.
 3. **A build PushPlay can use**, one of:
    - the folder as it is (`entry.web`, usually `index.html`), or the repo's npm `build` script (output `dist`);
@@ -97,7 +97,7 @@ Broken most often:
 | Make a game / change, tune, improve or fix one | `new-game` / `improve-game` |
 | Set up any existing game for PushPlay, any engine | `port-game` |
 | A finished workshop game ready for Discover or its own repo | `promote-game` |
-| `pushplay.json`, tags, inputs, Plays-on labels | [manifest.md](references/manifest.md) in this skill |
+| `pushplay.json`, tags, inputs, the Plays on and Plays with labels | [manifest.md](references/manifest.md) in this skill |
 | The runtime files' calls, or refreshing them | `pushplay-runtime` |
 | Cover, banner, library screenshot, shots and clips | `cover-art` |
 | Every screen with each input alone / phone and tablet play | `input-walkthrough` / `mobile-port` |

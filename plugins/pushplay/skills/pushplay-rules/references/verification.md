@@ -59,7 +59,7 @@ The check covers these headlessly; cover them for real too. Run the `input-walkt
 |---|---|---|
 | Controller | pad plugged into `pushplay dev`, or on the Deck / Legion Go | every screen; Start pauses; B never quits anything without a menu |
 | Keyboard only | hands off the mouse, no pad | Enter starts, Esc pauses, Backspace backs, every action reachable, prompts show key names |
-| Mouse only | hands off the keyboard | every menu by click; pause button works; gameplay if `inputs` includes `"mouse"` (the check's mouse-only pass backs the Desktop label) |
+| Mouse only | hands off the keyboard | every menu by click; pause button works; gameplay if `inputs` includes `"mouse"` (the check's mouse-only pass backs the Keyboard & mouse label) |
 | Touch | DevTools device mode (touch emulation) | every menu by tap; pause button; prompts say "Tap"; gameplay if `inputs` includes `"touch"` |
 | Phone (games with `phone`) | DevTools device mode at 390×844 or 844×390, DPR 3, touch only; or `pushplay dev --host` and a real phone on the same Wi-Fi | menus by tap; on-screen controls where needed and hidden with a controller; text ≥ 32px; nothing under the notch or home bar; `visibilitychange` pauses and saves |
 | TV (to earn the TV label) | `pushplay check` prints the TV pass; on a real TV, the PushPlay app with only its remote, then with a controller paired | OK on the remote starts the game from the title; Back opens the app's menu and the game is paused behind it; no bars; text readable from across the room; it doesn't crawl |

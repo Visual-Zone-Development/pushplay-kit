@@ -61,14 +61,14 @@ touch.draw(ctx) // last, over the HUD; draws nothing unless input.mode === 'touc
 
   | Topic | What phone.md adds for PushPlay |
   |---|---|
-  | Plays-on labels | Handheld & controller, Desktop, Tablet, Phone and Party are read from `pushplay.json` and backed by `pushplay check`. Phone needs `"phone": { "orientation": … }`, `"touch"` in `inputs` and a green phone pass |
+  | Labels | Plays on (Phone, Tablet, TV, PC & handheld) and Plays with (Controller, Keyboard & mouse, Touch, Phones as controllers, Motion) are worked out from `pushplay.json` and backed by `pushplay check`. Phone needs `"phone": { "orientation": … }`, `"touch"` in `inputs` and a green phone pass; Touch needs `"touch"` in `inputs` and a green touch pass |
   | The spaces | 1280×800 is the default (the Deck's screen and the launcher's window). Phone spaces are `fitCanvas` with `{ w: 720, h: 1280 }` or `{ w: 1280, h: 720 }`, set up by `pushplay new-game <id> --phone portrait\|landscape`. `input.attach(canvas, w, h)` agrees with the manifest's `phone` field. `"orientation": "any"` swaps layouts on `fit.onResize`. A 1280×720 game letterboxes on the Deck (1280×720 in 1280×800) |
   | Fill the screen | `fitCanvas(canvas, { w, h, fill: true })` (kit v11), `fit.w` / `fit.h`, `fit.minW` × `fit.minH`, `fit.onResize`. `input` and `touch.js` follow the live size on their own |
   | Safe areas | `fit.safe` → `{ top, right, bottom, left }`, e.g. `x = fit.safe.left + 32`. Use it instead of reading `env(safe-area-inset-*)` yourself |
   | Thumb zones | measured from `fit.safe.top` / `fit.safe.bottom`; `touch.js` is the stick and buttons; `menu.js` centres menu items |
   | Text and tap sizes | the phone pass measures text, and the check fails under 32 px; sizes scale with `settings.data.textScale` |
   | What phones can't do | there is no `b`: the kit settings screen has a Back item (`{ id: 'back', label: 'Back' }`) and `touch.js` can give `b` a button. `input.label()` says "Tap". `input.onPause` lands on `paused` (it does in a kit starter). `audio.js` resumes on the next input. `fitCanvas` caps at `maxDpr`. The PushPlay app rotates a game with a fixed `orientation`: don't write your own orientation-lock code |
-  | Controllers on tablets | `input.js` reads the Gamepad API, `input.mode` becomes `'gamepad'`, `touch.js` draws nothing unless `input.mode === 'touch'`, and extra pads are `input.pads[i]`. This is what earns Handheld & controller and Desktop for a phone game |
+  | Controllers on tablets | `input.js` reads the Gamepad API, `input.mode` becomes `'gamepad'`, `touch.js` draws nothing unless `input.mode === 'touch'`, and extra pads are `input.pads[i]`. This is what earns Controller and PC & handheld for a phone game |
   | Online games on phones | `net.js` reconnects to the same room and seat; see [online-netcode.md](online-netcode.md) |
   | Party games on a tablet | the tablet is the TV running `game.js`: the QR code, `party.js`, the 1280×800 TV layout; see [party.md](../party.md) |
   | The phone check pass | the mouse-only pass; the phone pass at 390×844 / 844×390 at DPR 3, expecting `state.screen === 'paused'`; the 32 px text failure; `"orientation": "any"` runs both sizes |

@@ -14,7 +14,7 @@ Every way in ends the same way, in the launcher: **Add game → Connect GitHub**
 | **Nothing yet, and you code** | Press **Use this template** on the [starter repo](https://github.com/Visual-Zone-Development/pushplay-games), or run `pushplay new-game my-game` in an empty folder. Push. | The same. The starter has working title, pause and settings screens. |
 | **A game, in any engine, that already publishes releases** | Nothing: the launcher plays the zips on your normal releases. Add a [`pushplay.json` with `release`](#play-from-your-normal-releases) to give it a name, tags and art. | Your normal build, in the library. No workflow, no second export. |
 | **A plain HTML game in a repo** | Nothing: the launcher plays it from the latest commit. | The game, with a made-up cover. |
-| **Any game, and you want every version checked and listed** | Add `pushplay.json`, two pictures and [the workflow file](#the-workflow-file). In the launcher, **Set up auto-builds** on the game's page (or in Settings, under the repo) opens a pull request that adds the workflow file and a starter manifest. | Every push (or every release you publish) is checked and published to a `pushplay-latest` release. The game gets rendered art and "Plays on" labels, and can be listed on Discover and played in the phone app. |
+| **Any game, and you want every version checked and listed** | Add `pushplay.json`, two pictures and [the workflow file](#the-workflow-file). In the launcher, **Set up auto-builds** on the game's page (or in Settings, under the repo) opens a pull request that adds the workflow file and a starter manifest. | Every push (or every release you publish) is checked and published to a `pushplay-latest` release. The game gets rendered art and its Plays on and Plays with labels, and can be listed on Discover and played in the phone app. |
 
 What each level adds:
 
@@ -92,7 +92,26 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `phone` | `{ "orientation": "portrait" \| "landscape" \| "any" }` for a game laid out for a phone (see [Phones](#phones)). `inputs` must then include `"touch"`. |
 | `movedFrom` | Written by `pushplay promote` so players' copies follow a game to its new repo. Don't edit it. |
 
-The library's "Plays on" labels are worked out from the manifest and the check, never typed in: **Handheld & controller**; **Desktop** (`keyboard` and `mouse` in `inputs`); **Tablet** (a landscape game with `touch`; "Needs a controller" without); **Phone** (`phone`, `touch` and a passing phone check); **Party** (`party`); **TV** (the check's TV pass: see [TVs](#tvs)).
+A game's labels are worked out from the manifest and the check, never typed in. There are two lists. **Plays on** says which screens it plays on:
+
+| Plays on | What earns it |
+|---|---|
+| **Phone** | `phone`, `touch` in `inputs`, and a passing phone check (see [Phones](#phones)) |
+| **Tablet** | `touch` or `gamepad` in `inputs` |
+| **TV** | The check's TV pass (see [TVs](#tvs)) |
+| **PC & handheld** | The check's controller pass, or its keyboard and mouse passes: anything the launcher runs, on a PC, a Steam Deck or another handheld |
+
+**Plays with** says how it is controlled:
+
+| Plays with | What earns it |
+|---|---|
+| **Controller** | `gamepad` in `inputs` and the controller pass |
+| **Keyboard & mouse** | `keyboard` and `mouse` in `inputs` and both passes, the mouse-only one included |
+| **Touch** | `touch` in `inputs` and the touch pass |
+| **Phones as controllers** | `party`, or a game that takes phones as controllers and passes that check (see [Phones as controllers](#phones-as-controllers-any-game)) |
+| **Motion** | A game that takes phones and reads their motion (swings, tilt) |
+
+A game plays on a device when the screen matches and the device has one of its controls. A phone has touch; a tablet has touch and phones; a TV has phones; a handheld has its controller and phones; a desktop has a keyboard and mouse, and phones. Each also has a controller once one is paired or plugged in. So a controller-only game is listed on a tablet or a TV with "Pair a controller to play", and a keyboard-and-mouse game doesn't show as playable on a Steam Deck. A TV remote is not a control: it drives menus.
 
 ## The art
 
@@ -545,7 +564,7 @@ A game earns the **Phone** label when it is laid out for a phone, plays with tou
 "phone": { "orientation": "portrait" }
 ```
 
-`orientation` is `"portrait"`, `"landscape"`, or `"any"` for a game that lays itself out both ways. A game that stays in a landscape handheld layout with `touch` in `inputs` earns **Tablet** instead.
+`orientation` is `"portrait"`, `"landscape"`, or `"any"` for a game that lays itself out both ways. A game that stays in a landscape handheld layout earns **Tablet** instead, and plays there by touch when `touch` is in `inputs` (with only `gamepad`, once a controller is paired). A party game doesn't earn Phone: a phone joins one as a controller.
 
 What a phone layout needs:
 
@@ -562,7 +581,7 @@ For a JavaScript game on the runtime files the check plays a phone game with tou
 
 ## TVs
 
-The PushPlay app also runs on Android TV, Google TV and Fire TV. A TV lists the games that have earned the **TV** label. A game earns it in the check's **TV pass**, which every web build gets after it has passed everything else. Nothing in the manifest asks for it or turns it on.
+The PushPlay app also runs on Android TV, Google TV and Fire TV. A game plays on a TV when it has earned the **TV** label and the TV has one of its controls: phones, or a controller once one is paired. A game earns the label in the check's **TV pass**, which every web build gets after it has passed everything else. Nothing in the manifest asks for it or turns it on.
 
 The TV pass is the one part of the check that can't fail a build. A game that doesn't earn TV is published as before and plays everywhere else it did; it just isn't listed for TVs. The check says why, so you can decide whether to do something about it:
 

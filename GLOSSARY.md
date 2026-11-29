@@ -48,6 +48,17 @@ The setting `settings.data.quality` (`low`, `medium` or `high`), shown in Settin
 **Low-performance device**
 A device whose hint says `performance: 'low'`: every TV, and any device where this game was measured slow. The runtime files render one device pixel per CSS pixel there and start the graphics quality on `low`. Avoid: "TV mode" (it isn't only TVs), "weak device".
 
+## Labels
+
+**Plays on**
+The list of screens a game plays on: Phone, Tablet, TV, PC & handheld. Worked out from the manifest and the check's passes, never typed in. Avoid: "Handheld & controller", "Desktop", "Party" as labels (the old single list, which mixed screens with controls).
+
+**Plays with**
+The list of controls a game is played with: Controller, Keyboard & mouse, Touch, Phones as controllers, Motion. Earned the same way. A game plays on a device when its Plays on has the device's screen and its Plays with has one of the controls the device has. A TV remote is not one of them. Avoid: "inputs" (that is the manifest field the labels are partly worked out from).
+
+**TV label**
+The Plays on label for a TV. Earned in the TV pass, never typed into the manifest. Avoid: "TV support", "TV mode".
+
 ## The check
 
 **Earned pass**
@@ -55,9 +66,6 @@ A pass of the check whose result decides a label and nothing else: failing it ne
 
 **Slow-session rule**
 The mobile app's line for a game running slowly on a TV: under 24 frames a second on average over 30 seconds of play, after the first 20 seconds. The TV pass applies the same frame rate to its own, shorter play. Avoid: "frame budget", "performance target" (it promises no frame rate).
-
-**TV label**
-The Plays on label `tv`: a TV lists the games that have it. Earned in the TV pass, never typed into the manifest. Avoid: "TV support", "TV mode".
 
 **TV pass**
 The earned pass that decides the TV label, run for every web build that has passed the rest of the check: at 960×540 CSS px and 2×, with the device hint saying TV. Its result is `pass`, `fail` or `skipped`, written to the release index as `passes.tv`; an index with no `passes.tv` reads as skipped. Avoid: "TV check" (it is one pass of the check), "TV certification".

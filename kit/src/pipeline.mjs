@@ -730,7 +730,7 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
   }
 
   // --- Pass 3b: mouse only, no keyboard or controller. Click the first title item, then the on-screen pause button.
-  // Gameplay with a mouse is promised by "mouse" in inputs (the Desktop label); menus must work with one regardless.
+  // Gameplay with a mouse is promised by "mouse" in inputs (the Keyboard & mouse label); menus must work with one regardless.
   {
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 })
     await offline(context)
