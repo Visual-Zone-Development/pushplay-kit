@@ -23,6 +23,7 @@ The craft skills (`game-feel`, `game-ui`, `game-audio`, …) are written for any
 | the settings screen, a new setting | `createSettingsScreen({ settings, audio, extra })` from `settings.js`; a new option is a `menu.js` value item (`toggle`, `range`, `choice`) in `extra` |
 | the reduced shake / flash setting | `settings.data.reducedShake` |
 | the text-size setting | `settings.data.textScale` (multiply HUD and menu font sizes by it) |
+| the graphics setting, a low tier, a slow device | `settings.data.quality`: `'low' \| 'medium' \| 'high'`, the Graphics row the Settings screen already has. It starts on `low` where the launcher or the app calls the device slow (every TV), otherwise on `high`; the player's pick is saved and wins. Read it, never `window.pushplay.device` yourself. On such a device `fitCanvas` also renders at DPR 1. See *Quality* in [3d.md](references/3d.md) |
 | the game's save data | `createSave(id, 1, defaults, migrate?)` from `save.js`: `save.data`, `save.save()` after every change that matters, on pause and in `input.onPause` |
 | the game's audio layer, its buses | `createAudio({ settings })` from `audio.js`: `audio.tone()`, `audio.noise()`, `audio.load()` + `audio.play()`, buses `master`, `music`, `sfx` |
 | on-screen touch controls | `createTouchControls(input, { stick, buttons, labels })` from `touch.js`: `touch.update()` right after `input.update()`, `touch.draw(ctx)` last during play |
@@ -55,7 +56,7 @@ When you use a craft skill in a PushPlay game, also read its page in `references
 | Guide | Read it for |
 |---|---|
 | [phone.md](references/phone.md) | Phone and tablet play: the phone spaces, `fill: true`, safe areas, thumb zones, the phone pass, the Phone and Tablet labels |
-| [3d.md](references/3d.md) | three.js in a `--vite` game: the fixed render surface, the HUD canvas, budgets for the Deck |
+| [3d.md](references/3d.md) | three.js in a `--vite` game: the fixed render surface, the HUD canvas, budgets for the Deck, what the graphics quality changes on a TV |
 | [assets.md](references/assets.md) | Bundled sprites, audio, models and fonts: where they go, sizes, licences and `assets/CREDITS.md` |
 | [generated-art.md](references/generated-art.md) | `pushplay art`: painted art from the user's own image API key, and never spending their money without a yes |
 | [multiplayer.md](references/multiplayer.md) | Online games: the whole `net.js` and `lobby.js` API, the host loop, private views, reconnects |

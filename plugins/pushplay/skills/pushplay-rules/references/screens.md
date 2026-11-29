@@ -10,7 +10,7 @@ For a JavaScript game built on the runtime files. `pushplay` is the command the 
 - **Phone games** use one of two more spaces, **portrait 720×1280** or **landscape 1280×720** (`pushplay new-game <id> --phone portrait|landscape` sets it up; `"phone": { "orientation": "portrait" | "landscape" | "any" }` in the manifest says which, `"any"` meaning the game lays out for both and swaps on `fit.onResize`). Pass the same size to `fitCanvas` and `input.attach`. Add `fill: true` so the game covers the whole screen of every phone (no bars): the size becomes the minimum, `fit.w` / `fit.h` follow the screen, and difficulty stays inside `fit.minW` × `fit.minH` (see *Fill the screen* in [phone.md](../../pushplay-runtime/references/phone.md)). **1280×800 stays the minimum** for a game that isn't built for phones, and a phone game still has to play with a controller and a keyboard. Text ≥ **32px** in a phone space, tap targets ≥ 56px (on-screen buttons ≥ 64px), controls in the thumb zones (bottom third in portrait, the lower two-thirds of each side in landscape) and nothing pressable in the top half but the pause button. See [phone.md](../../pushplay-runtime/references/phone.md) and the `mobile-port` skill.
 - **Safe areas:** phones draw under the notch and the home indicator. `fit.safe` → `{ top, right, bottom, left }` in game units (zero on the Deck and PCs, changes when the phone turns): place text and tap targets from it (`fit.safe.left + 32`), never under it; backgrounds may extend beneath. Read it every frame or in `fit.onResize`.
 - `letterbox`: the colour around the canvas while the page loads, or in a game without `fill`: use the game's background colour, or black. Never white, never transparent.
-- `maxDpr: 2` is the cap; don't read `devicePixelRatio` in 2D code. Text, lines and vector shapes stay crisp at DPR 2 automatically. Pre-rendered bitmaps (glow sprites, cached text) made at 1× look soft at DPR 2: render them at 2× or keep them small.
+- `maxDpr: 2` is the cap; don't read `devicePixelRatio` in 2D code. On a device the launcher or the app calls slow (every TV: see *Performance*) the cap is 1, whatever `maxDpr` says: read `fit.dpr` if you need the real number. Text, lines and vector shapes stay crisp at DPR 2 automatically. Pre-rendered bitmaps (glow sprites, cached text) made at 1× look soft at DPR 2: render them at 2× or keep them small.
 - Pixel art: `integer: true` plus `ctx.imageSmoothingEnabled = false`, and draw sprites at whole-number scales.
 - 3D: render to a 1280×800 surface (or the phone space) with `renderer.setPixelRatio(Math.min(devicePixelRatio, 1))` and let `fitCanvas` scale it; with `fill`, size it to `fit.w` × `fit.h` in `fit.onResize` and set `camera.aspect = fit.w / fit.h` (keep the vertical field of view); see [3d.md](../../pushplay-runtime/references/3d.md).
 - Cursor: hide it (`canvas.style.cursor = 'none'`) **only during gameplay** in mouse mode, and show it again on every menu (title, pause, settings, game over). Never hide it in a menu.
@@ -21,13 +21,22 @@ Every game has a Settings screen, **reachable from the title and from the pause 
 - **Master, Music and SFX** volume (0–100).
 - **Reduced shake / flash** toggle: when on, skip screen shake, white flashes and strobing. Every game that shakes or flashes must honour `settings.data.reducedShake`.
 - **Text size** (`settings.data.textScale`, 1 = normal): multiply HUD and menu font sizes by it.
+- **Graphics** (`settings.data.quality`: `'low'`, `'medium'` or `'high'`): draw less on `low` (see *Performance*). It starts on `low` on a slow device and on `high` everywhere else, and the player's pick is saved and always wins.
 - `extra`: game-specific items such as difficulty, colourblind palette or rumble, as `menu.js` value items.
 
-`const settings = createSettings(id, defaults)` stores them under `<id>-settings-v1` with defaults `{ master, music, sfx, reducedShake, textScale }`. Pass the same object to `createAudio({ settings })` so the buses follow the sliders.
+`const settings = createSettings(id, defaults)` stores them under `<id>-settings-v1` with defaults `{ master, music, sfx, reducedShake, textScale, quality }`. Pass the same object to `createAudio({ settings })` so the buses follow the sliders.
 
 ## Performance
 
 The Deck and the Legion Go have mid-range integrated GPUs. Aim for a steady 60fps at 1280×800 and no drops at DPR 2. Prefer canvas 2D or modest WebGL scenes, cap particle counts, avoid `shadowBlur` and huge textures.
+
+**Slow devices.** A TV box or a streaming stick has a phone's GPU. Inside the launcher and the mobile app, `window.pushplay.device = { kind, performance }` says what the game runs on, and `performance` is `'low'` on every TV and on any device where this game was measured slow. The runtime files follow it, so a game doesn't read it:
+
+- `fitCanvas` renders one device pixel per CSS pixel there (a 960×540 canvas on a 1080p TV). Nothing to do.
+- `settings.data.quality` starts on `low` there. Read it wherever the game can do less: fewer particles and glows, no full-screen overlays, cheaper backgrounds. A 3D game follows *Quality* in [3d.md](../../pushplay-runtime/references/3d.md).
+- A game with its own graphics option gives that `extra` item the id `quality` and values from `'low'` / `'medium'` / `'high'`, so there is one Graphics row and it starts from the device. A game whose `high` is too much for a handheld passes a lower default: `createSettings(id, { quality: 'medium' })`.
+
+`high` is the default on every device that isn't called slow, so `high` must hold the budget above.
 
 ## Tech
 

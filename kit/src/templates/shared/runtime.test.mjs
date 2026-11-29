@@ -364,13 +364,78 @@ describe('save', async () => {
     const settings = createSettings('demo', { hard: false })
     expect(settings.key).toBe('demo-settings-v1')
     expect(settings.data).toEqual({ ...SETTINGS_DEFAULTS, hard: false })
-    expect(SETTINGS_DEFAULTS).toEqual({ master: 1, music: 0.8, sfx: 1, reducedShake: false, textScale: 1 })
+    expect(SETTINGS_DEFAULTS).toEqual({ master: 1, music: 0.8, sfx: 1, reducedShake: false, textScale: 1, quality: 'high' })
     expect(typeof settings.load).toBe('function')
     expect(typeof settings.save).toBe('function')
     expect(typeof settings.reset).toBe('function')
     settings.data.music = 0.3
     settings.save()
     expect(createSettings('demo').data.music).toBe(0.3)
+  })
+
+  /** Run with the launcher's or the app's device hint in place, as a game started there sees it. */
+  const onDevice = (device, run) => {
+    globalThis[brand.slug] = { device }
+    try {
+      return run()
+    } finally {
+      delete globalThis[brand.slug]
+    }
+  }
+  const tv = { kind: 'tv', performance: 'low' }
+
+  it('graphics quality defaults to low on a low-performance device and to high everywhere else', () => {
+    expect(createSettings('demo').data.quality).toBe('high') // no launcher, no hint
+    expect(onDevice(tv, () => createSettings('demo').data.quality)).toBe('low')
+    expect(onDevice({ kind: 'handheld', performance: 'low' }, () => createSettings('demo').data.quality)).toBe('low') // measured slow
+    expect(onDevice({ kind: 'desktop', performance: 'normal' }, () => createSettings('demo').data.quality)).toBe('high')
+    expect(onDevice(undefined, () => createSettings('demo').data.quality)).toBe('high') // a launcher from before the hint
+  })
+
+  it('a graphics quality the player picked is saved and survives a change of device hint', () => {
+    // Picked on a TV: it stays when the same device stops being called slow.
+    onDevice(tv, () => {
+      const settings = createSettings('demo')
+      settings.data.quality = 'high'
+      settings.save()
+      expect(createSettings('demo').data.quality).toBe('high')
+    })
+    expect(createSettings('demo').data.quality).toBe('high')
+    // Picked without a hint: it stays when the device is later called slow.
+    const settings = createSettings('other')
+    settings.data.quality = 'medium'
+    settings.save()
+    expect(onDevice(tv, () => createSettings('other').data.quality)).toBe('medium')
+    // Picked away from the default and back again: still the player's choice.
+    onDevice(tv, () => {
+      const again = createSettings('other')
+      again.data.quality = 'low'
+      again.save()
+    })
+    expect(createSettings('other').data.quality).toBe('low')
+  })
+
+  it('a default nobody picked is never saved, so it follows the device hint when the hint changes', () => {
+    const settings = createSettings('demo')
+    settings.data.music = 0.3
+    settings.save() // audio.js saves on every volume change; the game saves on pause
+    expect(JSON.parse(localStorage.getItem('demo-settings-v1'))).not.toHaveProperty('quality')
+    expect(onDevice(tv, () => createSettings('demo').data)).toMatchObject({ quality: 'low', music: 0.3 })
+    onDevice(tv, () => createSettings('demo').save())
+    expect(createSettings('demo').data.quality).toBe('high')
+    // reset() forgets a choice too.
+    settings.data.quality = 'medium'
+    settings.save()
+    settings.reset()
+    settings.save()
+    expect(onDevice(tv, () => createSettings('demo').data.quality)).toBe('low')
+  })
+
+  it("a game's own default quality holds on a normal device, and a low-performance device still starts on low", () => {
+    expect(createSettings('demo', { quality: 'medium' }).data.quality).toBe('medium')
+    expect(onDevice(tv, () => createSettings('demo', { quality: 'medium' }).data.quality)).toBe('low')
+    // A game that already kept something else under the same name keeps it.
+    expect(onDevice(tv, () => createSettings('demo', { quality: 2 }).data.quality)).toBe(2)
   })
 })
 
@@ -384,7 +449,7 @@ describe('settings screen', async () => {
     const calls = []
     const audio = { setVolume: (bus, v) => calls.push([bus, v]), tone: () => {} }
     const screen = createSettingsScreen({ settings, audio, extra: [{ id: 'hard', label: 'Hard mode', type: 'toggle', value: false }] })
-    expect(screen.menu.items.map((i) => i.id)).toEqual(['master', 'music', 'sfx', 'reducedShake', 'textScale', 'hard', 'back'])
+    expect(screen.menu.items.map((i) => i.id)).toEqual(['master', 'music', 'sfx', 'reducedShake', 'textScale', 'quality', 'hard', 'back'])
     expect(screen.update(fakeInput([], { navX: -1 }))).toBeNull()
     expect(settings.data.master).toBeCloseTo(0.9)
     expect(calls).toEqual([['master', 0.9]])
@@ -393,6 +458,48 @@ describe('settings screen', async () => {
     expect(settings.data.hard).toBe(true)
     expect(screen.update(fakeInput(['b']))).toBe('back')
     expect(JSON.parse(localStorage.getItem('demo-settings-v1')).hard).toBe(true)
+  })
+
+  it('shows Graphics with Low, Medium and High, starting on what the device asks for, and saves what the player picks', () => {
+    localStorage.clear()
+    const open = () => {
+      const settings = createSettings('demo')
+      const screen = createSettingsScreen({ settings })
+      return { settings, screen, row: screen.menu.items.find((i) => i.id === 'quality') }
+    }
+    const first = open()
+    expect(first.row.label).toBe('Graphics')
+    expect(first.row.options.map((o) => o.label)).toEqual(['Low', 'Medium', 'High'])
+    expect(first.screen.menu.display(first.row)).toBe('High')
+
+    globalThis[brand.slug] = { device: { kind: 'tv', performance: 'low' } }
+    try {
+      const tv = open()
+      expect(tv.screen.menu.display(tv.row)).toBe('Low')
+      tv.screen.menu.select('quality')
+      tv.screen.update(fakeInput([], { navX: 1 }))
+      expect(tv.settings.data.quality).toBe('medium')
+      expect(tv.screen.update(fakeInput(['b']))).toBe('back')
+      expect(JSON.parse(localStorage.getItem('demo-settings-v1')).quality).toBe('medium')
+    } finally {
+      delete globalThis[brand.slug]
+    }
+    const later = open()
+    expect(later.screen.menu.display(later.row)).toBe('Medium')
+  })
+
+  it("a game's own item with the id quality takes the place of the Graphics row", () => {
+    localStorage.clear()
+    const settings = createSettings('demo')
+    const own = { id: 'quality', label: 'Detail', type: 'choice', value: 'high', options: [{ value: 'low', label: 'Fast' }, { value: 'high', label: 'Pretty' }] }
+    const screen = createSettingsScreen({ settings, extra: [own, { id: 'hard', label: 'Hard mode', type: 'toggle', value: false }] })
+    expect(screen.menu.items.map((i) => i.id)).toEqual(['master', 'music', 'sfx', 'reducedShake', 'textScale', 'quality', 'hard', 'back'])
+    const row = screen.menu.items.find((i) => i.id === 'quality')
+    expect(row.label).toBe('Detail')
+    expect(screen.menu.display(row)).toBe('Pretty')
+    screen.menu.select('quality')
+    screen.update(fakeInput(['a']))
+    expect(settings.data.quality).toBe('low')
   })
 })
 
@@ -619,6 +726,59 @@ describe('fit', async () => {
       window.innerWidth = 1920
       window.innerHeight = 1080
     }
+  })
+
+  /** A 1080p TV as the Android app shows it: a 960×540 window at 2 device pixels per CSS pixel. */
+  const onTvScreen = (run) => {
+    window.innerWidth = 960
+    window.innerHeight = 540
+    window.devicePixelRatio = 2
+    try {
+      return run()
+    } finally {
+      window.innerWidth = 1920
+      window.innerHeight = 1080
+      window.devicePixelRatio = 1
+      delete globalThis[brand.slug]
+    }
+  }
+  const canvas2d = () => {
+    const canvas = document.createElement('canvas')
+    canvas.getContext = () => ({ setTransform: () => {}, imageSmoothingEnabled: true })
+    return canvas
+  }
+
+  it('renders one device pixel per CSS pixel on a low-performance device: a 1080p TV gets a 960×540 canvas', () => {
+    onTvScreen(() => {
+      globalThis[brand.slug] = { device: { kind: 'tv', performance: 'low' } }
+      const canvas = canvas2d()
+      const fit = fitCanvas(canvas, { fill: true })
+      expect(fit.dpr).toBe(1)
+      expect([canvas.width, canvas.height]).toEqual([960, 540])
+      expect(parseFloat(canvas.style.width)).toBeCloseTo(960, 0) // still covers the screen
+      expect(canvas.style.height).toBe('540px')
+      // Whatever the game asked for, and for a letterboxed game too.
+      expect(fitCanvas(canvas2d(), { maxDpr: 3 }).dpr).toBe(1)
+      expect(fitCanvas(canvas2d(), { maxDpr: 0.5 }).dpr).toBe(0.5)
+      // A WebGL canvas keeps its own buffer; fit.dpr tells the game what to render at.
+      const webgl = document.createElement('canvas')
+      webgl.getContext = () => null
+      expect(fitCanvas(webgl, { maxDpr: 2 }).dpr).toBe(1)
+    })
+  })
+
+  it('without the device hint, or with normal performance, a dense screen still renders at up to 2×', () => {
+    onTvScreen(() => {
+      const canvas = canvas2d()
+      const fit = fitCanvas(canvas, { fill: true }) // outside the launcher: no object at all
+      expect(fit.dpr).toBe(2)
+      expect([canvas.width, canvas.height]).toEqual([1920, 1080])
+      globalThis[brand.slug] = { version: '1' } // a launcher from before the hint
+      expect(fitCanvas(canvas2d(), { fill: true }).dpr).toBe(2)
+      globalThis[brand.slug] = { device: { kind: 'tablet', performance: 'normal' } }
+      expect(fitCanvas(canvas2d(), { fill: true }).dpr).toBe(2)
+      expect(fitCanvas(canvas2d(), { maxDpr: 1 }).dpr).toBe(1)
+    })
   })
 
   it('leaves the drawing buffer of a WebGL canvas alone', () => {

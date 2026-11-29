@@ -49,6 +49,15 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v26: lighter rendering on a slow device
+
+- **The device hint.** The launcher and the mobile app set `window.<slug>.device = { kind, performance }` before a game's scripts run. `kind` is `'tv'`, `'tablet'`, `'phone'`, `'handheld'` or `'desktop'`. `performance` is `'low'` on every TV (a streaming stick has a phone's GPU) and on a device where this game was measured slow, otherwise `'normal'`. Outside them, and in versions from before the hint, there is no `device`: that means `normal`. It is written down in `docs/pushplay-build.md` under *Inside the launcher*.
+- `fit.js`: on a low-performance device `fitCanvas` renders at most one device pixel per CSS pixel, whatever `maxDpr` says. The Android app shows a 1080p TV as 960×540 CSS pixels at 2×, so the canvas is 960×540 instead of 1920×1080 and the screen scales it up. A game needs no change for this. Without the hint nothing changes.
+- `save.js`: `createSettings` gains `settings.data.quality`, the graphics quality: `'low'`, `'medium'` or `'high'`. It starts on `low` on a low-performance device and on `high` everywhere else (or on the game's own default: `createSettings(id, { quality: 'medium' })`). A default is never written to storage, so it follows the hint if the hint changes. Once the player picks a quality it is saved, and their choice always wins.
+- `settings.js`: the Settings screen shows it as **Graphics** (Low / Medium / High), after Text size. The screen is one row (70 game px) taller: a game with two or more `extra` items should look at its Settings screen after `update-runtime` and move it up (`y`, or `place()`) if Back no longer fits. A game that already has its own graphics option gives that item the id `quality` and values from `low` / `medium` / `high`; it then takes the place of the built-in row.
+- The starters leave room for the new row. What `quality` should change in a three.js game is in the `pushplay-runtime` skill's `3d.md`.
+- A game picks all of this up with `update-runtime`. One that never reads `quality` still gets the lighter canvas.
+
 ## v25: phones join in `dev` for any game that takes them
 
 - `dev.mjs`: a game with `phone-pads.js` (phones as controllers, not a party game) now gets the local relay too, listening on the Wi-Fi like a party game's, so its "Connect a phone" card opens a room and a real phone can join. Before, `dev` only started the relay for `online` and `party` games, and the card said it couldn't reach the game server. Which relay `dev` starts is `devRelay(manifest, { phonePads })` in `local-relay.mjs`, tested in `dev-relay.test.mjs`.

@@ -36,3 +36,14 @@ The four letters (no I or O) a phone types on the join page to reach a game. The
 
 **Shared layout**
 One of the kit's controller layouts (`classic`, `pad`, `twin`, `dpad`, `tap`, `swipe`, `slider`, `trackpad`, `choices`, `motion`) in `controller-layouts.js`. A runtime file: the same in every game on a kit version, kept current by `update-runtime`, never edited or forked in a game. Avoid: "stock pad", "default controller".
+
+## Devices
+
+**Device hint**
+What the launcher and the mobile app tell a game about the device it runs on, before its scripts run: `window.<slug>.device = { kind, performance }`. Absent outside them and in older versions of them; absent means normal performance. Avoid: "device profile", "capabilities".
+
+**Graphics quality**
+The setting `settings.data.quality` (`low`, `medium` or `high`), shown in Settings as Graphics. Its default follows the device hint; what the player picks is saved and always wins. Avoid: "detail level", "preset".
+
+**Low-performance device**
+A device whose hint says `performance: 'low'`: every TV, and any device where this game was measured slow. The runtime files render one device pixel per CSS pixel there and start the graphics quality on `low`. Avoid: "TV mode" (it isn't only TVs), "weak device".
