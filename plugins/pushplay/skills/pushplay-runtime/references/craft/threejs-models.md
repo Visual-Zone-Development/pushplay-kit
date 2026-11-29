@@ -16,6 +16,7 @@ The general `threejs-models` skill covers 3D models built in three.js code, with
 ## Settings
 
 - No post-processing, or one cheap pass: no SSAO or SSR, and no bloom by default. If you add bloom or shadows, make them a Settings toggle in `extra` that defaults off.
+- The Graphics row is already in Settings: `settings.data.quality` (`'low'`, `'medium'` or `'high'`), which starts on `low` on a TV. Follow it with the recipe under *Quality* in [3d.md](../3d.md).
 
 ## Audio
 

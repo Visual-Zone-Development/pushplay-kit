@@ -1,13 +1,19 @@
-// {{SLUG}} runtime v20 — replaced by `update-runtime`; don't edit, extend from game.js.
+// {{SLUG}} runtime v26 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
-// A ready-made settings screen (master / music / SFX volume, reduced screen shake, text size)
-// built on menu.js, so it works with every input. Reachable from the title and the pause menu.
+// A ready-made settings screen (master / music / SFX volume, reduced screen shake, text size,
+// graphics) built on menu.js, so it works with every input. Reachable from the title and the
+// pause menu.
 //
 //   const screen = createSettingsScreen({ settings, audio, extra: [{ id: 'hard', label: 'Hard mode', type: 'toggle', value: false }] })
 //   // while state.screen === 'settings':
 //   if (screen.update(input, dt) === 'back') state.screen = previous
 //   screen.draw(ctx)
 // Extra items work like menu.js items; their values land in settings.data[id] and are saved.
+//
+// Graphics is settings.data.quality: Low, Medium or High. It starts where createSettings put it
+// (Low on a device the launcher or the app calls slow, otherwise High) and is saved once the
+// player changes it. To word the row your own way or offer fewer steps, pass an extra item with
+// the id 'quality' and values from 'low' / 'medium' / 'high': it takes the place of this row.
 
 import { createMenu } from './menu.js'
 
@@ -47,6 +53,23 @@ export function createSettingsScreen({ settings, audio, extra = [], title = 'Set
       ],
       onChange: (v) => (data.textScale = v)
     },
+    // A game's own item with the same id takes this row's place.
+    ...(extra.some((item) => item.id === 'quality')
+      ? []
+      : [
+          {
+            id: 'quality',
+            label: 'Graphics',
+            type: 'choice',
+            value: data.quality ?? 'high',
+            options: [
+              { value: 'low', label: 'Low' },
+              { value: 'medium', label: 'Medium' },
+              { value: 'high', label: 'High' }
+            ],
+            onChange: (v) => (data.quality = v)
+          }
+        ]),
     ...extra.map((item) => ({
       ...item,
       value: item.value === undefined || !(item.id in data) ? item.value : data[item.id],

@@ -6,6 +6,7 @@ The general `performance-pass` skill covers measuring and fixing frame rate, stu
 
 - The target is a steady 60 fps on a Steam Deck and a Legion Go at DPR 2.
 - Fill cost at DPR 2: use fewer full-screen layers and alpha overlays. `fitCanvas` already caps DPR at 2.
+- A TV box or a streaming stick has a phone's GPU. Where the launcher or the app calls the device slow (every TV), `fitCanvas` renders at DPR 1 and `settings.data.quality` starts on `low`. Make `low` cut what the profile shows is expensive, and measure it too: pick Graphics: Low in Settings. For a 3D game see *Quality* in [3d.md](../3d.md).
 
 ## Debug hooks and the check
 
