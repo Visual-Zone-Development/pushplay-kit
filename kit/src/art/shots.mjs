@@ -1,13 +1,15 @@
 // <kit> art-shots [game-id]   (the id only in a repo with several games in games/)
-// Renders a game's art pages to PNG so you (or the agent) can look at them: every .html and .svg in
-// the game's art/ folder (cover, hero, gallery and any others) at its own size, plus a thumbnail of the
-// cover at library-tile size. Needs no API key. Output: the kit's scratch folder (printed), outside the repo.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+// Renders a game's art to PNG so you (or the agent) can look at it: every shape the build makes
+// (cover, hero, banner, landscape) from the file it is drawn from, exactly as the build draws it,
+// plus a thumbnail of the cover at library-tile size, and every other .html and .svg page in the
+// game's art/ folder (a gallery, say) at its own size. Needs no API key. Output: the kit's scratch
+// folder (printed), outside the repo.
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { launchBrowser } from '../pipeline.mjs'
+import { artSource, launchBrowser, renderArt } from '../pipeline.mjs'
 import { serve } from '../server.mjs'
-import { ART, ART_FONTS, CMD } from '../config.mjs'
+import { ART, ART_FONTS, ART_SHAPES, CMD } from '../config.mjs'
 import { findGame, layout, listGames, outDir } from '../repo.mjs'
 
 // A one-game repo needs no id: the game is the repo.
@@ -19,9 +21,11 @@ if (!game) {
 }
 const artDir = join(game.dir, 'art')
 const manifest = JSON.parse(readFileSync(game.manifestPath, 'utf8'))
-// Cover and hero: only the files the manifest points at (an old cover.svg next to cover.html is skipped).
-const inUse = new Set(Object.values(manifest.art ?? {}).map((p) => p.replace(/^art\//, '')))
-const pages = readdirSync(artDir).filter((f) => /\.(html|svg)$/i.test(f) && (!/^(cover|hero)\./i.test(f) || inUse.has(f)))
+// The files the shapes are drawn from (art.screenshots, a list the build writes, is not one).
+const inUse = new Set(ART_SHAPES.map((shape) => artSource(manifest, shape)).filter((p) => typeof p === 'string').map((p) => p.replace(/^art\//, '')))
+// Other pages: any .html or .svg in art/ that no shape uses and isn't named after a shape (an old cover.svg next to cover.html).
+const shapeName = new RegExp(`^(${ART_SHAPES.join('|')})\\.`, 'i')
+const pages = existsSync(artDir) ? readdirSync(artDir).filter((f) => /\.(html|svg)$/i.test(f) && !inUse.has(f) && !shapeName.test(f)) : []
 const out = join(outDir(id), '__shots')
 mkdirSync(out, { recursive: true })
 
@@ -32,14 +36,36 @@ const fontCss = Object.entries(ART_FONTS)
   .flatMap(([family, [pkg, weights]]) => weights.map((w) => `@font-face{font-family:'${family}';font-weight:${w};src:url(${server.url}/__fonts/${pkg}/files/${pkg}-latin-${w}-normal.woff2) format('woff2')}`))
   .join('\n')
 
-// Size: cover/hero use the launcher's sizes; anything else uses its root element's size.
-const sizeOf = (name) => ART[name.replace(/\.\w+$/, '')] ?? null
 const browser = await launchBrowser()
 const written = []
 try {
+  for (const shape of ART_SHAPES) {
+    const source = artSource(manifest, shape)
+    const { width, height } = ART[shape]
+    if (!source) {
+      console.log(`  ${shape} (${width}×${height}): no art for it, so the build makes it from the game's screenshot`)
+      continue
+    }
+    const target = join(out, `${shape}.png`)
+    const errors = []
+    await renderArt(browser, server, manifest, shape, target, { errors })
+    written.push(target)
+    console.log(`  ${shape} (${width}×${height}): from ${source}${manifest.art?.[shape] ? '' : ' (the hero)'}`)
+    for (const e of errors) console.warn(`  ! ${source} as the ${shape}: ${e}`)
+    if (shape === 'cover') {
+      // The library shows covers at about 216×150: judge it at that size too.
+      const small = await browser.newPage({ viewport: { width: 216, height: 150 } })
+      await small.setContent(`<style>html,body{margin:0}</style><img src="data:image/png;base64,${readFileSync(target).toString('base64')}" style="width:216px;height:150px;display:block">`)
+      await small.locator('img').evaluate((img) => img.decode())
+      const thumb = join(out, 'cover-thumb.png')
+      await small.screenshot({ path: thumb })
+      await small.close()
+      written.push(thumb)
+    }
+  }
+
   for (const file of pages) {
-    const size = sizeOf(file) ?? { width: 1280, height: 800 }
-    const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 })
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -53,27 +79,14 @@ try {
       await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})))
       await document.fonts.ready
     }, fontCss)
-    // Pages that aren't cover/hero may be bigger than the default viewport: grow to fit.
-    if (!sizeOf(file)) {
-      const box = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }))
-      await page.setViewportSize(box)
-    }
+    // These pages may be bigger than the default viewport: grow to fit.
+    const box = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }))
+    await page.setViewportSize(box)
     await page.waitForTimeout(150)
     const target = join(out, file.replace(/\.\w+$/, '.png'))
-    const png = await page.screenshot({ type: 'png' })
-    writeFileSync(target, png)
+    writeFileSync(target, await page.screenshot({ type: 'png' }))
     written.push(target)
     for (const e of errors) console.warn(`  ! ${file}: ${e}`)
-    if (/^cover\./i.test(file)) {
-      // The library shows covers at about 216×150: judge it at that size too.
-      const small = await browser.newPage({ viewport: { width: 216, height: 150 } })
-      await small.setContent(`<style>html,body{margin:0}</style><img src="data:image/png;base64,${png.toString('base64')}" style="width:216px;height:150px;display:block">`)
-      await small.locator('img').evaluate((img) => img.decode())
-      const thumb = join(out, 'cover-thumb.png')
-      await small.screenshot({ path: thumb })
-      await small.close()
-      written.push(thumb)
-    }
     await page.close()
   }
 } finally {

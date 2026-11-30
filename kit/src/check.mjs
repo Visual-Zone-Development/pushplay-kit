@@ -57,8 +57,8 @@ for (const game of selected) {
     // Outside the repo (nothing the check does leaves files in it), so the full path.
     const art = (name) => join(result.out, ART_DIR, `${name}.png`)
     log(`  ✓ ${result.platforms.includes('web') ? 'playable' : 'packaged'}. Look at the art${result.platforms.includes('web') ? ' and screenshot' : ''} to make sure ${result.platforms.includes('web') ? 'they look' : 'it looks'} right:`)
-    log(`    ${art('cover')}  (library tile, ${ART.cover.width}×${ART.cover.height})`)
-    log(`    ${art('hero')}  (detail banner, ${ART.hero.width}×${ART.hero.height})`)
+    const shapes = { cover: 'library tile, with the title', hero: "top of the game's page", banner: 'wide strip', landscape: '16:9, TVs and tablets' }
+    for (const [shape, what] of Object.entries(shapes)) log(`    ${art(shape)}  (${what}, ${ART[shape].width}×${ART[shape].height})`)
     if (result.platforms.includes('web')) log(`    ${art('screenshot')}  (the game after ${CHECK_RUN_MS / 1000}s at ${VIEWPORT.width}×${VIEWPORT.height})`)
     if (result.share?.length) log(`  Before you share it, give it ${list(result.share)}.`)
     const phone = result.manifest.phone?.orientation

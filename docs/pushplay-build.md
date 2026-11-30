@@ -115,20 +115,37 @@ A game plays on a device when the screen matches and the device has one of its c
 
 ## The art
 
-Two images, the first thing anyone sees in the library. Write them as SVG, as an `.html` page that draws on a canvas (rendered at the exact size after `load`), or as a PNG, JPG or WebP.
+The pictures players see first. The build makes the game's art in four shapes, so every place in the launcher and the phone app, on every screen (a Steam Deck, a 1080p or 4K TV, an ultrawide monitor, a tablet, a phone), shows a picture made for its shape. Write each as SVG, as an `.html` page (rendered at the shape's size after `load`), or as a PNG, JPG or WebP.
 
-| File | Size | Where it shows | Rules |
+| Field | Size (px) | Where it shows | Text |
 |---|---|---|---|
-| `art.cover`, e.g. `art/cover.svg` | 720×500 | The library tile, shown at about 216×150 | **Must include the game's title**, big and bold. Keep the **bottom 110 px clear of anything important**: the launcher draws badges there. |
-| `art.hero`, e.g. `art/hero.svg` | 1920×450 | The banner on the game's page, and cropped at the top of the phone app's library | **No title text**: the launcher writes the title in light text over the bottom-left, so keep that area calm and dark. Put the key visual in the middle (x 600–1320, top 250 px): the phone shows only that part. |
+| `art.cover`, e.g. `art/cover.svg` | 720×500 | The library tile, shown at about 216×150 | **Must include the game's title**, big and bold |
+| `art.hero`, e.g. `art/hero.svg` | 3840×900 | Wide places (from about 2.2:1 to 5:1), such as the top of the game's page | **None**: the launcher and the app write the title over it |
+| `art.banner` (optional) | 3840×640 (6:1) | Very wide places (over 5:1), such as a strip across an ultrawide screen | None |
+| `art.landscape` (optional) | 1920×1080 (16:9) | Places nearer 16:9 (under about 2.2:1), such as a big picture on a TV, a tablet or a phone | None |
 
-- Set `width`, `height` and `viewBox` on the root `<svg>` to the exact size.
-- Show what the game is: its hero, ship or key object, in the game's own colours. Bold shapes, 2–4 main colours, one focal point. It must read at thumbnail size.
-- Fill the frame with a background: no transparency.
+**Only `cover` and `hero` are needed.** With no `art.banner` or `art.landscape`, the build draws them from the hero's file at their own sizes: an SVG or HTML hero is opened again at 3840×640 and at 1920×1080, and a picture is cropped to fill them. With no art at all, a web game gets every shape made from its screenshot (the cover with the title written on it). Give a banner or a landscape of its own when the hero doesn't crop well.
+
+**Keep the hero safe to crop.** The same hero fills a 16:9 screen and a 6:1 strip, so plan it for both:
+
+- Keep the **key visual in the middle 40% of the width and the top 55% of the height**. A 16:9 crop keeps only about the middle 40% of a 3840×900 hero, and a 6:1 crop trims some of the top and bottom.
+- Keep the **lower left dark and free of text**: titles sit there. A cover has its title in the art; the other shapes never contain text.
+- Fill the whole frame to the edges with a background (no transparency), and keep important detail away from the very edges.
+
+How each kind of file fills a shape:
+
+- **SVG**: set `width`, `height` and `viewBox` on the root `<svg>` (3840×900 for a hero). The build sizes it to each shape and crops it like a picture (below). To decide the crop yourself, set `preserveAspectRatio` on the root, for example `xMidYMid slice`.
+- **HTML**: the page is opened in a window of the shape's size, so lay it out from the window (`100vw` × `100vh`, or read `innerWidth` and `innerHeight`) and it draws itself for every shape.
+- **PNG, JPG or WebP**: scaled to cover the shape, centred across and anchored 30% down from the top, then cropped.
+
+More rules:
+
+- Show what the game is: its hero, ship or key object, in the game's own colours. Bold shapes, 2–4 main colours, one focal point. The cover must read at thumbnail size.
 - Text in SVG or HTML art must use one of the bundled fonts, which look the same everywhere: `Chakra Petch` (600, 700), `Rubik` (400, 700, 900), `Bungee`, `Lilita One`, `Press Start 2P`. Other fonts aren't available when the art is rendered.
 - No external images or links inside an SVG. An embedded `<image href="data:...">` is fine.
+- **Size**: every shape is published as a PNG. The build warns (⚠) about one over 6 MB, because phones skip art over 8 MB. Noise, grain and very fine detail make big files; flatter areas of colour keep them small.
 
-A game with a web build and no `art` field gets a basic cover made from a screenshot. A game with no web build needs both images. `pushplay art-shots` renders them so you can look.
+A game with a web build and no `art` field gets its art made from a screenshot. A game with no web build needs `art.cover` and `art.hero`. `pushplay art-shots` renders every shape as the build will, so you can look.
 
 ## Play from your normal releases
 
@@ -156,7 +173,7 @@ With no files of ours at all, the launcher finds the zips by their names (`Game-
 - **`release`** names the file for each platform in your newest release that isn't a draft or a prerelease, exactly as it appears there. If the name changes with each version, put `*` where it changes: `StarDrift-*-linux.zip` matches `StarDrift-1.2.0-linux.zip` (and not `StarDrift-linux.zip`). A name that matches nothing leaves that platform out, and the launcher shows which platforms it found. `"release": true` keeps finding them by name.
 - A phone plays web builds only, and so does Discover, so name a web zip too (`"web": "StarDrift-web.zip"`) if you export one.
 - **`entry`** is optional. Without it the launcher looks inside the zip for an `index.html` or the program. Name it when the zip holds more than one program.
-- **`art`**: a 720×500 cover and a 1920×450 banner kept in the repo. Without the workflow file the launcher shows PNG, JPG and WebP pictures; SVG and HTML art is drawn by the build, so it needs the workflow. With no art the launcher makes up a cover.
+- **`art`**: a 720×500 cover and a 3840×900 hero kept in the repo, and optionally a 3840×640 banner and a 1920×1080 landscape (see [The art](#the-art)). Without the workflow file the launcher shows PNG, JPG and WebP pictures as they are, and a shape you don't give is stood in for by the nearest one you do; SVG and HTML art, and the banner and landscape drawn from the hero, are made by the build, so they need the workflow. With no art the launcher makes up a cover.
 - Everything except `id`, `name` and `release` is optional. `pushplay check` reads the file and tells you what would make the game look better; it doesn't check the game's files, because they are in your releases.
 - The launcher reads the file from the default branch each time it looks at the repo, so a change shows up without a new release.
 

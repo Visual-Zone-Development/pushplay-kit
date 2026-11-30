@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 27
+export const KIT_VERSION = 28
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -90,8 +90,18 @@ export const GAMES_DIR = 'games'
 /** The Steam Deck's screen. Games are checked (and screenshotted) at this size. */
 export const VIEWPORT = { width: 1280, height: 800 }
 
-/** Art sizes in px, from brand.json (the launcher shows the cover at about 216×150 and the hero at 1280×300). */
-export const ART = brand.art
+/**
+ * The shapes of art every build makes, each for its own places in the launcher and the phone app:
+ * cover (the library tile, with the title), hero (the wide picture at the top of a game's page),
+ * banner (a 6:1 strip) and landscape (16:9, behind a game on a TV or a tablet).
+ */
+export const ART_SHAPES = ['cover', 'hero', 'banner', 'landscape']
+/** Art sizes in px, from brand.json (the launcher's own copy is its source of truth). */
+export const ART = Object.fromEntries(ART_SHAPES.map((shape) => [shape, brand.art[shape]]))
+/** Shapes made from the hero's source when the manifest names none of their own. */
+export const ART_FROM_HERO = ['banner', 'landscape']
+/** Above this a rendered art PNG gets a warning: phones skip art over 8 MB. */
+export const ART_WARN_BYTES = 6 * 1024 * 1024
 
 /** How long the headless check lets a game run before judging it. */
 export const CHECK_RUN_MS = 3000

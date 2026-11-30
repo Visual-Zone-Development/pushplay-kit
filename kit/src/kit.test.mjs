@@ -4,8 +4,10 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { BETA_RELEASE_TAG, brand, branchReleaseTag, BUILD_WORKFLOW, IGNORE_FILE, INDEX_ASSET, KIT_VERSION, MANIFEST_FILE, MANIFEST_SCHEMA_URL, RELEASE_TAG, releaseTagFor, RUNTIME_FILES, RUNTIME_HEADER, WORKFLOW_FILE } from './config.mjs'
+import { chromium } from 'playwright'
+import { deflateSync } from 'node:zlib'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { ART, ART_SHAPES, BETA_RELEASE_TAG, brand, branchReleaseTag, BUILD_WORKFLOW, IGNORE_FILE, INDEX_ASSET, KIT_VERSION, MANIFEST_FILE, MANIFEST_SCHEMA_URL, RELEASE_TAG, releaseTagFor, RUNTIME_FILES, RUNTIME_HEADER, WORKFLOW_FILE } from './config.mjs'
 import { buildWorkflow, kitFiles, kitTree } from './kit.mjs'
 import { channelBranches } from './repo.mjs'
 import { tvPassOf } from './tv-pass.mjs'
@@ -47,7 +49,7 @@ function runCi(root, env = {}) {
 
 const write = (file, contents) => {
   mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, typeof contents === 'string' ? contents : JSON.stringify(contents, null, 2))
+  writeFileSync(file, typeof contents === 'string' || Buffer.isBuffer(contents) ? contents : JSON.stringify(contents, null, 2))
 }
 
 /** A game that draws but has no menus, pause or save: enough to build, with warnings. */
@@ -77,7 +79,7 @@ describe('build kit', () => {
     expect(index.kit).toBe(KIT_VERSION)
     const game = index.games['gamepad-tester']
     expect(game).toMatchObject({ name: 'Gamepad Tester', platform: 'web', error: null })
-    expect(Object.keys(game.assets).sort()).toEqual(['cover', 'hero', 'screenshot', 'web'])
+    expect(Object.keys(game.assets).sort()).toEqual(['banner', 'cover', 'hero', 'landscape', 'screenshot', 'web'])
     expect(existsSync(join(root, KIT_DIR, '.work/dist/gamepad-tester-web.zip'))).toBe(true)
     // No window.__game and no menu.js: the pause and menu checks only warn.
     expect(output).toMatch(/window\.__game\.state\.screen is missing/)
@@ -684,7 +686,7 @@ describe('any kind of build', () => {
     expect(index.games.native.error).toBeNull()
     expect(index.games.native.platforms).toEqual(['linux-x64'])
     expect(index.games.native.platform).toBeUndefined()
-    expect(Object.keys(index.games.native.assets).sort()).toEqual(['cover', 'hero', 'linux-x64'])
+    expect(Object.keys(index.games.native.assets).sort()).toEqual(['banner', 'cover', 'hero', 'landscape', 'linux-x64'])
     expect(output).toMatch(/native[\s\S]*not played: only web builds are play-tested/)
     expect(index.games.notes.error.message).toMatch(/entry\.windows-x64 "game\.exe" isn't a Windows program/)
     expect(index.games.noart.error.message).toMatch(/a game with no web build needs art\.cover and art\.hero/)
@@ -839,6 +841,190 @@ describe('a game that plays from the repo\'s normal releases', () => {
     expect(status).toBe(1)
     expect(output).toMatch(new RegExp(`There is no ${MANIFEST_FILE.replace('.', '\\.')} here`))
     expect(output).toMatch(/A game you already have \(any engine\)/)
+  })
+})
+
+/** Width and height from a PNG's header (the IHDR chunk, bytes 16–24). */
+const pngSize = (file) => {
+  const bytes = readFileSync(file)
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+}
+
+/** A solid-colour PNG, written by hand so the tests need no image package. */
+function solidPng(width, height, [r, g, b]) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    return c >>> 0
+  })
+  const crc = (buf) => {
+    let c = 0xffffffff
+    for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8)
+    return (c ^ 0xffffffff) >>> 0
+  }
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+    const out = Buffer.alloc(body.length + 8)
+    out.writeUInt32BE(data.length, 0)
+    body.copy(out, 4)
+    out.writeUInt32BE(crc(body), body.length + 4)
+    return out
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header.set([8, 2, 0, 0, 0], 8) // 8-bit RGB
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, () => [r, g, b]).flat())])
+  const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))])
+}
+
+describe('art in every shape', () => {
+  /** A hero drawn the old way, at a fixed 1920×450, solid red to its edges. */
+  const OLD_HERO = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="450" viewBox="0 0 1920 450"><rect width="1920" height="450" fill="#ff0000"/><circle cx="960" cy="200" r="150" fill="#fb4"/></svg>`
+  const solidSvg = (fill) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${fill}"/></svg>`
+  /** HTML art that lays itself out to the window it is given. */
+  const HTML = `<!doctype html><style>html,body{margin:0;width:100vw;height:100vh;background:linear-gradient(#123,#fb4)}h1{font:700 10vh 'Chakra Petch';color:#fff}</style><h1>Art</h1>`
+  /** Noise, which no PNG can squeeze: a hero over the size budget. */
+  const NOISE = `<!doctype html><style>html,body{margin:0}</style><canvas id=c></canvas><script>
+    c.width = innerWidth; c.height = innerHeight
+    const x = c.getContext('2d'), img = x.createImageData(c.width, c.height)
+    for (let i = 0; i < img.data.length; i++) img.data[i] = i % 4 === 3 ? 255 : Math.random() * 256
+    x.putImageData(img, 0, 0)
+  </script>`
+  const games = {
+    'svg-art': { files: { 'art/cover.svg': SVG, 'art/hero.svg': OLD_HERO }, art: { cover: 'art/cover.svg', hero: 'art/hero.svg' } },
+    'html-art': { files: { 'art/cover.html': HTML, 'art/hero.html': HTML }, art: { cover: 'art/cover.html', hero: 'art/hero.html' } },
+    'png-art': { files: { 'art/cover.png': solidPng(72, 50, [0, 0, 255]), 'art/hero.png': solidPng(192, 45, [0, 0, 255]) }, art: { cover: 'art/cover.png', hero: 'art/hero.png' } },
+    'no-art': { files: {}, art: undefined },
+    'own-shapes': {
+      files: { 'art/cover.svg': SVG, 'art/hero.svg': solidSvg('#0000ff'), 'art/banner.svg': solidSvg('#00ff00'), 'art/landscape.png': solidPng(160, 90, [255, 255, 0]) },
+      art: { cover: 'art/cover.svg', hero: 'art/hero.svg', banner: 'art/banner.svg', landscape: 'art/landscape.png' }
+    },
+    heavy: { files: { 'art/cover.svg': SVG, 'art/hero.html': NOISE }, art: { cover: 'art/cover.svg', hero: 'art/hero.html' } }
+  }
+  let root, run, browser
+  const art = (id, shape) => join(root, KIT_DIR, `.work/out/${id}/__art/${shape}.png`)
+  /** The colour of one pixel of a rendered PNG, as [r, g, b], read back in the browser. */
+  const pixel = async (file, fx, fy) => {
+    const page = await browser.newPage()
+    try {
+      return await page.evaluate(
+        async ({ src, fx, fy }) => {
+          const img = new Image()
+          img.src = src
+          await img.decode()
+          const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+          const x = c.getContext('2d')
+          x.drawImage(img, 0, 0)
+          return [...x.getImageData(Math.floor(fx * (img.width - 1)), Math.floor(fy * (img.height - 1)), 1, 1).data.slice(0, 3)]
+        },
+        { src: `data:image/png;base64,${readFileSync(file).toString('base64')}`, fx, fy }
+      )
+    } finally {
+      await page.close()
+    }
+  }
+
+  beforeAll(async () => {
+    root = makeRepo((r) => {
+      for (const [id, game] of Object.entries(games)) {
+        write(join(r, 'games', id, 'index.html'), DRAW)
+        for (const [file, contents] of Object.entries(game.files)) write(join(r, 'games', id, file), contents)
+        write(join(r, 'games', id, MANIFEST_FILE), manifest(id, game.art ? { art: game.art } : {}))
+      }
+    })
+    run = runCi(root)
+    browser = await chromium.launch({ executablePath: process.env.KIT_BROWSER || undefined })
+  }, 300_000)
+  afterAll(async () => browser?.close())
+
+  it('builds every game, whatever its art is drawn from', () => {
+    expect(run.status, run.output).toBe(0)
+    for (const id of Object.keys(games)) expect(run.index.games[id].error, id).toBeNull()
+  })
+
+  for (const [id, from] of [['svg-art', 'an SVG'], ['html-art', 'an HTML page'], ['png-art', 'a PNG'], ['no-art', 'the screenshot']]) {
+    it(`renders every shape from ${from} at its exact size`, () => {
+      for (const shape of ART_SHAPES) expect(pngSize(art(id, shape)), `${id} ${shape}`).toEqual(ART[shape])
+    })
+  }
+
+  it('renders the hero at 3840×900, the banner at 3840×640 and the landscape at 1920×1080', () => {
+    expect(ART).toEqual({ cover: { width: 720, height: 500 }, hero: { width: 3840, height: 900 }, banner: { width: 3840, height: 640 }, landscape: { width: 1920, height: 1080 } })
+  })
+
+  it('renders the banner and the landscape from the hero source, filling them to the edges', async () => {
+    // The old 1920×450 hero is red to its edges: every corner of every shape made from it is red.
+    for (const shape of ['hero', 'banner', 'landscape']) {
+      for (const [fx, fy] of [[0, 0], [1, 1], [0, 1]]) expect(await pixel(art('svg-art', shape), fx, fy), `${shape} ${fx},${fy}`).toEqual([255, 0, 0])
+    }
+    for (const shape of ['hero', 'banner', 'landscape']) expect(await pixel(art('png-art', shape), 1, 1), shape).toEqual([0, 0, 255])
+  })
+
+  it('uses art.banner and art.landscape when the manifest names them', async () => {
+    expect(await pixel(art('own-shapes', 'hero'), 0.5, 0.5)).toEqual([0, 0, 255])
+    expect(await pixel(art('own-shapes', 'banner'), 0.5, 0.5)).toEqual([0, 255, 0])
+    expect(await pixel(art('own-shapes', 'landscape'), 0.5, 0.5)).toEqual([255, 255, 0])
+    expect(pngSize(art('own-shapes', 'banner'))).toEqual(ART.banner)
+    expect(pngSize(art('own-shapes', 'landscape'))).toEqual(ART.landscape)
+  })
+
+  it('publishes every shape as <id>-<shape>.png, lists it in the index and points the shipped manifest at it', () => {
+    const game = run.index.games['svg-art']
+    expect(Object.keys(game.assets).sort()).toEqual(['banner', 'cover', 'hero', 'landscape', 'screenshot', 'web'])
+    for (const shape of ART_SHAPES) {
+      expect(game.assets[shape].name).toBe(`svg-art-${shape}.png`)
+      expect(existsSync(join(root, KIT_DIR, '.work/dist', `svg-art-${shape}.png`)), shape).toBe(true)
+    }
+    const shipped = JSON.parse(execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist/svg-art-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
+    expect(shipped.art).toEqual({ cover: '__art/cover.png', hero: '__art/hero.png', banner: '__art/banner.png', landscape: '__art/landscape.png', screenshots: ['__art/screenshot.png'] })
+    const zipped = execFileSync('unzip', ['-Z1', join(root, KIT_DIR, '.work/dist/svg-art-web.zip')], { encoding: 'utf8' })
+    for (const shape of ART_SHAPES) expect(zipped).toContain(`__art/${shape}.png`)
+  })
+
+  it('warns, without failing, when an art picture is over 6 MB', () => {
+    const section = (id) => run.output.split(`▶ ${id}`)[1]?.split('▶ ')[0] ?? ''
+    expect(section('heavy')).toMatch(/⚠ __art\/hero\.png is \d+\.\d MB \(phones skip art over 8 MB\)/)
+    expect(section('svg-art')).not.toMatch(/phones skip art/)
+  })
+
+  it('art-shots renders every shape from the files the manifest names, even with a screenshots list in it', () => {
+    const repo = makeRepo((r) => {
+      write(join(r, 'index.html'), DRAW)
+      write(join(r, 'art/cover.svg'), SVG)
+      write(join(r, 'art/hero.svg'), OLD_HERO)
+      write(join(r, 'art/gallery.html'), HTML)
+      write(join(r, MANIFEST_FILE), manifest('shots', { art: { cover: 'art/cover.svg', hero: 'art/hero.svg', screenshots: ['art/shot1.png'] } }))
+    })
+    const shot = runKit('art/shots.mjs', repo)
+    expect(shot.status, shot.output).toBe(0)
+    const dir = join(repo, KIT_DIR, '.work/out/shots/__shots')
+    for (const shape of ART_SHAPES) expect(pngSize(join(dir, `${shape}.png`)), shape).toEqual(ART[shape])
+    expect(pngSize(join(dir, 'cover-thumb.png'))).toEqual({ width: 216, height: 150 })
+    expect(existsSync(join(dir, 'gallery.png'))).toBe(true)
+    expect(shot.output).toMatch(/banner \(3840×640\): from art\/hero\.svg \(the hero\)/)
+  }, 120_000)
+
+  it('checks art.banner and art.landscape like the cover and hero', () => {
+    const bad = makeRepo((r) => {
+      write(join(r, 'index.html'), DRAW)
+      write(join(r, 'art/banner.gif'), 'GIF89a')
+      write(join(r, 'art/hero.svg'), SVG)
+      write(join(r, MANIFEST_FILE), manifest('bad-art', { art: { hero: 'art/hero.svg', banner: 'art/banner.gif', landscape: 'art/missing.png' } }))
+    })
+    const checked = runKit('check.mjs', bad, [], { KIT_BROWSER: '/nonexistent/chromium' })
+    expect(checked.status).toBe(1)
+    expect(checked.output).toMatch(/art\.banner must be \.svg, \.html, \.png, \.jpg or \.webp/)
+    expect(checked.output).toMatch(/art\.landscape "art\/missing\.png" doesn't exist/)
+
+    const placeholder = makeRepo((r) => {
+      write(join(r, 'index.html'), DRAW)
+      write(join(r, 'art/landscape.svg'), SVG.replace('<rect', '<!-- PLACEHOLDER ART --><rect'))
+      write(join(r, MANIFEST_FILE), manifest('placeholder-art', { art: { landscape: 'art/landscape.svg' } }))
+    })
+    const noted = runKit('check.mjs', placeholder, [], { KIT_BROWSER: '/nonexistent/chromium' })
+    expect(noted.output).toMatch(/art\/landscape\.svg is still the placeholder/)
   })
 })
 

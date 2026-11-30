@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import Ajv from 'ajv/dist/2020.js'
-import { brand, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MIN_DESCRIPTION, RUNTIME_HEADER_RE } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, brand, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MIN_DESCRIPTION, RUNTIME_HEADER_RE } from './config.mjs'
 
 /** The game repo being built: where commands run from (CI and npm scripts both use the root). */
 export const ROOT = resolve(process.env.KIT_REPO_ROOT ?? process.cwd())
@@ -262,7 +262,7 @@ export function validateManifest(game, manifest) {
   const share = []
   const wanted = (message, what) => {
     warnings.push(message)
-    if (what) share.push(what)
+    if (what && !share.includes(what)) share.push(what)
   }
   /** What the check plays the game by, so it has to be there (except for a game that plays from its releases, which isn't played). */
   const needed = (message) => (mode === 'release' ? warnings : errors).push(message)
@@ -300,12 +300,14 @@ export function validateManifest(game, manifest) {
   }
   const web = Boolean(manifest.entry?.web)
 
-  for (const kind of ['cover', 'hero']) {
+  for (const kind of ART_SHAPES) {
     const rel = manifest.art?.[kind]
     if (!rel) {
+      // Banner and landscape are made from the hero's source, or from the screenshot as the hero is.
+      if (ART_FROM_HERO.includes(kind)) continue
       // A cover can be made from a screenshot, and only web builds are played to take one.
-      if (mode === 'release') warnings.push(`no art.${kind}: the launcher makes one up. Add a ${kind === 'cover' ? '720×500' : '1920×450'} picture to the repo and name it in "art" for a real one`)
-      else if (web) warnings.push(`no art.${kind}: one will be generated from a screenshot, but custom art looks much better`)
+      if (mode === 'release') warnings.push(`no art.${kind}: the launcher makes one up. Add a ${ART[kind].width}×${ART[kind].height} picture to the repo and name it in "art" for a real one`)
+      else if (web) warnings.push(`no art.${kind}: ${kind === 'hero' ? 'the hero, banner and landscape' : 'one'} will be generated from a screenshot, but custom art looks much better`)
       else if (!errors.some((e) => e.includes('needs art.cover and art.hero'))) errors.push(`${where}: a game with no web build needs art.cover and art.hero (there is no screenshot to make them from)`)
       continue
     }
