@@ -322,7 +322,11 @@ export function validateManifest(game, manifest) {
   }
   if (!manifest.controls) warnings.push(`set "controls": "gamepad" once the game works with a controller`)
   if (!manifest.tags?.length) wanted(`${where}: add "tags" (1–8 lowercase genre and style words, e.g. ["arcade", "space"]) so players can filter the library`, 'tags')
-  if (!manifest.inputs?.length) needed(`${where}: add "inputs": ["gamepad", "keyboard", "mouse", "touch"] (drop the ones gameplay can't support; menus must work with all four)`)
+  if (!Array.isArray(manifest.inputs)) {
+    needed(`${where}: add "inputs": the ways the whole game, menus included, plays, from "gamepad", "keyboard", "mouse" and "touch" (list only what works; a game played with phones may list none)`)
+  } else if (!manifest.inputs.length && !manifest.party && !usesPhonePads(game.dir)) {
+    needed(`${where}: "inputs" is empty and the game doesn't take phones, so nothing plays it: add "inputs" it plays with, from "gamepad", "keyboard", "mouse" and "touch"`)
+  }
   if (manifest.phone && manifest.inputs?.length && !manifest.inputs.includes('touch')) {
     errors.push(`${where}: a phone game ("phone": { "orientation": "${manifest.phone.orientation}" }) is played with touch alone, so "inputs" must include "touch" (the phone pass plays it that way)`)
   }

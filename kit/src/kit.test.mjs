@@ -161,6 +161,39 @@ describe('build kit', () => {
     expect(index.games.f10.error.message).toMatch(/binds F10/)
   }, 150_000)
 
+  it('holds a game only to the inputs it lists: a controller or keyboard it leaves out is a warning, and no inputs at all without phones fails', () => {
+    const root = makeRepo((r) => {
+      write(join(r, 'games/touchy/index.html'), NO_PAUSE)
+      write(join(r, 'games/touchy', MANIFEST_FILE), manifest('touchy', { inputs: ['touch'] }))
+      write(join(r, 'games/nothing/index.html'), DRAW)
+      write(join(r, 'games/nothing', MANIFEST_FILE), manifest('nothing', { inputs: [] }))
+    })
+    const { status, index, output } = runCi(root)
+    expect(status).toBe(1)
+    expect(index.games.touchy.error).toBeNull()
+    const touchy = output.split('▶ touchy')[1]?.split('▶ ')[0] ?? ''
+    expect(touchy).toMatch(/⚠ pressing Start during play didn't pause/)
+    expect(touchy).toMatch(/⚠ with only a keyboard, Enter then Escape didn't pause/)
+    expect(touchy).toMatch(/⚠ "inputs" leaves out "gamepad": add a controller if the game can be played with one/)
+    expect(index.games.nothing.error.message).toMatch(/"inputs" is empty and the game doesn't take phones/)
+  }, 150_000)
+
+  it('passes a motion party game played with phones alone, with "inputs": [] and no nudge to add a controller', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    const made = runKit('new-game.mjs', root, ['swing-ball', '--party', '--controller', 'motion', '--players', '1-4'])
+    expect(made.status, made.output).toBe(0)
+    expect(made.output).toMatch(/a party game may list none and play with phones alone/)
+    const dir = join(root, 'games/swing-ball')
+    const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
+    write(join(dir, MANIFEST_FILE), { ...m, inputs: [], description: 'Swing your phone to hit the ball on the TV.' })
+    write(join(dir, 'art/cover.svg'), SVG)
+    write(join(dir, 'art/hero.svg'), SVG)
+    const { status, output, index } = runCi(root)
+    expect(status, output).toBe(0)
+    expect(index.games['swing-ball']).toMatchObject({ inputs: [], party: true, motion: true, error: null })
+    expect(output).not.toMatch(/leaves out "gamepad"/)
+  }, 240_000)
+
   it('scaffolds a game that passes the check with every input, with "inputs" in its manifest', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))
     const made = runKit('new-game.mjs', root, ['orb-run', '--name', 'Orb Run'])

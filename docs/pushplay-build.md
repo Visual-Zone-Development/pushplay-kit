@@ -75,7 +75,7 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `entry` | **Required.** What starts the game, per platform: `web` (an HTML page), `linux-x64`, `linux-arm64`, `windows-x64`, `darwin-arm64`, `darwin-x64` (a program). With `build.outputs`, each is a path inside that platform's folder. |
 | `description` | **Asked for by the check**, at least 20 characters. 1–3 plain sentences: what you do and what makes it fun. Shown in the library. |
 | `tags` | **Asked for by the check.** 2–5 lowercase words players filter the library by (8 at most): genre first (`"racing"`, `"puzzle"`), then setting or style (`"space"`, `"pixel art"`), and `"local multiplayer"`, `"online multiplayer"` or `"party"` when they apply. Letters, digits, spaces, `-`, `&` and `'`, up to 24 characters each. |
-| `inputs` | **Required by the check.** What the whole game, gameplay included, can be played with: any of `"gamepad"`, `"keyboard"`, `"mouse"`, `"touch"`. List only what works. |
+| `inputs` | **Required by the check.** What the whole game, menus and gameplay, can be played with: any of `"gamepad"`, `"keyboard"`, `"mouse"`, `"touch"`. List only what works, and pick the inputs that suit the game: most games play with a controller, a keyboard, a mouse and touch, but a motion or party game may not, and a game played with phones may list none (`[]`). The check holds the game to exactly what it lists. |
 | `version` | A label players see next to the build, such as `1.2.0`. It is not what makes the launcher update: every new build does that. Change it when you want players to see a new number. |
 | `release` | Play the game from the repo's normal GitHub releases, with nothing built for PushPlay. `true` finds each platform's zip by its name; an object names them: `{ "linux-x64": "Game-*-linux.zip" }`. See [Play from your normal releases](#play-from-your-normal-releases). |
 | `channels` | Other versions players can add beside the main one, each with its own saves: `[{ "id": "beta", "name": "Beta", "prerelease": true }]`. See [Other versions: channels](#other-versions-channels). |
@@ -97,9 +97,9 @@ A game's labels are worked out from the manifest and the check, never typed in. 
 | Plays on | What earns it |
 |---|---|
 | **Phone** | `phone`, `touch` in `inputs`, and a passing phone check (see [Phones](#phones)) |
-| **Tablet** | `touch` or `gamepad` in `inputs` |
+| **Tablet** | `touch` or `gamepad` in `inputs`, or a game played with phones |
 | **TV** | The check's TV pass (see [TVs](#tvs)) |
-| **PC & handheld** | The check's controller pass, or its keyboard and mouse passes: anything the launcher runs, on a PC, a Steam Deck or another handheld |
+| **PC & handheld** | The check's controller pass, or its keyboard and mouse passes, or a game played with phones: anything the launcher runs, on a PC, a Steam Deck or another handheld |
 
 **Plays with** says how it is controlled:
 
@@ -453,7 +453,7 @@ Each folder holds the program and every file it needs beside it. With no web bui
 |---|---|
 | **Every game** | The manifest is valid; `inputs` is there; art files that are named exist; every `entry` exists. A missing `description` or `tags`, and art that is still the starter's placeholder, are ⚠ notes: the game still passes. |
 | **A web build** (your own engine, or an engine's export) | Must not crash, must not request the internet, must not open `alert` / `confirm` dialogs, must have no missing files, and must show a picture within 30 seconds (a loading screen counts). Pausing and menus are only reported (⚠), never failed. Nothing inside an exported folder is scanned. An `F10` binding in your own JavaScript is only pointed out. |
-| **A JavaScript game on the runtime files** | All of the above within 3 seconds, plus every play pass: a controller, keyboard only (Enter starts, Esc pauses), mouse only, touch, a 16:9 window at 2× pixels, and for a `phone` game a touch-only pass at phone size. The 16:9 pass also notes (⚠) a game that shows bars there. See [The runtime files](#the-runtime-files-optional-javascript-only). |
+| **A JavaScript game on the runtime files** | All of the above within 3 seconds, plus every play pass: a controller, keyboard only (Enter starts, Esc pauses), mouse only, touch, a 16:9 window at 2× pixels, and for a `phone` game a touch-only pass at phone size. A pass fails the game only for an input it lists in `inputs`; for one it leaves out, it is a ⚠ note. The 16:9 pass also notes (⚠) a game that shows bars there. See [The runtime files](#the-runtime-files-optional-javascript-only). |
 | **A native build** | The entry exists in its folder and is a real program for that platform. It is not played. |
 | **No web build** | `art.cover` and `art.hero` are required: there is no screenshot to make them from. |
 
@@ -470,7 +470,9 @@ The messages you are most likely to see:
 | `missing file: <path> (404)` | The page asks for a file that isn't in the build folder. Check the path and its upper and lower case. |
 | ⚠ `add a "description" of 1–3 sentences (at least 20 characters)` | Write it in `pushplay.json` before you share the game. |
 | `add "tags" (1–8 lowercase genre and style words, e.g. ["arcade", "space"]) so players can filter the library` (⚠) | Add them before you share the game. |
-| `add "inputs": ["gamepad", "keyboard", "mouse", "touch"] (drop the ones gameplay can't support; menus must work with all four)` | Add the ones the game really plays with. |
+| `add "inputs": the ways the whole game, menus included, plays …` | Add the ones the game really plays with. A game played with phones may list none: `"inputs": []`. |
+| `"inputs" is empty and the game doesn't take phones, so nothing plays it` | List what the game plays with, or make it take phones (a party game, or phones as controllers). |
+| ⚠ `"inputs" leaves out "gamepad": add a controller if the game can be played with one` | Most players on a TV or a handheld have a controller. Leave it out if it doesn't suit the game; a game played with phones isn't asked. |
 | ⚠ `<file> is still the placeholder, so the library shows the starter's picture` | Replace the starter image with your own before you share the game (see [The art](#the-art)). |
 | `a game with no web build needs art.cover and art.hero (there is no screenshot to make them from)` | Add both images and the `art` field. |
 | `entry.linux-x64 "<file>" isn't a Linux program (an ELF binary, an AppImage or a script starting with #!)` | Point `entry` at the program itself, not at a folder, an archive or a data file. The Windows and Mac messages read `isn't a Windows program (.exe)` and `isn't a Mac program (the file inside Game.app/Contents/MacOS/)`. |
@@ -676,7 +678,7 @@ pushplay new-game <id> --party [--controller <layout>|custom] [--players 3-8]
 |---|---|
 | Tilt (a tray, a marble maze), a steering wheel, swings, flicks and shakes, grip-swing-release (bowling, throwing), timing ("hit it now") | Pointing at the screen like a light gun, tracking the phone's position, precise continuous aiming |
 
-Gestures are detected and timed on the phone, so timing games work despite the delay. iOS asks for motion permission only after a tap and only on an https page; the published build is https, while `pushplay dev` over Wi-Fi is plain http, so phones fall back to a touch pad there. Test motion on the published build. Every motion game must also play with a controller, a keyboard, a mouse and touch, and always offer a re-center button.
+Gestures are detected and timed on the phone, so timing games work despite the delay. iOS asks for motion permission only after a tap and only on an https page; the published build is https, while `pushplay dev` over Wi-Fi is plain http, so phones fall back to a touch pad there. Test motion on the published build. A motion game plays with the inputs that suit it: add a controller, a keyboard, a mouse or touch where the game still makes sense with them (a stick can tilt a maze; nothing stands in for swinging a bat), list only those in `inputs` (none is fine), and always offer a re-center button. Whatever it lists must work.
 
 **Safety first.** People swing, flick and shake their phones in a living room. Before the first motion of a party, a motion game shows a safety screen on the TV and the same card on every phone: give yourself room (keep clear of people, pets, the TV, lamps), hold on tight (a firm grip all the way through; a grippy case or a wrist strap helps; in a grip-and-release game you let go of the button, never the phone), and a smooth, controlled motion reads just as well as a wild one. The game waits until every phone has tapped I'm ready, or until the TV starts it anyway after a couple of seconds, so a phone that dropped out can't block everyone. Show it once per party, and to anyone who joins later before their first motion; play with a controller alone skips it. On the runtime files, `motion.safety` in `motion.js` (added by `--controller motion`) holds the round and asks each phone, `controller.js` shows the card, and `drawSafety()` draws the TV screen.
 
@@ -689,7 +691,7 @@ A game that isn't a party game can take phones as controllers too, single-player
 - **Pause when a phone drops** (its screen locks, the Wi-Fi changes), as when a controller is unplugged. It keeps its place for two minutes and carries on when it's back.
 - **Let new phones in only while the screen shows,** and for half a minute after, then lock the room, so nobody who sees or guesses the code later can join a game in progress. Phones already in can still come back after dropping.
 - **In the launcher,** if the launcher says remote phones are connected when the game starts, open the room straight away and tell it the room code (`phoneRoom` under *Inside the launcher*): those phones become controllers the moment the game starts, with no screen to show.
-- Pick the layout that fits, and change it when the game needs (`classic` for most games, `dpad` for a puzzle game, `tap` for a one-button game). The game must still play with a controller, a keyboard, a mouse and touch alone.
+- Pick the layout that fits, and change it when the game needs (`classic` for most games, `dpad` for a puzzle game, `tap` for a one-button game). Phones are an extra controller here, so the game still plays with what `inputs` lists (usually a controller, a keyboard, a mouse and touch) without any phone.
 
 On the runtime files, `phone-pads.js` does all of it, launcher hand-off and locking included: `connectPhones(input, { layout: 'pad', labels: { a: 'Jump' } })` once, `phones.drawCard(ctx, x, y)` on the connect screen and `phones.menuItem` in the menus. Each phone is a pad in `input.pads`, so `input.x`, `input.held('a')` and `input.pressed('menu')` include it, and `input.onPause` fires when one drops. `pushplay new-game <id> --phones` starts a game with it wired up; an existing game imports `./phone-pads.js` and runs `pushplay update-runtime`, which adds the files. `pushplay dev` starts a local relay on your Wi-Fi for such a game, so a phone on the same network can scan the connect screen's QR code. The check opens the room, joins a headless phone and moves its stick.
 
@@ -736,7 +738,7 @@ Each run saves the raw images to `art/raw/` (added to `.pushplayignore`, so they
 
 ## The runtime files (optional, JavaScript only)
 
-If you are starting a JavaScript game from nothing, PushPlay has a small set of plain ES modules that do the parts every launcher game needs: controller, keyboard, mouse and touch as one input, menus that work with all four, scaling, saves, settings, sound and on-screen touch controls. They are optional. A game that uses them is held to more by the check (every input alone, pausing, scaling), and in return gets "Quit to library", auto-pause and the launcher's hooks without writing them.
+If you are starting a JavaScript game from nothing, PushPlay has a small set of plain ES modules that do the parts every launcher game needs: controller, keyboard, mouse and touch as one input, menus that work with all four, scaling, saves, settings, sound and on-screen touch controls. They are optional. A game that uses them is held to more by the check (each input it lists alone, pausing, scaling), and in return gets "Quit to library", auto-pause and the launcher's hooks without writing them.
 
 ```sh
 pushplay new-game <id> [--workshop] [--vite] [--online --players 2-4 | --party [--controller <layout>|custom] | --phones] [--phone portrait|landscape] [--name "Title"]

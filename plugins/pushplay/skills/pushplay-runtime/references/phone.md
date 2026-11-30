@@ -179,9 +179,10 @@ Gamepad API the same way, `input.mode` becomes `'gamepad'` on the first press, p
 button names, and the on-screen controls hide themselves (`touch.js` draws nothing unless
 `input.mode === 'touch'`). Nothing to do in the game, except:
 
-- Don't tie gameplay to touch alone. A landscape phone game should play with a pad and a
-  keyboard too (that's what Controller and Keyboard & mouse mean); keep `gamepad` and
-  `keyboard` working.
+- Don't tie gameplay to touch alone when a pad and a keyboard fit. A landscape phone game
+  usually plays with them too (that's what Controller and Keyboard & mouse mean); keep
+  `gamepad` and `keyboard` working and listed unless the game genuinely doesn't make sense
+  with them.
 - **Several pads on one tablet** is a valid couch: `input.pads[i]` gives one per controller,
   so a local-multiplayer game works unchanged. The join screen must not assume player 1 has a
   keyboard; touch can't join as an extra player (same rule as on the Deck).
@@ -214,7 +215,7 @@ a table).
 `pushplay check` runs two extra passes:
 
 - **Mouse-only**, for every game (it backs the Keyboard & mouse label): every menu by click, the
-  on-screen pause button, gameplay if `inputs` has `"mouse"`.
+  on-screen pause button, gameplay. It fails only if `inputs` has `"mouse"`; otherwise it notes.
 - **Phone**, for games with `phone` in the manifest: touch only (no keyboard, no gamepad) at
   **390×844** (portrait) or **844×390** (landscape) at **DPR 3**, which is a common phone. It
   taps through the title menu, taps the pause button and expects `state.screen === 'paused'`,

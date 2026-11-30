@@ -1,6 +1,6 @@
 ---
 name: motion-controls
-description: Make a party game that uses each phone's motion sensors as the controller — tilt like a tray, turn like a steering wheel, swing like a bat or racket, flick, shake, or grip-swing-release like a bowling ball — or fix one that feels wrong. Covers picking gestures that phones can actually do (and the ones they can't, like pointing at the screen), the --controller motion phone screen and motion.js on the TV, calibration, clock sync and timing, assists, phone feedback, fallbacks for every input, and testing with fake sensors and real phones. Use for "motion controls", "use the phone's gyro / accelerometer", "swing your phone", "tilt to steer", "phone as a steering wheel / bat / bowling ball", "Wii-style", "the motion feels laggy / drifts / goes the wrong way", or improving Motion Lab. For a phone screen of buttons, votes or drawings use party-phone-screen.
+description: Make a party game that uses each phone's motion sensors as the controller — tilt like a tray, turn like a steering wheel, swing like a bat or racket, flick, shake, or grip-swing-release like a bowling ball — or fix one that feels wrong. Covers picking gestures that phones can actually do (and the ones they can't, like pointing at the screen), the --controller motion phone screen and motion.js on the TV, calibration, clock sync and timing, assists, phone feedback, which other inputs fit the game, and testing with fake sensors and real phones. Use for "motion controls", "use the phone's gyro / accelerometer", "swing your phone", "tilt to steer", "phone as a steering wheel / bat / bowling ball", "Wii-style", "the motion feels laggy / drifts / goes the wrong way", or improving Motion Lab. For a phone screen of buttons, votes or drawings use party-phone-screen.
 ---
 
 # Motion controls
@@ -15,7 +15,7 @@ Map every verb in the design to one row of motion.md's tables. Rules that came f
 - **One main button per screen** (FIRE, BRAKE, GRIP). Someone holding a phone like a wheel or a ball has one free thumb.
 - Directions are **in the room**: up is toward the ceiling, however the phone is held.
 
-Write the motion pipeline into DESIGN.md: each verb, its signal, its settings, its fallback.
+Write the motion pipeline into DESIGN.md: each verb, its signal, its settings, and its stand-in on other inputs where one makes sense.
 
 ## 2. Scaffold or add it
 - New game: `pushplay new-game <id> --party --controller motion [--vite] --players 1-4`. Phones show the shared `motion` layout (the kit's phone page: sensors, a status chip, strength meter, big button, re-center and a touch pad without sensors), and it adds `motion.js` (the TV: `createMotion(party)`). Both are runtime files: tune them from `game.js`, never edit them.
@@ -32,10 +32,10 @@ Write the motion pipeline into DESIGN.md: each verb, its signal, its settings, i
 - **Steering**: auto-accelerate, one BRAKE, about 70° of wheel turn for full lock, and steering that eases in a little.
 - All of these numbers live in `TUNING`, and the phone's (thresholds, windows, gyro weight) reach it through `cfg`.
 
-## 4. Feedback and fallbacks
+## 4. Feedback, and other inputs where they fit
 - Phone: the status chip (Motion on / Tap Allow / Motion paused: tap the screen / Needs https: touch pad), the strength meter with the threshold, a flash and `controller.vibrate()` on every gesture, and what was read ("← swing 72%").
 - TV: show which source is driving ("phone motion", "controller", "touch pad"), and draw the input (a tilt arrow, a steering wheel, a timing meter).
-- Every station also plays with stick, keyboard, mouse and touch (motion.md, *Fallbacks*); the title says "Phones join with the QR code; controllers and keyboards work too".
+- Other inputs only where the game still makes sense with them (motion.md, *Other inputs, when they fit*): a stick tilts a maze or steers, a button swings for a timing game, but nothing stands in for a full-body swing. The starter takes them all; remove the ones that don't suit the game and list only what works in `inputs` (`[]` is fine for a game played with phones alone). The title says what plays it: "Phones join with the QR code; controllers and keyboards work too", or just "Play with your phones".
 - Every TV menu (pause, settings, results) also works from the phones (`phone-menus.js`, see party.md *Screens and flow*): a player holding a phone as a club or a wheel should never have to put it down and walk to the TV.
 
 ## 5. Test

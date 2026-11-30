@@ -297,7 +297,7 @@ function sourceChecks(game, manifest, { kit = true, scan = true } = {}) {
   const all = files.map((f) => f.text).join('\n')
   const usesInput = /from\s+['"][^'"]*\/input\.js['"]/.test(all)
   if (!/from\s+['"][^'"]*\/menu\.js['"]/.test(all) && !/createMenu\(/.test(all)) {
-    warnings.push('nothing imports menu.js: every menu (title, pause, settings, game over) must work with a controller, a keyboard, a mouse and touch, which createMenu does for you')
+    warnings.push('nothing imports menu.js: every menu (title, pause, settings, game over) must work with each input the game lists, which createMenu does for you (it takes a controller, a keyboard, a mouse and touch)')
   }
   if (usesInput && !/input\.attach\(/.test(all)) warnings.push('input.js is imported but input.attach(canvas) is never called, so mouse and touch never reach the game')
   if (!/window\.__game\s*=/.test(all)) {
@@ -320,7 +320,10 @@ function sourceChecks(game, manifest, { kit = true, scan = true } = {}) {
       warnings.push(`${file.path} creates an AudioContext but nothing calls resume(): outside the launcher, browsers keep audio silent until the first key, tap or click. createAudio() from audio.js handles it`)
     }
   }
-  if (manifest.inputs && !manifest.inputs.includes('gamepad')) warnings.push('"inputs" leaves out "gamepad": every kit game should play with a controller')
+  // A game played with phones picks its own inputs (a motion game may list none): no nudge for it.
+  if (manifest.inputs && !manifest.inputs.includes('gamepad') && !manifest.party && !usesPhonePads(game.dir)) {
+    warnings.push('"inputs" leaves out "gamepad": add a controller if the game can be played with one (most players on a TV or a handheld have one)')
+  }
   if (manifest.phone) {
     if (!/from\s+['"][^'"]*\/touch\.js['"]/.test(all)) warnings.push('a phone game is played with thumbs: import createTouchControls from touch.js (a floating stick and buttons that feed input.x/y and input.held) unless the game is tap-only by design')
     if (!/\.safe\b/.test(all)) warnings.push('nothing reads fit.safe: on a phone the notch and the home bar cover part of the canvas. Keep the HUD and buttons inside fit.safe ({ top, right, bottom, left } in game units)')
@@ -371,6 +374,11 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
   // (phone games also write __art/screenshot-phone-<orientation>.png, see the phone pass)
   const errors = []
   const warnings = []
+  // A game is held to the inputs it lists: one it leaves out is a warning at most. A game picks the
+  // inputs that suit it (a motion game may list none). A manifest without "inputs" is an old
+  // controller-and-keyboard game, which never promised the mouse.
+  const promised = (input) => (Array.isArray(manifest.inputs) ? manifest.inputs.includes(input) : input !== 'mouse')
+  const reportFor = (input) => (text) => (promised(input) ? errors : warnings).push(text)
   const url = `${server.url}/${entry}`
   const offline = async (context) => {
     // A frame clock, so the passes time their input from the game's first frame rather than
@@ -662,12 +670,12 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
       } else if (before !== 'playing' && !((manifest.online || manifest.party) && before === 'lobby')) {
         // Online and party games go to their lobby first (one copy can't play alone); netCheck
         // plays two together, partyCheck brings phones.
-        errors.push(`pressing A on the title didn't start the game: after ${CHECK_RUN_MS / 1000}s state.screen is "${before}", not "playing"${manifest.online || manifest.party ? ' (or "lobby")' : ''}. The title menu's first item must start play`)
+        reportFor('gamepad')(`pressing A on the title didn't start the game: after ${CHECK_RUN_MS / 1000}s state.screen is "${before}", not "playing"${manifest.online || manifest.party ? ' (or "lobby")' : ''}. The title menu's first item must start play`)
       } else {
         await press('start')
         await page.waitForTimeout(200)
         const after = await screen(page)
-        if (after !== 'paused') errors.push(`pressing Start during play didn't pause: state.screen is "${after}", not "paused". Open the pause menu on input.pressed('menu')`)
+        if (after !== 'paused') reportFor('gamepad')(`pressing Start during play didn't pause: state.screen is "${after}", not "paused". Open the pause menu on input.pressed('menu')`)
       }
       const audio = await page.evaluate(() => {
         const list = window.__kitCheck?.audio ?? []
@@ -696,7 +704,7 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
       await acted(page, 'paused')
       const state = await screen(page)
       if (state !== null) {
-        if (state !== 'paused') errors.push(`with only a keyboard, Enter then Escape didn't pause the game: state.screen is "${state}", not "paused". Enter chooses (a), Escape opens the pause menu (menu)`)
+        if (state !== 'paused') reportFor('keyboard')(`with only a keyboard, Enter then Escape didn't pause the game: state.screen is "${state}", not "paused". Enter chooses (a), Escape opens the pause menu (menu)`)
       } else if (before && before.equals(await capture(page, ' (keyboard pass)'))) {
         warnings.push('with only a keyboard, pressing Enter then Escape changed nothing on screen. Menus must work with Enter / arrows and Escape must pause')
       }
@@ -736,8 +744,7 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 })
     await offline(context)
     const page = await context.newPage()
-    const promised = Boolean(manifest.inputs?.includes('mouse'))
-    const report = (text) => (promised ? errors : warnings).push(text)
+    const report = reportFor('mouse')
     try {
       watch(page)
       await open(page, ' (mouse pass)')

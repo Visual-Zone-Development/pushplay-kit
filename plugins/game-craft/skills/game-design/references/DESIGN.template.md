@@ -61,7 +61,7 @@ List the game's actions by input. Keyboard, mouse and touch equivalents follow t
 | Right stick | |
 | Start / Esc / on-screen button | Pause |
 
-- **Inputs:** controller, keyboard, mouse, touch. <Which of mouse / touch cover gameplay? If not, what does the title screen say?>
+- **Inputs:** <which of controller, keyboard, mouse, touch suit this game (or only motion, phones or a camera), and why any are left out. What does the title screen say?>
 - **Touch scheme** (phone games): <virtual stick + buttons / tap-to-move / swipe / drag; one-handed or two; what each touch verb is on a controller>
 - **Players:** <1 / 2–4 local, one controller each, join by press>
 
@@ -107,7 +107,7 @@ Tailored from definition-of-done.md in the `game-design` skill. Keep the fixed i
 **Screens and flow**
 - [ ] Title (a menu that starts the game, best score), pause with Resume / Restart / Settings / Quit to title, game over with one-press retry
 - [ ] Auto-pause when the game loses focus or goes to the background; fully frozen while paused
-- [ ] Every menu works with controller, keyboard, mouse and touch
+- [ ] Every menu works with every input the game supports
 - [ ] Settings from title and pause: master / music / SFX, reduced shake, text size <+ game items>
 - [ ] Saves: best score, unlocks, progress; saved on every change that matters and on pause
 - [ ] Cursor hidden only during gameplay
@@ -117,7 +117,7 @@ Tailored from definition-of-done.md in the `game-design` skill. Keep the fixed i
 
 **Scaling and inputs**
 - [ ] Scales to any window (letterbox colour, capped render resolution, integer scaling for pixel art); right at the logical resolution, on a high-density screen, in a window of another shape and in small windows
-- [ ] Verified with each input alone (controller, keyboard only, mouse only, touch) on the target devices
+- [ ] Verified with each input the game supports, alone, on the target devices
 - [ ] Phone games only: HUD and tap targets inside the safe area and out of the thumb zones; text ≥ 32px; on-screen controls hidden with a controller; going to the background pauses
 
 **Under the hood**
