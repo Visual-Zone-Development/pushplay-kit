@@ -7,8 +7,9 @@ import { chromium } from 'playwright'
 import { ART, ART_FONTS, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, RUNTIME_FILES, RUNTIME_HEADER_RE, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
-import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
+import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesMotion, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
 import { serve } from './server.mjs'
+import { tvCheck, tvSkipped } from './tv-pass.mjs'
 
 /** Generated art lives here inside each build, away from the game's own asset folders. */
 export const ART_DIR = '__art'
@@ -44,6 +45,10 @@ export function launchBrowser() {
  * Build one game end to end: validate → build → headless play check → art → package.
  * Throws GameError listing every problem if the game isn't shippable.
  * `beforePack(out, manifest)` runs on the finished build just before it's zipped; it may return warnings.
+ *
+ * The result also says what the launcher's labels are worked out from: `tv` (the TV pass, which is
+ * earned and never fails the build: tv-pass.mjs), `phonePads` (the game takes phones through
+ * phone-pads.js, and its check passed) and `motion` (it has the kit's motion.js).
  */
 export async function buildGame(game, browser, { pack = true, beforePack } = {}) {
   const { id } = game
@@ -84,7 +89,7 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
     if (problems.length) throw new GameError(id, problems.join('\n'))
     if (!webEntry && !Object.keys(natives).length) {
       warnings.push(`the game's files come from the repo's normal releases, so they aren't checked here: only ${display(game.manifestPath)} and the art are. The launcher plays the newest release as it is`)
-      return { id, manifest, out, files: {}, warnings, share, platforms: [], fromRelease: true }
+      return { id, manifest, out, files: {}, warnings, share, platforms: [], fromRelease: true, tv: tvSkipped('its files come from the repo\'s normal releases'), phonePads: false, motion: false }
     }
     if (!webEntry && !(manifest.art?.cover && manifest.art?.hero)) {
       throw new GameError(id, `to publish a ${brand.name} build of a game with no web build, add art.cover and art.hero (there is no screenshot to make them from)`)
@@ -141,20 +146,24 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
   if (!browser) {
     // No headless browser here (its download was blocked): the static checks above still ran.
     warnings.push('no headless browser, so the play passes (controller, keyboard, mouse, touch, phone), the art and the screenshot were skipped. Run `' + CMD + ' setup` (or set KIT_BROWSER to a Chrome/Chromium executable) to run them; GitHub Actions runs them on push')
-    return { id, manifest: shippedFor(webEntry ? { web: webEntry } : Object.fromEntries(Object.entries(natives).map(([p, n]) => [p, n.entry]))), out, files: {}, warnings, share, platforms, skipped: true }
+    return { id, manifest: shippedFor(webEntry ? { web: webEntry } : Object.fromEntries(Object.entries(natives).map(([p, n]) => [p, n.entry]))), out, files: {}, warnings, share, platforms, skipped: true, tv: tvSkipped('no headless browser'), phonePads: false, motion: false }
   }
   const net = webEntry && manifest.online ? netLibrary(game.dir) : null
   if (net) warnings.push(...net.warnings)
   const phonePads = Boolean(webEntry && !manifest.party && usesPhonePads(game.dir))
+  const motion = Boolean(webEntry && usesMotion(game.dir))
+  let tv = tvSkipped('only web builds are played')
   const relay = webEntry && (net || manifest.party || phonePads) ? await startLocalRelay() : null
   const server = await serve({ '/': out, '/__src/': game.dir, '/__fonts/': FONTSOURCE }, relay ? { '/__net.json': JSON.stringify({ url: relay.url }) } : {}, { isolated: manifest.web?.isolated })
   try {
     if (webEntry) {
       const play = await playCheck(browser, server, out, webEntry, manifest, { kit, hints: kit || !prebuilt })
+      let partyBack = null
       if (manifest.party && !play.errors.length) {
         const phones = await partyCheck(browser, server, webEntry, relay, manifest)
         play.errors.push(...phones.errors)
         play.warnings.push(...phones.warnings)
+        partyBack = phones.back ?? null
       }
       if (phonePads && !play.errors.length) {
         const phones = await phonePadCheck(browser, server, webEntry, relay)
@@ -168,6 +177,9 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
       }
       warnings.push(...play.warnings)
       if (play.errors.length) throw new GameError(id, play.errors.join('\n'))
+      // The game is shippable. Last, the one pass that is earned: whatever it finds, the build goes on.
+      // KIT_SKIP_TV leaves it out (the kit's own tests, or a quick local check): skipped never earns the label.
+      tv = process.env.KIT_SKIP_TV ? tvSkipped('KIT_SKIP_TV is set') : await tvCheck(browser, { url: `${server.url}/${webEntry}`, manifest, dir: game.dir, phonePads, partyBack })
     }
     for (const kind of ['cover', 'hero']) await renderArt(browser, server, manifest, kind, join(out, ART_DIR, `${kind}.png`))
   } finally {
@@ -186,7 +198,7 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
     if (beforePack) warnings.push(...((await beforePack(out, shipped, game)) ?? []))
   }
 
-  return { id, manifest: shipped, out, platforms, files: pack ? packageGame(id, out, { web: Boolean(webEntry), natives, shippedFor, art }) : {}, warnings, share }
+  return { id, manifest: shipped, out, platforms, files: pack ? packageGame(id, out, { web: Boolean(webEntry), natives, shippedFor, art }) : {}, warnings, share, tv, phonePads, motion }
 }
 
 /**
@@ -718,7 +730,7 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
   }
 
   // --- Pass 3b: mouse only, no keyboard or controller. Click the first title item, then the on-screen pause button.
-  // Gameplay with a mouse is promised by "mouse" in inputs (the Desktop label); menus must work with one regardless.
+  // Gameplay with a mouse is promised by "mouse" in inputs (the Keyboard & mouse label); menus must work with one regardless.
   {
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 })
     await offline(context)
@@ -1012,11 +1024,14 @@ async function netCheck(browser, server, entry, relay) {
  * Party games: the TV opens its party, phones join through the real join page, and the TV starts.
  * Checks that every phone got the controller, that phone controls reach party.inputs, that each
  * phone sees exactly its own party.view(id), and that a reloaded phone gets its seat back.
+ * Also reports `back` for the TV pass: whether the app's pause opened the pause menu during play.
  */
 async function partyCheck(browser, server, entry, relay, manifest) {
   const errors = []
   const warnings = []
   const contexts = []
+  /** Whether the app's pause opened the game's pause menu during play (null: play wasn't reached, or the game doesn't say). */
+  let pausedOnBack = null
   const count = Math.max(2, Math.min(4, Number(String(manifest.players ?? '2').split('-')[0]) || 2))
   const party = (page) => page.evaluate(() => window.__kitParty && { status: window.__kitParty.status, error: window.__kitParty.error, code: window.__kitParty.code, joinUrl: window.__kitParty.joinUrl, players: window.__kitParty.players.length, started: !window.__kitParty.public.lobby }).catch(() => null)
   const controllerFrame = (page) => page.frames().find((f) => f.url().endsWith('/frame.html'))
@@ -1151,12 +1166,24 @@ async function partyCheck(browser, server, entry, relay, manifest) {
     if (perSecond > NET_WARN_BYTES_PER_SEC * count) {
       warnings.push(`${count} phones used about ${Math.round(perSecond / 1024)} KB/s through the relay. Keep party.public and views to what phones show; the game itself stays on the TV`)
     }
+
+    // For the TV pass, which can't get a party going by itself: on a TV, Back opens the app's menu
+    // and the game is told it is paused. Its pause menu must answer. Asked last and never an error
+    // here, so nothing the party check requires changes.
+    try {
+      if (await tv.evaluate(() => window.__game?.state?.screen === 'playing')) {
+        await tv.evaluate((event) => window.dispatchEvent(new Event(event)), `${brand.slug}:pause`)
+        pausedOnBack = Boolean(await until(() => tv.evaluate(() => window.__game?.state?.screen === 'paused'), 2000))
+      }
+    } catch {
+      /* the TV pass then has nothing to go on, and holds nothing against the game */
+    }
   } catch (err) {
     errors.push(`the party check failed: ${err.message}`)
   } finally {
     await Promise.all(contexts.map((c) => c.close()))
   }
-  return { errors, warnings }
+  return { errors, warnings, back: pausedOnBack }
 }
 
 /**

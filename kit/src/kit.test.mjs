@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { BETA_RELEASE_TAG, brand, branchReleaseTag, BUILD_WORKFLOW, IGNORE_FILE, INDEX_ASSET, KIT_VERSION, MANIFEST_FILE, MANIFEST_SCHEMA_URL, RELEASE_TAG, releaseTagFor, RUNTIME_FILES, RUNTIME_HEADER, WORKFLOW_FILE } from './config.mjs'
 import { buildWorkflow, kitFiles, kitTree } from './kit.mjs'
 import { channelBranches } from './repo.mjs'
+import { tvPassOf } from './tv-pass.mjs'
+import { fixtureGame, WORK } from './tv-pass.test-helper.mjs'
 
 /** Where the tests keep the kit's scratch folder, so they can look inside it (by default it is outside the repo). */
 const KIT_DIR = '.kit-test'
@@ -25,13 +27,20 @@ function makeRepo(setup) {
   return root
 }
 
+/**
+ * The TV pass plays every web game for another 25 seconds, and is earned, not required, so it
+ * changes nothing these tests look at: they leave it out. The tests about it (the last describe
+ * here, and tv-pass.test.mjs) turn it back on with WITH_TV.
+ */
+const WITH_TV = { KIT_SKIP_TV: '' }
+
 function runKit(script, root, args = [], env = {}) {
-  const result = spawnSync('node', [join(SRC, script), ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, KIT_REPO_ROOT: root, KIT_WORK_DIR: join(root, KIT_DIR, '.work'), ...env } })
+  const result = spawnSync('node', [join(SRC, script), ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, KIT_REPO_ROOT: root, KIT_WORK_DIR: join(root, KIT_DIR, '.work'), KIT_SKIP_TV: '1', ...env } })
   return { status: result.status, output: result.stdout + result.stderr }
 }
 
-function runCi(root) {
-  const { status, output } = runKit('ci.mjs', root, [], { DRY_RUN: '1', BUILD_ALL: 'true' })
+function runCi(root, env = {}) {
+  const { status, output } = runKit('ci.mjs', root, [], { DRY_RUN: '1', BUILD_ALL: 'true', ...env })
   const indexPath = join(root, KIT_DIR, '.work/release', INDEX_ASSET)
   return { status, output, index: existsSync(indexPath) ? JSON.parse(readFileSync(indexPath, 'utf8')) : null }
 }
@@ -315,6 +324,8 @@ describe('build kit', () => {
     const { status, output, index } = runCi(root)
     expect(status, output).toBe(0)
     expect(index.games['solo-orbs'].error).toBeNull()
+    // What the "Phones as controllers" label is worked out from.
+    expect(index.games['solo-orbs']).toMatchObject({ phonePads: true, motion: false })
   }, 200_000)
 
   it('update-runtime gives a game that imports phone-pads.js the files it needs', () => {
@@ -954,4 +965,101 @@ describe('release channels', () => {
     expect(workflow).toMatch(/group: \S+-publish-\$\{\{ \(github\.event_name == 'release' \|\| github\.ref_name == github\.event\.repository\.default_branch\) && 'latest' \|\| github\.ref_name \}\}/)
     expect(workflow).toContain(BETA_RELEASE_TAG)
   })
+})
+
+// Last in this file on purpose: two of these measure frame rates, and by now the other test files
+// (which run beside this one) have finished and the machine is quiet.
+describe('the TV pass in the check and the build', () => {
+  /** Work worth `ms` of this machine's unslowed CPU on every frame of play, added to a starter game. */
+  const heavier = (code, ms) => code.replace('function play(dt) {', `${WORK}\nfunction play(dt) {\n  work(${ms})`)
+
+  it('a light 2D game on the runtime files earns the TV label, a deliberately heavy one fails on frame time, and both are still published', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    for (const id of ['light', 'heavy']) {
+      expect(runKit('new-game.mjs', root, [id]).status).toBe(0)
+      const dir = join(root, 'games', id)
+      const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
+      write(join(dir, MANIFEST_FILE), { ...m, description: 'Collect orbs before the clock runs out.', tags: ['arcade'] })
+      write(join(dir, 'art/cover.svg'), SVG)
+      write(join(dir, 'art/hero.svg'), SVG)
+    }
+    // The same starter doing 25 ms of work a frame: fine for every required pass on this machine
+    // (40 frames a second), 100 ms a frame once the TV pass slows the CPU 4×.
+    const game = join(root, 'games/heavy/game.js')
+    const code = readFileSync(game, 'utf8')
+    expect(heavier(code, 25)).not.toBe(code)
+    write(game, heavier(code, 25))
+
+    const { status, output, index } = runCi(root, WITH_TV)
+    // Failing the TV pass fails nothing: both games build and are published.
+    expect(status, output).toBe(0)
+    expect(output).not.toMatch(/[✗⚠]/)
+    expect(index.games.light).toMatchObject({ error: null, passes: { tv: 'pass' }, phonePads: false, motion: false })
+    expect(index.games.heavy).toMatchObject({ error: null, passes: { tv: 'fail' }, phonePads: false, motion: false })
+    expect(Object.keys(index.games.heavy.assets)).toContain('web')
+    const section = (id) => output.split(`▶ ${id}`)[1]?.split('▶ ')[0] ?? ''
+    expect(section('light')).toMatch(/TV label: earned\. Frame time with the CPU slowed 4×: median \d+(\.\d)? ms, 95th percentile \d+(\.\d)? ms \(\d+ frames a second over 18 s of play\)/)
+    expect(section('heavy')).toMatch(/TV label: not earned\. The game still passes and is published/)
+    expect(section('heavy')).toMatch(/- it runs too slowly for a TV: with the CPU slowed 4×.*it averaged \d+ frames a second over 18 s of play, and the app calls a game slow under 24/)
+    expect(section('heavy')).toMatch(/Frame time with the CPU slowed 4×: median \d+(\.\d)? ms, 95th percentile \d+(\.\d)? ms/)
+    expect(section('heavy')).not.toMatch(/bars|too small|Back on the remote|runtime files are from before/)
+    // Between the build and publish stages: the result, the frame times and whether they were judged
+    // (a 2D game's are; a WebGL game's are reported only), and the lines that were printed.
+    const results = JSON.parse(readFileSync(join(root, KIT_DIR, '.work/dist/build-results.json'), 'utf8'))
+    const tv = Object.fromEntries(results.games.map((g) => [g.id, g.tv]))
+    expect(tv.light).toMatchObject({ result: 'pass', frames: { judged: true, throttle: 4, on: 'playing' } })
+    expect(tv.heavy).toMatchObject({ result: 'fail', frames: { judged: true } })
+    expect(tv.heavy.frames.fps).toBeLessThan(24)
+    expect(tv.heavy.lines.join('\n')).toMatch(/it runs too slowly for a TV/)
+    expect(output).not.toMatch(/not judged/)
+  }, 240_000)
+
+  it('the check says why a game did not earn the TV label, and still passes it', () => {
+    const root = makeRepo((r) => {
+      // Played with a keyboard only: fine for the launcher on a desktop, nothing a TV has.
+      write(join(r, 'games/desk/index.html'), fixtureGame())
+      write(join(r, 'games/desk', MANIFEST_FILE), manifest('desk', { inputs: ['keyboard'] }))
+      // On runtime files from before the device hint.
+      write(join(r, 'games/behind/index.html'), fixtureGame())
+      write(join(r, 'games/behind/fit.js'), `${RUNTIME_HEADER}20 — an old kit's runtime file\nexport const fitCanvas = () => {}`)
+      write(join(r, 'games/behind', MANIFEST_FILE), manifest('behind', { inputs: ['gamepad', 'keyboard'] }))
+    })
+    const { status, output } = runKit('check.mjs', root, [], WITH_TV)
+    expect(status, output).toBe(0)
+    expect(output).not.toMatch(/✗/)
+    expect(output).toMatch(/All 2 game\(s\) passed\./)
+    const section = (id) => output.split(`▶ ${id}`)[1]?.split('▶ ')[0] ?? ''
+    expect(section('desk')).toMatch(/✓ playable/)
+    expect(section('desk')).toMatch(/TV label: not earned\. The game still passes and is published; it just isn't listed for TVs\. Why:\n\s+- it doesn't play with what a TV has: "inputs" has no "gamepad"/)
+    expect(section('behind')).toMatch(/- its runtime files are from before kit v26: fit\.js \(kit v20\)\..* update-runtime/)
+    expect(section('behind')).toMatch(/Frame time with the CPU slowed 4×: median/)
+  }, 150_000)
+
+  it('a build that leaves the TV pass out says skipped, and publishes into an index from an older kit whose games read as skipped too', () => {
+    const root = makeRepo((r) => {
+      write(join(r, 'games/swing/index.html'), DRAW)
+      write(join(r, 'games/swing/motion.js'), `${RUNTIME_HEADER}23 — shared runtime file\nexport const createMotion = () => {}`)
+      write(join(r, 'games/swing', MANIFEST_FILE), manifest('swing'))
+      // What kit v26 published: no passes, phonePads or motion. This push breaks the game (its
+      // manifest lost "inputs"), so that entry is kept.
+      write(join(r, 'games/veteran/index.html'), DRAW)
+      write(join(r, 'games/veteran', MANIFEST_FILE), manifest('veteran', { inputs: undefined }))
+      const old = { id: 'veteran', name: 'veteran', inputs: ['gamepad'], party: false, phone: null, platforms: ['web'], assets: {}, error: null }
+      write(join(r, KIT_DIR, '.work/release', INDEX_ASSET), { version: 1, games: { veteran: old }, repo: 'local/dry-run', layout: 'collection', kit: 26, updatedAt: '2026-11-01T00:00:00.000Z' })
+    })
+    const summary = join(root, KIT_DIR, 'summary.md')
+    write(summary, '')
+    const { status, output, index } = runCi(root, { GITHUB_STEP_SUMMARY: summary })
+    expect(status, output).toBe(1)
+    expect(index.kit).toBe(KIT_VERSION)
+    expect(index.games.swing).toMatchObject({ error: null, passes: { tv: 'skipped' }, phonePads: false, motion: true })
+    // The workflow run's summary page says what the TV pass said, next to the game's notes.
+    expect(readFileSync(summary, 'utf8')).toMatch(/\| swing \| ✅ .*TV label: not checked \(KIT_SKIP_TV is set\)\./)
+    expect(tvPassOf(index.games.swing)).toBe('skipped')
+    expect(output).toMatch(/swing[\s\S]*TV label: not checked \(KIT_SKIP_TV is set\)\./)
+    // The older entry is kept as it was (with this push's error), and reads as skipped.
+    expect(index.games.veteran.error.message).toMatch(/add "inputs"/)
+    expect(index.games.veteran).not.toHaveProperty('passes')
+    expect(tvPassOf(index.games.veteran)).toBe('skipped')
+  }, 120_000)
 })

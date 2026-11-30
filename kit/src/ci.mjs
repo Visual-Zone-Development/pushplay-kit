@@ -12,12 +12,18 @@
 // <id>-hero.png and <id>-screenshot.png. A failed build keeps the game's last good build
 // and records the error, so the launcher can show "build failed" instead of losing the game.
 //
+// A game's entry in the index also carries what its labels are worked out from at ingest:
+// `passes.tv` ('pass' | 'fail' | 'skipped': the TV pass, which never fails a build), `phonePads`
+// (it takes phones through phone-pads.js) and `motion` (it has the kit's motion.js). An index from
+// a kit before v27 has none of them: no `passes.tv` reads as skipped (tv-pass.mjs tvPassOf).
+//
 // DRY_RUN=1 skips GitHub entirely and writes the index to the work folder (used by tests).
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { INDEX_ASSET, KIT_VERSION, RELAY_URL, RELEASE_TAG, releaseTagFor, WORKFLOW_FILE } from './config.mjs'
 import { channelBranches, distDir, layout, listGames, log, readManifest, ROOT, usesPhonePads, validateIndex, WORK_DIR } from './repo.mjs'
+import { tvLines } from './tv-pass.mjs'
 
 const env = process.env
 const dryRun = Boolean(env.DRY_RUN)
@@ -99,10 +105,15 @@ async function build() {
           continue
         }
         const m = built.manifest
+        // The TV pass as it is kept in build-results.json: its result, its frame times (with
+        // `judged`: false for a 3D game, whose frame rate is reported only) and the lines printed.
+        const tv = { result: built.tv.result, frames: built.tv.frames, lines: built.platforms.includes('web') ? tvLines(built.tv) : [] }
+        for (const line of tv.lines) log(`  ${line}`)
         out.games.push({
           id,
           ok: true,
           warnings: built.warnings,
+          tv,
           entry: {
             id,
             name: m.name,
@@ -115,6 +126,10 @@ async function build() {
             online: m.online ?? false,
             party: m.party ?? false,
             phone: m.phone ?? null,
+            // What the labels are worked out from. Studio reads exactly these names.
+            passes: { tv: built.tv.result },
+            phonePads: built.phonePads,
+            motion: built.motion,
             // `platform` is what launchers before kit v14 read; `platforms` lists every build.
             ...(built.platforms.includes('web') ? { platform: 'web' } : {}),
             platforms: built.platforms,
@@ -241,7 +256,7 @@ function summary(results) {
   if (!env.GITHUB_STEP_SUMMARY || !existsSync(env.GITHUB_STEP_SUMMARY)) return
   const verb = stage === 'build' ? 'built' : 'published'
   const rows = results.games.map((r) =>
-    r.ok ? `| ${r.id} | ✅ ${r.unchanged ? 'checked' : verb} | ${r.warnings.join('<br>')} |` : `| ${r.id} | ❌ failed | ${r.message.replaceAll('\n', '<br>')} |`
+    r.ok ? `| ${r.id} | ✅ ${r.unchanged ? 'checked' : verb} | ${[...r.warnings, ...(r.tv?.lines ?? [])].join('<br>')} |` : `| ${r.id} | ❌ failed | ${r.message.replaceAll('\n', '<br>')} |`
   )
   appendFileSync(
     env.GITHUB_STEP_SUMMARY,

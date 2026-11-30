@@ -13,7 +13,7 @@ Answers from the kickoff interview ([kickoff.md](kickoff.md)). Mark anything you
 | 2D or 3D | |
 | Art style | |
 | Players | <solo / local 2–4 / online 2–N / party with phones> |
-| Devices | <Deck and PC (1280×800) / phone portrait 720×1280 / phone landscape 1280×720 / any; which Plays on labels it earns: Handheld & controller, Desktop, Tablet, Phone, Party> |
+| Devices | <Deck and PC (1280×800) / phone portrait 720×1280 / phone landscape 1280×720 / any; which labels it earns: Plays on (Phone, Tablet, TV, PC & handheld) and Plays with (Controller, Keyboard & mouse, Touch, Phones as controllers, Motion)> |
 | Feel | |
 | Camera / view | |
 | Session and structure | |

@@ -75,17 +75,26 @@ On top of `id`, `name`, `description`, `version`, `art`, `controls`, `inputs`, `
 
 Where each plays, so the user isn't surprised: a web build plays everywhere, and the phone app and Discover take web builds only. A native build plays only on the system it was built for; a Windows-only game does not run on a Steam Deck in PushPlay.
 
-## Plays-on labels are earned, not typed
+## Plays on and Plays with: labels are earned, not typed
 
-PushPlay derives where a game plays from the manifest and the check's passes. If a label is missing, the fix is in the game (or in `inputs`), never a field you add.
+PushPlay derives two lists from the manifest and the check's passes: **Plays on** (which screens the game plays on) and **Plays with** (how it is controlled). If a label is missing, the fix is in the game (or in `inputs`), never a field you add.
 
-| Label | What earns it |
+A game plays on a device when the screen matches and the device has one of its controls. A phone has touch; a tablet touch and phones; a TV phones; a handheld its controller and phones; a desktop a keyboard and mouse, and phones; each also a controller once one is paired. So a game with only `"gamepad"` is listed on a tablet or a TV with "Pair a controller to play", and a keyboard-and-mouse game isn't shown as playable on a Steam Deck.
+
+| Plays on | What earns it |
 |---|---|
-| **Handheld & controller** | Every game on the runtime files. |
-| **Desktop** | `"keyboard"` and `"mouse"` in `inputs`, with the check's keyboard-only and mouse-only passes green. |
-| **Tablet** | A landscape game with `"touch"` in `inputs`. Without `"touch"` it is listed as "Needs a controller". |
-| **Phone** | `phone` set, `"touch"` in `inputs`, and a green phone pass (touch only at 390×844 or 844×390, DPR 3). The `mobile-port` skill gets a game there. |
-| **Party** | `"party": true`. |
+| **PC & handheld** | A green controller pass, or green keyboard-only and mouse-only passes: every game on the runtime files. |
+| **Tablet** | `"touch"` or `"gamepad"` in `inputs`. |
+| **Phone** | `phone` set, `"touch"` in `inputs`, and a green phone pass (touch only at 390×844 or 844×390, DPR 3). The `mobile-port` skill gets a game there. A party game doesn't earn it: phones join one as controllers. |
+| **TV** | A green TV pass, the one part of the check that is earned and can't fail a build: at a TV's 960×540 the game plays with a controller or phones, the remote's OK gets it going, Back opens its pause menu, it shows no bars and no tiny text, its runtime files are v26 or later, and it isn't grossly slow with the CPU slowed (a 3D game's frame rate is measured there but not judged). The check prints why when it isn't earned: see *The TV pass* in [verification.md](verification.md). |
+
+| Plays with | What earns it |
+|---|---|
+| **Controller** | `"gamepad"` in `inputs` and a green controller pass. |
+| **Keyboard & mouse** | `"keyboard"` and `"mouse"` in `inputs`, with the check's keyboard-only and mouse-only passes green. |
+| **Touch** | `"touch"` in `inputs` and a green touch pass. |
+| **Phones as controllers** | `"party": true`, or a game with `phone-pads.js` whose phone check is green. |
+| **Motion** | A game that takes phones and has the kit's `motion.js` (swings, tilt). |
 
 ## What the check says, and the fix
 

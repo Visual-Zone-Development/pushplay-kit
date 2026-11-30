@@ -105,6 +105,26 @@
               }
             ]
           },
+          "passes": {
+            "type": "object",
+            "properties": {
+              "tv": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "skipped"
+                ]
+              }
+            },
+            "additionalProperties": {}
+          },
+          "phonePads": {
+            "type": "boolean"
+          },
+          "motion": {
+            "type": "boolean"
+          },
           "platform": {
             "type": "string",
             "const": "web"
