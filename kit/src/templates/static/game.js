@@ -29,7 +29,7 @@ let H = fit.h
 /** The MIN_W × MIN_H area in the middle of the screen, where orbs appear. */
 const field = () => ({ x: (W - MIN_W) / 2, y: (H - MIN_H) / 2, w: MIN_W, h: MIN_H })
 
-const settings = createSettings(ID) // <id>-settings-v1: volumes, reduced shake, text size
+const settings = createSettings(ID) // <id>-settings-v1: volumes, reduced shake, text size, graphics (settings.data.quality: draw less on 'low')
 const audio = createAudio({ settings })
 const save = createSave(ID, 1, { best: 0 }) // <id>-save-v1
 // On-screen stick and A button for touch play; they only show while the player uses touch.
@@ -99,7 +99,7 @@ function layout() {
   titleMenu.place({ x: W / 2, y: H / 2 + 20 })
   pauseMenu.place({ x: W / 2, y: H / 2 - 60 })
   overMenu.place({ x: W / 2, y: H / 2 + 40 })
-  settingsScreen.place({ x: W / 2, y: PHONE ? Math.max(190, fit.safe.top + 160) : Math.max(190, H / 2 - 210) })
+  settingsScreen.place({ x: W / 2, y: PHONE ? fit.safe.top + (H > W ? 190 : 150) : Math.max(190, H / 2 - 245) })
 }
 layout()
 fit.onResize(layout)

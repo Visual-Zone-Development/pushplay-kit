@@ -49,7 +49,7 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
-## v26: art in four shapes
+## v27: art in four shapes
 
 - Every build renders the art in four shapes (sizes in `src/brand.json` `art`, the launcher's are the source of truth; `ART_SHAPES` and `ART` in `config.mjs`): `cover` 720×500, `hero` 3840×900 (was 1920×450), and new `banner` 3840×640 and `landscape` 1920×1080. Each is `__art/<shape>.png` in the build, `<id>-<shape>.png` in the release and an `assets` key in the index; the shipped manifest's `art` points at all four, and native zips carry them in `__art`.
 - `art.banner` and `art.landscape` (optional, in `manifest.schema.json`, checked like `cover` and `hero`): without them the hero's file is rendered again at their sizes, and with no art at all every shape comes from the screenshot (only the cover gets the title, which now sits at the bottom left).
@@ -57,6 +57,15 @@ The play passes need Playwright's Chromium (`npm run setup` in a game repo insta
 - The build warns (⚠) about any art PNG over 6 MB: phones skip art over 8 MB.
 - `art-shots` renders every shape as the build does, and no longer throws on a manifest with `art.screenshots`.
 - The starter's `art/hero.svg` is 3840×900 with its key visual in the middle 40% of the width and the top 55% of the height.
+
+## v26: lighter rendering on a slow device
+
+- **The device hint.** The launcher and the mobile app set `window.<slug>.device = { kind, performance }` before a game's scripts run. `kind` is `'tv'`, `'tablet'`, `'phone'`, `'handheld'` or `'desktop'`. `performance` is `'low'` on every TV (a streaming stick has a phone's GPU) and on a device where this game was measured slow, otherwise `'normal'`. Outside them, and in versions from before the hint, there is no `device`: that means `normal`. It is written down in `docs/pushplay-build.md` under *Inside the launcher*.
+- `fit.js`: on a low-performance device `fitCanvas` renders at most one device pixel per CSS pixel, whatever `maxDpr` says. The Android app shows a 1080p TV as 960×540 CSS pixels at 2×, so the canvas is 960×540 instead of 1920×1080 and the screen scales it up. A game needs no change for this. Without the hint nothing changes.
+- `save.js`: `createSettings` gains `settings.data.quality`, the graphics quality: `'low'`, `'medium'` or `'high'`. It starts on `low` on a low-performance device and on `high` everywhere else (or on the game's own default: `createSettings(id, { quality: 'medium' })`). A default is never written to storage, so it follows the hint if the hint changes. Once the player picks a quality it is saved, and their choice always wins.
+- `settings.js`: the Settings screen shows it as **Graphics** (Low / Medium / High), after Text size. The screen is one row (70 game px) taller: a game with two or more `extra` items should look at its Settings screen after `update-runtime` and move it up (`y`, or `place()`) if Back no longer fits. A game that already has its own graphics option gives that item the id `quality` and values from `low` / `medium` / `high`; it then takes the place of the built-in row.
+- The starters leave room for the new row. What `quality` should change in a three.js game is in the `pushplay-runtime` skill's `3d.md`.
+- A game picks all of this up with `update-runtime`. One that never reads `quality` still gets the lighter canvas.
 
 ## v25: phones join in `dev` for any game that takes them
 

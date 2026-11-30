@@ -493,6 +493,7 @@ Inside the launcher a game must work offline and without dialogs. To keep analyt
 | `onPause(cb)`, `onResume(cb)` | Called when the launcher pauses and resumes the game |
 | `phonesWaiting` | How many phones were connected as the launcher's remote when the game started (a game that takes phones opens its room at once when this is above 0) |
 | `phoneRoom({ code } \| null)` | Tell the launcher the four-letter code of the game's phone room when it opens, and `null` when it closes: the launcher sends its remote phones in, and back when it closes or the game ends. Optional for a game on PushPlay's relay: the launcher also hears a party's room from the relay itself |
+| `device` | `{ kind, performance }`: what the game is running on, set before the game's scripts run. `kind` is `'tv'`, `'tablet'`, `'phone'`, `'handheld'` or `'desktop'`. `performance` is `'low'` or `'normal'`: see *Slow devices* below. The mobile app sets it too. Older launchers and apps don't |
 
 The window also gets the events `pushplay:pause` and `pushplay:resume`. Always write `window.pushplay?.…`: outside the launcher the object is undefined.
 
@@ -500,6 +501,31 @@ The window also gets the events `pushplay:pause` and `pushplay:resume`. Always w
 window.addEventListener('pushplay:pause', () => pauseGame())
 if (window.pushplay?.quit) pauseMenu.add('Quit to library', () => window.pushplay.quit())
 ```
+
+**Slow devices.** A TV box or a streaming stick has a phone's GPU behind a 1080p or 4K screen. So the launcher and the mobile app tell the game how much the device can take:
+
+```js
+window.pushplay.device = {
+  kind: 'tv' | 'tablet' | 'phone' | 'handheld' | 'desktop',
+  performance: 'low' | 'normal'
+}
+```
+
+`performance` is `'low'` on every TV, and on any device where this game was measured running slowly. Everywhere else it is `'normal'`. Outside the launcher and the app there is no `device`, and an older launcher or app doesn't set it either: treat that as `normal`.
+
+```js
+const low = window.pushplay?.device?.performance === 'low'
+```
+
+When it is `low`:
+
+- **Render fewer pixels.** Draw one device pixel per CSS pixel instead of following `devicePixelRatio`. The app shows a 1080p TV as 960×540 CSS pixels at 2×, so the game draws 960×540 and the screen scales it up: a quarter of the pixels to fill.
+- **Start on your lowest graphics setting.** Fewer shadows or none, fewer particles, no post-processing, simpler materials, and 30 frames a second if 60 won't hold.
+- **The player's choice wins.** If the game has a graphics setting and the player picks one, save it and keep it, whatever the hint says later. Don't save a default the player never picked: the hint can change, for example when the game is measured again.
+
+Quality follows `performance`, never `kind`: a desktop can be slow and a tablet fast. Use `kind` for what the screen is.
+
+A game on the runtime files gets this from `pushplay update-runtime`. `fitCanvas` draws the fewer pixels by itself. `settings.data.quality` (`'low'`, `'medium'` or `'high'`, shown in Settings as **Graphics**) starts on `low`, and the game reads it wherever it can do less. A game that never reads it still gets the lighter canvas.
 
 **Pausing.** The launcher pauses the game when its own menu opens. When that happens, stop the game, save, and wait for the player to resume; don't resume by yourself.
 
@@ -667,10 +693,10 @@ It writes a working starter with title, pause and settings screens, the runtime 
 |---|---|
 | `input.js` | One view of controller, keyboard, mouse and touch; button labels for the device in use; pause requests from the launcher |
 | `menu.js` | Menus that work with every input; adds "Quit to library" to the pause menu inside the launcher |
-| `fit.js` | Scales a 1280×800 space (or a phone space) to any window; with `fill` the space grows to the screen's shape so there are no bars; safe areas |
+| `fit.js` | Scales a 1280×800 space (or a phone space) to any window; with `fill` the space grows to the screen's shape so there are no bars; safe areas; fewer pixels on a slow device |
 | `audio.js` | Master, music and SFX buses; generated tones and noise; bundled files; unlocks on first input, mutes on pause |
-| `save.js` | Versioned saves in `localStorage` under the game's id |
-| `settings.js` | The Settings screen: volumes, reduced shake and flash, text size, your own options |
+| `save.js` | Versioned saves and the player's settings in `localStorage` under the game's id; the graphics quality starts from the device (`settings.data.quality`) |
+| `settings.js` | The Settings screen: volumes, reduced shake and flash, text size, graphics, your own options |
 | `prompts.js` | Button-prompt icons for the device in use |
 | `touch.js` | An on-screen stick and buttons for touch play |
 | `net.js`, `lobby.js` | Online games (`--online`): rooms, synced state and a lobby through PushPlay's relay |

@@ -38,7 +38,7 @@ const field = () => ({ x: (W - MIN_W) / 2, y: (H - MIN_H) / 2, w: MIN_W, h: MIN_
 /** The on-screen pause button, top-right of the real screen. */
 const pauseButton = () => ({ x: W - 88, y: 32, w: 56, h: 56 })
 
-const settings = createSettings(ID) // <id>-settings-v1: volumes, reduced shake, text size
+const settings = createSettings(ID) // <id>-settings-v1: volumes, reduced shake, text size, graphics (settings.data.quality: draw less on 'low')
 const audio = createAudio({ settings })
 
 /** Numbers worth tuning live here so they're easy to find (and to change from the ?debug console). */
@@ -90,7 +90,7 @@ function layout() {
   H = fit.h
   titleMenu.place({ x: W / 2, y: H / 2 + 20 })
   pauseMenu.place({ x: W / 2, y: H / 2 - 40 })
-  settingsScreen.place({ x: W / 2, y: Math.max(190, H / 2 - 210) })
+  settingsScreen.place({ x: W / 2, y: Math.max(190, H / 2 - 245) })
 }
 layout()
 fit.onResize(layout)
