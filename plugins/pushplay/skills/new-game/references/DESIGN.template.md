@@ -60,7 +60,7 @@ Keyboard, mouse and touch equivalents come from `input.js` (see the controls tab
 | Right stick (`aimX`, `aimY`) | |
 | `menu` (Start / Esc / on-screen button) | Pause |
 
-- **Inputs** (`pushplay.json` → `inputs`): gamepad, keyboard, mouse, touch. <Which of mouse / touch cover gameplay? If not, what does the title screen say?>
+- **Inputs** (`pushplay.json` → `inputs`): <which of gamepad, keyboard, mouse, touch, phones, motion suit this game, and why any are left out. What does the title screen say?>
 - **Touch scheme** (phone games, [phone.md](../../pushplay-runtime/references/phone.md)): <virtual stick + buttons via `touch.js` / tap-to-move / swipe / drag; one-handed or two; what each touch verb is on a controller>
 - **Players:** <1 / 2–4 local via `input.pads[i]`, join by press>
 
@@ -107,7 +107,7 @@ Tailored from [complete-game.md](complete-game.md). Keep the fixed items; add th
 **Screens and flow**
 - [ ] Title (start + pause hints via `input.label`, best score), pause on `menu` with Resume / Restart / Settings / Quit to title, game over with one-press retry
 - [ ] Auto-pause via `input.onPause`; no F10 / Start+Select / held-Esc binding; no quit of its own
-- [ ] Every menu on `menu.js`, works with controller, keyboard, mouse and touch
+- [ ] Every menu on `menu.js`, works with every input `inputs` lists
 - [ ] Settings via `settings.js` from title and pause: master / music / SFX, reduced shake, text size <+ game items>
 - [ ] Saves via `save.js` under `<id>-save-v1`, saved on pause and `onPause`
 - [ ] Cursor hidden only during gameplay; `state.screen` + `window.__game` exposed
@@ -117,7 +117,7 @@ Tailored from [complete-game.md](complete-game.md). Keep the fixed items; add th
 
 **Scaling and inputs**
 - [ ] `fitCanvas` (letterbox colour, DPR ≤ 2, integer for pixel art); right at 1280×800, 1920×1200 / 2560×1600 at DPR 2, 1920×1080, small windows
-- [ ] Manifest `tags` + `inputs` correct; verification matrix done (controller, keyboard only, mouse only, touch, DPR 2)
+- [ ] Manifest `tags` + `inputs` correct; verification matrix done (each listed input alone, DPR 2)
 - [ ] Phone games only: manifest `phone.orientation`; HUD and tap targets inside `fit.safe` and out of the thumb zones; text ≥ 32px; on-screen controls hidden with a controller; `visibilitychange` pauses; phone pass green
 
 **Under the hood**

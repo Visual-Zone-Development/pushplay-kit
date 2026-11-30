@@ -1,6 +1,7 @@
 // <kit> new-game <game-id> [--workshop] [--vite] [--phone [portrait|landscape]] [--online | --party [--controller <layout>|custom]] [--players 2-4] [--name "Display Name"]
 // Creates a game from the starter template: title, pause and settings screens that work with a
-// controller, a keyboard, a mouse and touch, a manifest, and placeholder art.
+// controller, a keyboard, a mouse and touch (keep the ones that suit the game), a manifest, and
+// placeholder art.
 //   Where: a repo with a games/ folder is a workshop (a collection of games), so the game goes in
 //   games/<game-id>/. Otherwise the repo becomes this one game, at the root, unless --workshop
 //   asks for a workshop (it creates games/). A repo that already has a game at the root can't
@@ -176,7 +177,7 @@ const manifest = {
   entry: { web: 'index.html' },
   art: { cover: 'art/cover.svg', hero: 'art/hero.svg' },
   controls: 'gamepad',
-  inputs: ['gamepad', 'keyboard', 'mouse', 'touch'],
+  inputs: ['gamepad', 'keyboard', 'mouse', 'touch', ...(party || phones ? ['phones'] : []), ...(controller === 'motion' ? ['motion'] : [])],
   players,
   tags: [],
   ...(online ? { tags: ['online multiplayer'], online: true } : {}),
@@ -240,9 +241,9 @@ if (party) {
   if (controller === 'motion') log(`     Motion: const motion = createMotion(party) from motion.js; motion.update(dt) each frame, then motion.of(id).tilt / .wheel / .swings. See ${DOCS_URL}#party-games`)
 }
 const target = single ? '' : ` ${id}`
-log(`  2. Before you share it: fill in "description" and "tags" in ${at}${MANIFEST_FILE} (drop inputs gameplay can't support),`)
+log(`  2. Before you share it: fill in "description" and "tags" in ${at}${MANIFEST_FILE} (keep only the inputs that suit the game${party ? `; a game played with phones alone lists just ${controller === 'motion' ? '"phones" and "motion"' : '"phones"'}` : ''}),`)
 log(`     and replace ${at}art/cover.svg and hero.svg with real art. It plays without them.`)
 log(`  3. ${CMD} dev${target}   → play it in a browser (add ?debug to the URL for the state overlay)`)
-log(`  4. ${CMD} check${target} → must pass for the game to be published (it plays the game with every input and says what is wrong)`)
+log(`  4. ${CMD} check${target} → must pass for the game to be published (it plays the game with each input it lists and says what is wrong)`)
 log(`  5. Push the repo to GitHub. In ${brand.name}: Add game → Connect GitHub → pick this repo. It is in your library from then on, and every push updates it.`)
 if (vite) log(`  npm packages: npm install <pkg>${single ? '' : ` (in games/${id}/)`}`)

@@ -138,12 +138,16 @@ brake harder against it; a lagged-player simulation went from 5.5 s of circling 
 - Show what was read: "← swing 72%", "Swing 450°/s · twist ↻".
 - Big, thumb-sized buttons; one main button per station (FIRE, BRAKE, GRIP).
 
-## Fallbacks (every station, every input)
+## Other inputs, when they fit
 
-Every motion station must also play with a controller, a keyboard, a mouse and touch:
-stick = tilt or wheel, `a` = the phone's button and a swing, d-pad = directional flicks, mouse or
-touch drag = swipe, a two-press power/hook meter for throws, a flick for bowling. Phones without
-sensors get a touch pad (drag = tilt, quick drag = swing). Say on the HUD which source is active.
+A motion game doesn't have to play with a controller, a keyboard, a mouse or touch. Add them
+where the game still makes sense with them, and list only those in the manifest's `inputs`, next to `"phones"` and
+`"motion"` (a game played with phones alone lists just `["phones", "motion"]`). Stand-ins that worked: stick = tilt or wheel,
+`a` = the phone's button and a swing, d-pad = directional flicks, mouse or touch drag = swipe, a
+two-press power/hook meter for throws, a flick for bowling. When the fun is the motion itself (a
+dance, a full swing), leave them out rather than ship a hollow version. Phones without sensors
+still get a touch pad (drag = tilt, quick drag = swing), so nobody holding a phone is left out.
+Say on the HUD which source is active.
 
 ## Testing
 

@@ -5,7 +5,7 @@ description: Check that a game works with every input on its own (Steam Deck and
 
 # Input walkthrough
 
-Follow the `pushplay-rules` skill. `pushplay` is the command the `pushplay-rules` skill gives you. This is the headless version of its **Verification** matrix ([verification.md](../pushplay-rules/references/verification.md)): every screen, with each input alone. Many players have only one input (a controller on a handheld, a keyboard, a mouse or a touchscreen), so each **input setup** in [setups/](setups/README.md) is played through on its own, and you get a matrix of what works where and the fixes that matter most.
+Follow the `pushplay-rules` skill. `pushplay` is the command the `pushplay-rules` skill gives you. This is the headless version of its **Verification** matrix ([verification.md](../pushplay-rules/references/verification.md)): every screen, with each input the game lists, alone. Many players have only one input (a controller on a handheld, a keyboard, a mouse or a touchscreen), so each **input setup** in [setups/](setups/README.md) is played through on its own, and you get a matrix of what works where and the fixes that matter most.
 
 `<skill-dir>` is the folder this file is in.
 
@@ -32,7 +32,7 @@ The `pushplay-rules` skill's [controls.md](../pushplay-rules/references/controls
 - Prompts come from `input.label`: never a literal "A" or "Space".
 - Text is at least 24 px, and the HUD at least 32 px from the edges, at 1280×800. A phone game (manifest `phone`) draws in 720×1280 or 1280×720 instead, with text at least 32 px and the HUD inside `fit.safe`; run the `phone-game` setup for it.
 - The cursor is hidden only during gameplay.
-- Mouse and touch gameplay are required only if `inputs` lists them. Menus always need all four inputs.
+- An input is required only if `inputs` lists it, menus included; for one it leaves out, note what happens and move on. A game played with phones lists `"phones"` (and `"motion"`), maybe nothing else: run its phone setups and judge its TV menus from the phones.
 
 **Run `pushplay check <id>` first** and record the result. It already covers the short gamepad, keyboard, mouse, touch, pause and DPR 2 passes; the walkthrough goes further: every screen, every setup, judged from screenshots.
 

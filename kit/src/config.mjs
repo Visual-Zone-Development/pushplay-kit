@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 28
+export const KIT_VERSION = 30
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -177,3 +177,10 @@ export const ART_FONTS = {
   'Lilita One': ['lilita-one', [400]],
   'Press Start 2P': ['press-start-2p', [400]]
 }
+
+/**
+ * The ways to play an index's "inputs" may carry: launchers before "phones" and "motion" read any
+ * other value as a broken index, so ci.mjs leaves those out (they reach the index as party,
+ * phonePads and motion).
+ */
+export const INDEX_INPUTS = ['gamepad', 'keyboard', 'mouse', 'touch']

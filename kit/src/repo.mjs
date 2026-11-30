@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import Ajv from 'ajv/dist/2020.js'
-import { ART, ART_FROM_HERO, ART_SHAPES, brand, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MIN_DESCRIPTION, RUNTIME_HEADER_RE } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, brand, CMD, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MIN_DESCRIPTION, RUNTIME_HEADER_RE } from './config.mjs'
 
 /** The game repo being built: where commands run from (CI and npm scripts both use the root). */
 export const ROOT = resolve(process.env.KIT_REPO_ROOT ?? process.cwd())
@@ -245,6 +245,8 @@ export function validateManifest(game, manifest) {
     for (const e of found) {
       // "must match one of" lines only repeat what the specific lines beside them say.
       if (['anyOf', 'oneOf', 'const'].includes(e.keyword) && found.length > 1) continue
+      // An empty "inputs" gets its own line below, which says what to list.
+      if (e.instancePath === '/inputs' && e.keyword === 'minItems') continue
       const path = e.instancePath ? e.instancePath.slice(1).replaceAll('/', '.') : '(root)'
       errors.push(`${where}: ${path} ${e.message}`)
     }
@@ -322,7 +324,24 @@ export function validateManifest(game, manifest) {
   }
   if (!manifest.controls) warnings.push(`set "controls": "gamepad" once the game works with a controller`)
   if (!manifest.tags?.length) wanted(`${where}: add "tags" (1–8 lowercase genre and style words, e.g. ["arcade", "space"]) so players can filter the library`, 'tags')
-  if (!manifest.inputs?.length) needed(`${where}: add "inputs": ["gamepad", "keyboard", "mouse", "touch"] (drop the ones gameplay can't support; menus must work with all four)`)
+  const takesPhones = Boolean(manifest.party) || usesPhonePads(game.dir)
+  const inputs = Array.isArray(manifest.inputs) ? manifest.inputs : null
+  const phonesHint = takesPhones ? ` This game takes phones: list "phones"${usesMotion(game.dir) ? ' and "motion"' : ''}.` : ''
+  if (!inputs) {
+    needed(`${where}: add "inputs": the ways the whole game, menus included, plays, from "gamepad", "keyboard", "mouse", "touch", "phones" and "motion" (list only what works).${phonesHint}`)
+  } else if (!inputs.length) {
+    needed(`${where}: "inputs" is empty, so nothing plays the game: list what it plays with, from "gamepad", "keyboard", "mouse", "touch", "phones" and "motion".${phonesHint}`)
+  } else {
+    if (inputs.includes('phones') && !takesPhones) {
+      errors.push(`${where}: "inputs" lists "phones", but the game doesn't take them: make it a party game ("party": true) or add phones as controllers (phone-pads.js), or remove "phones"`)
+    }
+    if (inputs.includes('motion') && !(inputs.includes('phones') && usesMotion(game.dir))) {
+      errors.push(`${where}: "inputs" lists "motion", which needs "phones" in "inputs" and the kit's motion.js (${CMD} new-game <id> --party --controller motion adds it), or remove "motion"`)
+    }
+    if (takesPhones && !inputs.includes('phones')) {
+      warnings.push(`${where}: the game takes phones, so add "phones" to "inputs"${usesMotion(game.dir) ? ' (and "motion": it reads their motion)' : ''}`)
+    }
+  }
   if (manifest.phone && manifest.inputs?.length && !manifest.inputs.includes('touch')) {
     errors.push(`${where}: a phone game ("phone": { "orientation": "${manifest.phone.orientation}" }) is played with touch alone, so "inputs" must include "touch" (the phone pass plays it that way)`)
   }

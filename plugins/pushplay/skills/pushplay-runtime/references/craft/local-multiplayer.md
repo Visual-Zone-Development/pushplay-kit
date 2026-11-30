@@ -31,7 +31,7 @@ The general `local-multiplayer` skill covers the shape (co-op or versus, one sha
 ## Manifest
 
 - Set `players` like `"1-4"` and add the `local multiplayer` tag.
-- Mouse and touch can't join as extra players. If gameplay needs pads, drop `"mouse"` / `"touch"` from `inputs` and say "Needs controllers" on the title. Menus still work with all four.
+- Mouse and touch can't join as extra players. If gameplay needs pads, drop `"mouse"` / `"touch"` from `inputs` and say "Needs controllers" on the title. Menus still work with every input `inputs` lists.
 
 ## Debug hooks and the check
 

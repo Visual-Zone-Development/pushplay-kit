@@ -31,7 +31,7 @@ The project's own rules (its `AGENTS.md` or platform guide) decide the APIs, the
 - [ ] **Title screen** with the name, a menu that starts the game, and the best score. No strip of button prompts along the bottom of this or any other screen. If gameplay needs a controller or keyboard, the title says so.
 - [ ] **Pause** on its own button (Start, Esc, and an on-screen pause button for mouse and touch), with **Resume, Restart, Settings, Quit to title**. The game is fully frozen while paused.
 - [ ] **Auto-pause** when the window loses focus, the game goes to the background (in a web game, the page is hidden) or every controller is gone: it lands on the pause screen and saves. Never auto-resume.
-- [ ] **Every menu works with every input**: controller, keyboard, mouse and touch (move, choose, back, hover, click, tap; left/right for values). Back and pause are different buttons and are never swapped.
+- [ ] **Every menu works with every input the game supports**: for most games a controller, a keyboard, a mouse and touch (move, choose, back, hover, click, tap; left/right for values); a game played with phones, from the phones. Back and pause are different buttons and are never swapped.
 - [ ] **Game over / results** screen that's satisfying to look at (tally animation, stats), with retry in one press.
 - [ ] **Settings**, reachable from title and pause: master / music / SFX volume, reduced shake / flash, text size, plus difficulty or other game items. Saved.
 - [ ] **Saves**: best score, unlocks and (for longer games) progress, in the game's save data. Saved on every change that matters and on pause; versioned, with a migration when the shape changes.
@@ -48,9 +48,9 @@ The project's own rules (its `AGENTS.md` or platform guide) decide the APIs, the
 ## Scaling and inputs
 
 - [ ] **One logical resolution**, scaled to any window by the game's scaling layer: letterbox in the game's colour, a cap on the render resolution (in a web game, DPR capped at 2), integer scaling for pixel art. Looks right at the target device's resolution, on a high-density screen, in a window of another shape and in small resizable windows.
-- [ ] **Each input alone**, checked by hand: controller, keyboard only, mouse only, touch (on the target device or its emulator; in a web game, the browser's device mode). Gameplay works with every input the game claims to support.
+- [ ] **Each input alone**, checked by hand, for every input the game supports: controller, keyboard only, mouse only, touch (on the target device or its emulator; in a web game, the browser's device mode). The game picks the inputs that suit it: most support all four, while a motion or camera game may support only its own. Gameplay works with every input the game claims to support.
 - [ ] **Local multiplayer** (if any) joins by press, one controller per player.
-- [ ] **Phone games** (see [phone-layout.md](../../touch-controls/references/phone-layout.md)): laid out for portrait or landscape, text ≥ 32px, HUD and tap targets inside the safe area and out of the thumb zones, on-screen controls hidden when a controller is in use, going to the background pauses and saves, and the game still plays with a controller and a keyboard. Online games show "Reconnecting…" and "Connection lost" when the connection drops.
+- [ ] **Phone games** (see [phone-layout.md](../../touch-controls/references/phone-layout.md)): laid out for portrait or landscape, text ≥ 32px, HUD and tap targets inside the safe area and out of the thumb zones, on-screen controls hidden when a controller is in use, going to the background pauses and saves, and the game still plays with a controller and a keyboard where they fit. Online games show "Reconnecting…" and "Connection lost" when the connection drops.
 
 ## Under the hood
 

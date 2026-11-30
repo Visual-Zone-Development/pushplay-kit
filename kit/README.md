@@ -51,6 +51,13 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v29–v30: a game lists the ways to play that suit it
+
+- `inputs` may hold `"phones"` (a party game, or phones as controllers) and `"motion"` (the kit's `motion.js`, with `"phones"`) beside the classic four, and must hold at least one. The check errors on `"phones"` or `"motion"` the game doesn't take, and notes (⚠) a game that takes phones without listing `"phones"`.
+- The controller and keyboard passes fail a game only when it lists that input, as the mouse pass already did; otherwise they note it. The "add a controller" nudge skips games that take phones.
+- `ci.mjs` writes only the classic four into the index's `inputs` (`INDEX_INPUTS` in `config.mjs`): launchers before v30 read any other value as a broken index. Phones and motion reach it as `party`, `phonePads` and `motion`.
+- `new-game --party` lists `"phones"`, and `--controller motion` adds `"motion"`; `--phones` lists `"phones"`.
+
 ## v28: art in four shapes
 
 - Every build renders the art in four shapes (sizes in `src/brand.json` `art`, the launcher's are the source of truth; `ART_SHAPES` and `ART` in `config.mjs`): `cover` 720×500, `hero` 3840×900 (was 1920×450), and new `banner` 3840×640 and `landscape` 1920×1080. Each is `__art/<shape>.png` in the build, `<id>-<shape>.png` in the release and an `assets` key in the index; the shipped manifest's `art` points at all four, and native zips carry them in `__art`.
