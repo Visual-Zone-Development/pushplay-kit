@@ -14,7 +14,7 @@ Every way in ends the same way, in the launcher: **Add game → Connect GitHub**
 | **Nothing yet, and you code** | Press **Use this template** on the [starter repo](https://github.com/Visual-Zone-Development/pushplay-games), or run `pushplay new-game my-game` in an empty folder. Push. | The same. The starter has working title, pause and settings screens. |
 | **A game, in any engine, that already publishes releases** | Nothing: the launcher plays the zips on your normal releases. Add a [`pushplay.json` with `release`](#play-from-your-normal-releases) to give it a name, tags and art. | Your normal build, in the library. No workflow, no second export. |
 | **A plain HTML game in a repo** | Nothing: the launcher plays it from the latest commit. | The game, with a made-up cover. |
-| **Any game, and you want every version checked and listed** | Add `pushplay.json`, two pictures and [the workflow file](#the-workflow-file). In the launcher, **Set up auto-builds** on the game's page (or in Settings, under the repo) opens a pull request that adds the workflow file and a starter manifest. | Every push (or every release you publish) is checked and published to a `pushplay-latest` release. The game gets rendered art and "Plays on" labels, and can be listed on Discover and played in the phone app. |
+| **Any game, and you want every version checked and listed** | Add `pushplay.json`, two pictures and [the workflow file](#the-workflow-file). In the launcher, **Set up auto-builds** on the game's page (or in Settings, under the repo) opens a pull request that adds the workflow file and a starter manifest. | Every push (or every release you publish) is checked and published to a `pushplay-latest` release. The game gets rendered art and its Plays on and Plays with labels, and can be listed on Discover and played in the phone app. |
 
 What each level adds:
 
@@ -92,7 +92,26 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `phone` | `{ "orientation": "portrait" \| "landscape" \| "any" }` for a game laid out for a phone (see [Phones](#phones)). `inputs` must then include `"touch"`. |
 | `movedFrom` | Written by `pushplay promote` so players' copies follow a game to its new repo. Don't edit it. |
 
-The library's "Plays on" labels are worked out from the manifest and the check, never typed in: **Handheld & controller**; **Desktop** (`keyboard` and `mouse` in `inputs`); **Tablet** (a landscape game with `touch`; "Needs a controller" without); **Phone** (`phone`, `touch` and a passing phone check); **Party** (`party`).
+A game's labels are worked out from the manifest and the check, never typed in. There are two lists. **Plays on** says which screens it plays on:
+
+| Plays on | What earns it |
+|---|---|
+| **Phone** | `phone`, `touch` in `inputs`, and a passing phone check (see [Phones](#phones)) |
+| **Tablet** | `touch` or `gamepad` in `inputs` |
+| **TV** | The check's TV pass (see [TVs](#tvs)) |
+| **PC & handheld** | The check's controller pass, or its keyboard and mouse passes: anything the launcher runs, on a PC, a Steam Deck or another handheld |
+
+**Plays with** says how it is controlled:
+
+| Plays with | What earns it |
+|---|---|
+| **Controller** | `gamepad` in `inputs` and the controller pass |
+| **Keyboard & mouse** | `keyboard` and `mouse` in `inputs` and both passes, the mouse-only one included |
+| **Touch** | `touch` in `inputs` and the touch pass |
+| **Phones as controllers** | `party`, or a game that takes phones as controllers and passes that check (see [Phones as controllers](#phones-as-controllers-any-game)) |
+| **Motion** | A game that takes phones and reads their motion (swings, tilt) |
+
+A game plays on a device when the screen matches and the device has one of its controls. A phone has touch; a tablet has touch and phones; a TV has phones; a handheld has its controller and phones; a desktop has a keyboard and mouse, and phones. Each also has a controller once one is paired or plugged in. So a controller-only game is listed on a tablet or a TV with "Pair a controller to play", and a keyboard-and-mouse game doesn't show as playable on a Steam Deck. A TV remote is not a control: it drives menus.
 
 ## The art
 
@@ -438,6 +457,8 @@ Each folder holds the program and every file it needs beside it. With no web bui
 | **A native build** | The entry exists in its folder and is a real program for that platform. It is not played. |
 | **No web build** | `art.cover` and `art.hero` are required: there is no screenshot to make them from. |
 
+After a web build has passed, the check runs one more pass that is **earned, not required**: the TV pass. It never fails the build and never adds a ✗ or a ⚠. It prints `TV label: earned`, or `TV label: not earned` with the reasons, and that decides whether the game is listed on a TV. See [TVs](#tvs).
+
 The messages you are most likely to see:
 
 | Message | Fix |
@@ -560,7 +581,7 @@ A game earns the **Phone** label when it is laid out for a phone, plays with tou
 "phone": { "orientation": "portrait" }
 ```
 
-`orientation` is `"portrait"`, `"landscape"`, or `"any"` for a game that lays itself out both ways. A game that stays in a landscape handheld layout with `touch` in `inputs` earns **Tablet** instead.
+`orientation` is `"portrait"`, `"landscape"`, or `"any"` for a game that lays itself out both ways. A game that stays in a landscape handheld layout earns **Tablet** instead, and plays there by touch when `touch` is in `inputs` (with only `gamepad`, once a controller is paired). A party game doesn't earn Phone: a phone joins one as a controller.
 
 What a phone layout needs:
 
@@ -574,6 +595,40 @@ What a phone layout needs:
 - **A controller still works.** A phone or tablet with a Bluetooth controller should play like a handheld: hide on-screen controls when a controller is in use. Don't write your own orientation lock; the PushPlay app turns the game as the manifest says.
 
 For a JavaScript game on the runtime files the check plays a phone game with touch only at 390×844 (portrait) or 844×390 (landscape) at 3× pixels: menus by tap, the pause button, a pause when the page is hidden, and no text under 32 px. `pushplay new-game <id> --phone portrait|landscape` starts a game already laid out this way, and `pushplay dev --host` serves it on your Wi-Fi to try on a real phone.
+
+## TVs
+
+The PushPlay app also runs on Android TV, Google TV and Fire TV. A game plays on a TV when it has earned the **TV** label and the TV has one of its controls: phones, or a controller once one is paired. A game earns the label in the check's **TV pass**, which every web build gets after it has passed everything else. Nothing in the manifest asks for it or turns it on.
+
+The TV pass is the one part of the check that can't fail a build. A game that doesn't earn TV is published as before and plays everywhere else it did; it just isn't listed for TVs. The check says why, so you can decide whether to do something about it:
+
+```
+TV label: not earned. The game still passes and is published; it just isn't listed for TVs. Why:
+  - Back on the remote didn't open the game's menu: state.screen is "playing", not "paused". …
+  Frame time with the CPU slowed 4×: median 16.7 ms, 95th percentile 18.2 ms (59 frames a second over 18 s of play).
+```
+
+The pass opens the game the way the app shows it on a 1080p TV: a window of 960×540 CSS pixels at 2×, with `window.pushplay.device` saying `{ kind: 'tv', performance: 'low' }` (see *Slow devices* under [Inside the launcher](#inside-the-launcher)). All five of these must hold:
+
+1. **It plays with what a TV has.** A TV has its remote, controllers people pair with it, and phones. So `inputs` includes `"gamepad"`, or the game is played with phones: a [party game](#party-games), or [phones as controllers](#phones-as-controllers-any-game). And the remote alone must get the game going. A remote sends the arrow keys and Enter (its OK button): Enter on the title's first item must start play, or show the screen that asks for a controller or phones (a party game's lobby is that screen). If the game stops on a screen asking for a controller, A on a controller must start play from there. A game doesn't have to be playable with the remote: the remote is for menus.
+2. **Back opens its menu.** On a TV the remote's Back doesn't quit a game. The app opens its own menu over it (Resume, Restart game, Quit to Library) and tells the game it is paused, exactly as the launcher does: the `onPause` callbacks of `window.pushplay` are called and the window gets `pushplay:pause`. The game must open its pause menu then, and not play on behind the app's. A party game is asked the same thing while phones are playing it.
+3. **It reads from the sofa.** No bars: the picture covers the whole 960×540 window (see *Screens* under [Inside the launcher](#inside-the-launcher)). And no text drawn on the canvas is smaller than 15 px measured in an 800-tall space, which is 20 pixels on a 1080p screen. That is the floor, not the aim: menus and HUD read best from 24 px up.
+4. **It follows the device hint.** For a game on the [runtime files](#the-runtime-files-optional-javascript-only): `fit.js`, `save.js` and `settings.js` say `runtime v26` or later in their first line, because those draw one pixel per CSS pixel on a TV and start the graphics on low. If they are older the check says so, and `pushplay update-runtime` is the whole fix. For any other game: it must not draw the TV's full 2× picture. A canvas of 1920×1080 or more on that 960×540 window means it follows `devicePixelRatio` and not the hint.
+5. **It isn't grossly slow.** The pass slows the browser's CPU 4× and plays for 20 seconds, with a controller's stick moving and A pressed now and then (a party or online game waits in its lobby, since one copy can't play it). The game must not average under 24 frames a second over the last 18 of them. That is the app's own line for "this game runs slowly on this TV", so a game made to run at 30 is fine. The median and the 95th-percentile frame time are printed either way. **For a 3D game this condition is measured but not judged:** a game that draws with WebGL (three.js, Babylon.js, an engine's web export) gets its frame times printed, and they never count against it. The other four conditions apply to it as to any game.
+
+To see which screen the game is on, the pass reads `window.__game.state.screen` (`'title'`, `'playing'`, `'paused'`, `'lobby'`), which the starter games set. A game that doesn't say can't show that the remote starts it or that Back opens its menu, so it doesn't earn TV; the message says what to add.
+
+**What the fifth condition does and doesn't tell you.** It is a modest bar on purpose. It catches a game that is far too heavy for a TV box. It does **not** promise a frame rate on a streaming stick: the check runs in a headless browser on a build server, not on a TV. A game that passes may still run slowly on a weak stick (the app then says so once, on that TV). The slow-down, the 24 frames a second and the 15 px are first guesses that will be tuned against real TVs. If your game doesn't earn TV on frame time, the first things to try are the ones under *Slow devices*: fewer pixels, and your lowest graphics setting where `performance` is `'low'`.
+
+**Why a 3D game isn't judged on it.** The build server has no graphics chip. It draws WebGL with a software renderer on its CPU, which is far slower than the chip in even a cheap TV box, so a slow result there would deny a 3D game the label for the build server's weakness and not its own. The check still measures it and says so:
+
+```
+TV label: earned. Frame time with the CPU slowed 4×: median 96.2 ms, 95th percentile 118 ms (10 frames a second over 18 s of play). Measured, not judged: this is a 3D (WebGL) game, drawn here by the build server's software renderer, not a TV's graphics chip. Real TVs decide: the app notes a game that ran slowly on one.
+```
+
+Read those numbers as a rough comparison between two builds of your own game, not as what a TV will do. Real TVs decide for a 3D game: the app measures it there and notes a game that ran slowly. So a 3D game that earns TV still has to be light on a slow device; follow *Slow devices*. A game counts as 3D here when a canvas on its page has a WebGL context; one that only asks whether WebGL exists, on a canvas it never shows, is judged like any 2D game.
+
+The pass adds about 25 seconds to the check of each web game. `KIT_SKIP_TV=1 pushplay check` leaves it out while you work on something else (it then prints `TV label: not checked`); the GitHub build always runs it, and a build that skipped it never earns the label.
 
 ## Party games
 

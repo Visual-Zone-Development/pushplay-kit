@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import Ajv from 'ajv/dist/2020.js'
-import { ART, ART_FROM_HERO, ART_SHAPES, brand, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MIN_DESCRIPTION } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, brand, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MIN_DESCRIPTION, RUNTIME_HEADER_RE } from './config.mjs'
 
 /** The game repo being built: where commands run from (CI and npm scripts both use the root). */
 export const ROOT = resolve(process.env.KIT_REPO_ROOT ?? process.cwd())
@@ -149,6 +149,17 @@ export const display = (path) => relative(ROOT, path) || '.'
 /** A game that takes phones as controllers (phone-pads.js): it needs the relay, like a party game. */
 export function usesPhonePads(dir) {
   return ['', 'src'].some((sub) => existsSync(join(dir, sub, 'phone-pads.js')))
+}
+
+/**
+ * A game with the kit's motion.js (swings, tilt, steering from a phone's sensors). Told by the
+ * runtime header: a file of the game's own that happens to be called motion.js doesn't count.
+ */
+export function usesMotion(dir) {
+  return ['', 'src'].some((sub) => {
+    const file = join(dir, sub, 'motion.js')
+    return existsSync(file) && RUNTIME_HEADER_RE.test(readFileSync(file, 'utf8').slice(0, 200))
+  })
 }
 
 /** Path inside root, or null if it escapes. */

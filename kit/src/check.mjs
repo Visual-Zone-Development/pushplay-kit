@@ -2,6 +2,9 @@
 // Validates, builds, plays (headless: controller, keyboard-only, touch-only, mouse-only, a denser
 // 1280×720 @2× screen, and for phone games a touch-only phone at 3×) and renders art for games.
 // With no ids, checks every game. Exit code 1 if any game has errors.
+// A web game that passes is then put through the TV pass (tv-pass.mjs), which decides whether it
+// earns the TV label. That pass is earned, not required: its result is printed and never changes
+// the exit code. KIT_SKIP_TV=1 leaves it out.
 // Without a headless browser (its download blocked), the static checks still run and the rest is
 // skipped with a note; KIT_BROWSER=/path/to/chrome uses an installed browser instead.
 import { existsSync } from 'node:fs'
@@ -9,6 +12,7 @@ import { join } from 'node:path'
 import { ART, brand, CHECK_RUN_MS, CMD, DOCS_URL, MANIFEST_FILE, VIEWPORT, VIEWPORT_PHONE } from './config.mjs'
 import { display, listGames, log, layout, ROOT } from './repo.mjs'
 import { ART_DIR, buildGame, launchBrowser } from './pipeline.mjs'
+import { tvLines } from './tv-pass.mjs'
 
 /** "a, b and c". */
 const list = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0])
@@ -62,6 +66,8 @@ for (const game of selected) {
       const v = VIEWPORT_PHONE[o]
       log(`    ${art(`screenshot-phone-${o}`)}  (on a ${o} phone, ${v.width}×${v.height} @${v.deviceScaleFactor}x, touch only)`)
     }
+    // Earned, not required: said after the verdict, and never counted as a failure.
+    if (result.platforms.includes('web')) for (const line of tvLines(result.tv)) log(`  ${line}`)
   } catch (err) {
     failed++
     log(`  ✗ ${String(err.message).replaceAll('\n', '\n  ✗ ')}`)

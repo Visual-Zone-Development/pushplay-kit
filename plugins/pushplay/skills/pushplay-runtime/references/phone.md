@@ -1,16 +1,21 @@
 # Phone and tablet play
 
-PushPlay lists where each game plays: **Handheld & controller** (every game), **Desktop** (keyboard
-and mouse), **Tablet** (landscape, touch; "Needs a controller" when touch gameplay is missing),
-**Phone** and **Party (TV + phones)**. Those "Plays on" labels are earned, not claimed: each one
-is read from `pushplay.json` and backed by a pass of `pushplay check`. This guide is about the
-two that take design work, **Phone** and **Tablet**. The `mobile-port` skill is the step-by-step
-version for an existing game; `touch-controls` covers the on-screen controls.
+PushPlay lists two things for each game. **Plays on** is the screens: **Phone**, **Tablet**,
+**TV** and **PC & handheld**. **Plays with** is the controls: **Controller**, **Keyboard &
+mouse**, **Touch**, **Phones as controllers** and **Motion**. A game plays on a device when the
+screen matches and the device has one of its controls, so a tablet lists a controller-only game
+with "Pair a controller to play". The labels are earned, not claimed: each one is worked out
+from `pushplay.json` and backed by a pass of `pushplay check`
+([manifest.md](../../pushplay-rules/references/manifest.md) has the table). This guide is about
+the two screens that take design work, **Phone** and **Tablet**, and about **Touch**. The
+`mobile-port` skill is the step-by-step version for an existing game; `touch-controls` covers
+the on-screen controls.
 
 A game earns **Phone** when its manifest has `"phone": { "orientation": … }` and `"touch"` in
-`inputs`, and it passes the phone pass. It earns **Tablet** when it plays in landscape with
-touch. A game that stays in the 1280×800 space earns Handheld & controller (and Desktop and
-Tablet with the right `inputs`); it only earns Phone once it is laid out for a phone.
+`inputs`, and it passes the phone pass. It earns **Tablet** with `"touch"` or `"gamepad"` in
+`inputs`, and **Touch** with `"touch"` there and a green touch pass. A game that stays in the
+1280×800 space earns PC & handheld and Tablet (and Controller, Keyboard & mouse and Touch with
+the right `inputs`); it only earns Phone once it is laid out for a phone.
 
 ## The spaces
 
@@ -175,7 +180,7 @@ button names, and the on-screen controls hide themselves (`touch.js` draws nothi
 `input.mode === 'touch'`). Nothing to do in the game, except:
 
 - Don't tie gameplay to touch alone. A landscape phone game should play with a pad and a
-  keyboard too (that's what Handheld & controller and Desktop mean); keep `gamepad` and
+  keyboard too (that's what Controller and Keyboard & mouse mean); keep `gamepad` and
   `keyboard` working.
 - **Several pads on one tablet** is a valid couch: `input.pads[i]` gives one per controller,
   so a local-multiplayer game works unchanged. The join screen must not assume player 1 has a
@@ -208,7 +213,7 @@ a table).
 
 `pushplay check` runs two extra passes:
 
-- **Mouse-only**, for every game (it backs the Desktop label): every menu by click, the
+- **Mouse-only**, for every game (it backs the Keyboard & mouse label): every menu by click, the
   on-screen pause button, gameplay if `inputs` has `"mouse"`.
 - **Phone**, for games with `phone` in the manifest: touch only (no keyboard, no gamepad) at
   **390×844** (portrait) or **844×390** (landscape) at **DPR 3**, which is a common phone. It
