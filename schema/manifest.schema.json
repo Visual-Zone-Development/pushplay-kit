@@ -465,7 +465,7 @@
     },
     "inputs": {
       "minItems": 1,
-      "maxItems": 6,
+      "maxItems": 7,
       "type": "array",
       "items": {
         "type": "string",
@@ -475,7 +475,8 @@
           "mouse",
           "touch",
           "phones",
-          "motion"
+          "motion",
+          "camera"
         ]
       },
       "uniqueItems": true
