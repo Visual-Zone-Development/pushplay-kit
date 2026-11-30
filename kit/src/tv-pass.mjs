@@ -16,6 +16,10 @@
 //   5. It isn't grossly slow: TV_PLAY_MS of play with the CPU slowed TV_CPU_THROTTLE× must not
 //      trip the app's slow-session rule. The median and 95th-percentile frame time are reported
 //      whether it does or not.
+//      For a game that draws with WebGL (a 3D game) this one is REPORT-ONLY: measured and printed,
+//      never a reason and never part of the result. The check draws WebGL with a software renderer
+//      on the build server's CPU, which is far slower than a TV's graphics chip, so a slow result
+//      here says nothing fair about a TV. Real TVs decide: the app notes a game that ran slowly.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { brand, CMD, RUNTIME_HEADER_RE, TV_CPU_THROTTLE, TV_DEVICE, TV_MIN_TEXT_PX, TV_PLAY_MS, TV_RUNTIME_FILES, TV_RUNTIME_KIT, TV_SETTLE_MS, TV_SLOW_FPS, VIEWPORT_TV } from './config.mjs'
@@ -82,8 +86,10 @@ export function hintRuntime(dir) {
 }
 
 const ms = (n) => (n >= 100 ? String(Math.round(n)) : n.toFixed(1))
+/** Said with the frame times of a game whose frame rate was measured and not judged (`frames.judged` false). */
+const NOT_JUDGED = "Measured, not judged: this is a 3D (WebGL) game, drawn here by the build server's software renderer, not a TV's graphics chip. Real TVs decide: the app notes a game that ran slowly on one."
 const frameLine = (f) =>
-  `Frame time with the CPU slowed ${f.throttle}×: median ${ms(f.medianMs)} ms, 95th percentile ${ms(f.p95Ms)} ms (${Math.round(f.fps)} frames a second over ${Math.round(f.seconds)} s${f.on === 'playing' ? ' of play' : ` on the ${f.on} screen`}).`
+  `Frame time with the CPU slowed ${f.throttle}×: median ${ms(f.medianMs)} ms, 95th percentile ${ms(f.p95Ms)} ms (${Math.round(f.fps)} frames a second over ${Math.round(f.seconds)} s${f.on === 'playing' ? ' of play' : ` on the ${f.on} screen`}).${f.judged === false ? ` ${NOT_JUDGED}` : ''}`
 
 /** What the check and the build print about the TV pass, one line per entry. */
 export function tvLines(tv) {
@@ -98,7 +104,9 @@ export function tvLines(tv) {
  * runtime files are read there), `phonePads` whether it takes phones through phone-pads.js,
  * `partyBack` what the party check saw when it sent a party game the app's pause during play
  * (true, false, or null when it couldn't tell). `playMs` and `throttle` are for the kit's tests.
- * Returns { result: 'pass' | 'fail', reasons, frames }; never throws.
+ * Returns { result: 'pass' | 'fail', reasons, frames }; never throws. `frames` holds the frame
+ * times and `judged`: false for a game that draws with WebGL, whose frame rate is reported but
+ * never counted (see 5 at the top of this file).
  */
 export async function tvCheck(browser, { url, manifest, dir, phonePads = false, partyBack = null, playMs = TV_PLAY_MS, throttle = TV_CPU_THROTTLE }) {
   const reasons = []
@@ -191,6 +199,22 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
           kit.pad = true
           window.dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: gamepad() }))
         }
+
+        // Canvases the game got a WebGL context for. Seen as they are asked for, because a canvas
+        // can't be asked afterwards: getContext with another type returns null. Only one that is on
+        // the page counts (`webgl()`): a 2D game that asks once, on a canvas it never shows, to see
+        // what the browser supports is not a 3D game.
+        const gl = new Set()
+        for (const Canvas of [window.HTMLCanvasElement, window.OffscreenCanvas]) {
+          if (!Canvas) continue
+          const getContext = Canvas.prototype.getContext
+          Canvas.prototype.getContext = function (type, ...rest) {
+            const context = getContext.call(this, type, ...rest)
+            if (context && /^(webgl2?|experimental-webgl)$/.test(String(type))) gl.add(this)
+            return context
+          }
+        }
+        kit.webgl = () => [...gl].some((c) => (c instanceof HTMLCanvasElement ? c.isConnected : true))
 
         // Every fillText on a canvas that is on the page, sized in game units of an 800-tall space:
         // font px × the context's scale → canvas px, then relative to the canvas' height.
@@ -358,18 +382,24 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
             window.__kitTv.player = performance.now()
           })
         }
+        // Asked before the CPU is slowed as well as after: a page too slow to answer afterwards is
+        // exactly the 3D game this is for.
+        const drawsWebgl = () => page.evaluate(() => window.__kitTv.webgl()).catch(() => false)
+        let webgl = await drawsWebgl()
         const cdp = await context.newCDPSession(page)
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle })
         const settle = Math.min(TV_SETTLE_MS, playMs / 2)
         const from = (await page.evaluate(() => performance.now())) + settle
         await page.waitForTimeout(playMs)
         // A page too busy to answer has drawn nothing worth counting.
-        const read = await Promise.race([page.evaluate(() => ({ stamps: window.__kitTv.stamps, now: performance.now() })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 15_000))])
+        const read = await Promise.race([page.evaluate(() => ({ stamps: window.__kitTv.stamps, webgl: window.__kitTv.webgl() })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 15_000))])
+        webgl = webgl || Boolean(read?.webgl)
         await Promise.race([cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {}), new Promise((r) => setTimeout(r, 3000))])
         const to = from + playMs - settle
         const stats = frameStats(read?.stamps ?? [], from, to)
-        frames = { medianMs: stats.medianMs, p95Ms: stats.p95Ms, fps: stats.fps, seconds: stats.seconds, throttle, on }
-        if (slowSession(stats)) {
+        // A game drawn with WebGL is measured and reported, never judged: see 5 at the top of this file.
+        frames = { medianMs: stats.medianMs, p95Ms: stats.p95Ms, fps: stats.fps, seconds: stats.seconds, throttle, on, judged: !webgl }
+        if (frames.judged && slowSession(stats)) {
           reasons.push(
             `it runs too slowly for a TV: with the CPU slowed ${throttle}×, as a stand-in for a TV box, it averaged ${Math.round(stats.fps)} frames a second over ${Math.round(stats.seconds)} s${on === 'playing' ? ' of play' : ''}, and the app calls a game slow under ${TV_SLOW_FPS}. Do less where window.${slug}.device.performance is 'low'${runtime.kit ? " (settings.data.quality starts on 'low' there)" : ''}: fewer particles, shadows and full-screen effects, a smaller picture`
           )

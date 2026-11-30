@@ -34,9 +34,12 @@ export const WORK = `let perMs = 0
  *   text     the smallest text it draws, in game units of an 800-tall space
  *   work     per frame of play, work worth this many ms of this machine's unslowed CPU
  *            (measured when the page loads, so a slowed CPU takes that many times longer)
+ *   webgl    it draws with WebGL, as a three.js or Babylon.js game does (and draws no text)
+ *   probe    it asks for a WebGL context on a canvas it never shows, as a 2D game does when it
+ *            only looks at what the browser supports
  * Esc and Start always pause it, so it also gets through the check's required passes.
  */
-export function fixtureGame({ enter = 'playing', first = 'title', silent = false, pauses = true, canvas = 'fill', hint = true, text = 24, work = 0 } = {}) {
+export function fixtureGame({ enter = 'playing', first = 'title', silent = false, pauses = true, canvas = 'fill', hint = true, text = 24, work = 0, webgl = false, probe = false } = {}) {
   return `<!doctype html><html><head><style>html,body{margin:0;height:100%;background:#101420;overflow:hidden}canvas{display:block;${canvas === 'fill' ? 'width:100vw;height:100vh' : 'width:600px;height:450px;margin:45px auto'}}</style></head><body><canvas id="c"></canvas><script>
   const c = document.getElementById('c')
   const api = window[${JSON.stringify(brand.slug)}]
@@ -49,7 +52,10 @@ export function fixtureGame({ enter = 'playing', first = 'title', silent = false
   }
   size()
   addEventListener('resize', size)
-  const x = c.getContext('2d')
+  const gl = ${webgl} ? c.getContext('webgl') : null
+  if (${webgl} && !gl) throw new Error('this fixture needs WebGL')
+  const x = gl ? null : c.getContext('2d')
+  if (${probe}) window.__probe = Boolean(document.createElement('canvas').getContext('webgl'))
   const state = { screen: ${JSON.stringify(first)} }
   if (!${silent}) window.__game = { state }
   const ENTER = ${JSON.stringify(enter)}
@@ -69,6 +75,12 @@ export function fixtureGame({ enter = 'playing', first = 'title', silent = false
     was = a
     if (pad?.buttons[9]?.pressed && state.screen === 'playing') state.screen = 'paused'
     if (state.screen === 'playing' && ${work} > 0) work(${work})
+    if (gl) {
+      gl.viewport(0, 0, c.width, c.height)
+      gl.clearColor(0.1, 0.14, 0.23 + 0.2 * Math.abs(Math.sin(performance.now() / 700)), 1)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+      return requestAnimationFrame(frame)
+    }
     const k = c.height / 800
     x.setTransform(k, 0, 0, k, 0, 0)
     x.fillStyle = '#18233a'

@@ -105,8 +105,10 @@ async function build() {
           continue
         }
         const m = built.manifest
-        const tv = built.platforms.includes('web') ? tvLines(built.tv) : []
-        for (const line of tv) log(`  ${line}`)
+        // The TV pass as it is kept in build-results.json: its result, its frame times (with
+        // `judged`: false for a 3D game, whose frame rate is reported only) and the lines printed.
+        const tv = { result: built.tv.result, frames: built.tv.frames, lines: built.platforms.includes('web') ? tvLines(built.tv) : [] }
+        for (const line of tv.lines) log(`  ${line}`)
         out.games.push({
           id,
           ok: true,
@@ -254,7 +256,7 @@ function summary(results) {
   if (!env.GITHUB_STEP_SUMMARY || !existsSync(env.GITHUB_STEP_SUMMARY)) return
   const verb = stage === 'build' ? 'built' : 'published'
   const rows = results.games.map((r) =>
-    r.ok ? `| ${r.id} | ✅ ${r.unchanged ? 'checked' : verb} | ${[...r.warnings, ...(r.tv ?? [])].join('<br>')} |` : `| ${r.id} | ❌ failed | ${r.message.replaceAll('\n', '<br>')} |`
+    r.ok ? `| ${r.id} | ✅ ${r.unchanged ? 'checked' : verb} | ${[...r.warnings, ...(r.tv?.lines ?? [])].join('<br>')} |` : `| ${r.id} | ❌ failed | ${r.message.replaceAll('\n', '<br>')} |`
   )
   appendFileSync(
     env.GITHUB_STEP_SUMMARY,

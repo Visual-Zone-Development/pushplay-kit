@@ -136,7 +136,8 @@ export const TV_MIN_TEXT_PX = 15
  * Chromecast, Google TV Streamer or Fire TV yet: they are tuned from real TVs in
  * Visual-Zone-Development/pushplay#70. Until then the step only catches a game that is far too
  * heavy. It promises no frame rate on a streaming stick: it runs in a headless browser on a build
- * server, with a software GPU, not on a TV's.
+ * server, with a software GPU, not on a TV's. For that reason a game that draws with WebGL is
+ * measured and reported but not judged on it (tv-pass.mjs).
  */
 export const TV_CPU_THROTTLE = 4
 export const TV_PLAY_MS = 20_000

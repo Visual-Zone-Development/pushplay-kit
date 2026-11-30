@@ -1003,6 +1003,15 @@ describe('the TV pass in the check and the build', () => {
     expect(section('heavy')).toMatch(/- it runs too slowly for a TV: with the CPU slowed 4×.*it averaged \d+ frames a second over 18 s of play, and the app calls a game slow under 24/)
     expect(section('heavy')).toMatch(/Frame time with the CPU slowed 4×: median \d+(\.\d)? ms, 95th percentile \d+(\.\d)? ms/)
     expect(section('heavy')).not.toMatch(/bars|too small|Back on the remote|runtime files are from before/)
+    // Between the build and publish stages: the result, the frame times and whether they were judged
+    // (a 2D game's are; a WebGL game's are reported only), and the lines that were printed.
+    const results = JSON.parse(readFileSync(join(root, KIT_DIR, '.work/dist/build-results.json'), 'utf8'))
+    const tv = Object.fromEntries(results.games.map((g) => [g.id, g.tv]))
+    expect(tv.light).toMatchObject({ result: 'pass', frames: { judged: true, throttle: 4, on: 'playing' } })
+    expect(tv.heavy).toMatchObject({ result: 'fail', frames: { judged: true } })
+    expect(tv.heavy.frames.fps).toBeLessThan(24)
+    expect(tv.heavy.lines.join('\n')).toMatch(/it runs too slowly for a TV/)
+    expect(output).not.toMatch(/not judged/)
   }, 240_000)
 
   it('the check says why a game did not earn the TV label, and still passes it', () => {
@@ -1038,10 +1047,14 @@ describe('the TV pass in the check and the build', () => {
       const old = { id: 'veteran', name: 'veteran', inputs: ['gamepad'], party: false, phone: null, platforms: ['web'], assets: {}, error: null }
       write(join(r, KIT_DIR, '.work/release', INDEX_ASSET), { version: 1, games: { veteran: old }, repo: 'local/dry-run', layout: 'collection', kit: 26, updatedAt: '2026-11-01T00:00:00.000Z' })
     })
-    const { status, output, index } = runCi(root)
+    const summary = join(root, KIT_DIR, 'summary.md')
+    write(summary, '')
+    const { status, output, index } = runCi(root, { GITHUB_STEP_SUMMARY: summary })
     expect(status, output).toBe(1)
     expect(index.kit).toBe(KIT_VERSION)
     expect(index.games.swing).toMatchObject({ error: null, passes: { tv: 'skipped' }, phonePads: false, motion: true })
+    // The workflow run's summary page says what the TV pass said, next to the game's notes.
+    expect(readFileSync(summary, 'utf8')).toMatch(/\| swing \| ✅ .*TV label: not checked \(KIT_SKIP_TV is set\)\./)
     expect(tvPassOf(index.games.swing)).toBe('skipped')
     expect(output).toMatch(/swing[\s\S]*TV label: not checked \(KIT_SKIP_TV is set\)\./)
     // The older entry is kept as it was (with this push's error), and reads as skipped.

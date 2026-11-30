@@ -86,7 +86,7 @@ A game plays on a device when the screen matches and the device has one of its c
 | **PC & handheld** | A green controller pass, or green keyboard-only and mouse-only passes: every game on the runtime files. |
 | **Tablet** | `"touch"` or `"gamepad"` in `inputs`. |
 | **Phone** | `phone` set, `"touch"` in `inputs`, and a green phone pass (touch only at 390×844 or 844×390, DPR 3). The `mobile-port` skill gets a game there. A party game doesn't earn it: phones join one as controllers. |
-| **TV** | A green TV pass, the one part of the check that is earned and can't fail a build: at a TV's 960×540 the game plays with a controller or phones, the remote's OK gets it going, Back opens its pause menu, it shows no bars and no tiny text, its runtime files are v26 or later, and it isn't grossly slow with the CPU slowed. The check prints why when it isn't earned: see *The TV pass* in [verification.md](verification.md). |
+| **TV** | A green TV pass, the one part of the check that is earned and can't fail a build: at a TV's 960×540 the game plays with a controller or phones, the remote's OK gets it going, Back opens its pause menu, it shows no bars and no tiny text, its runtime files are v26 or later, and it isn't grossly slow with the CPU slowed (a 3D game's frame rate is measured there but not judged). The check prints why when it isn't earned: see *The TV pass* in [verification.md](verification.md). |
 
 | Plays with | What earns it |
 |---|---|

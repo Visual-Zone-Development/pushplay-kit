@@ -65,7 +65,7 @@ The Plays on label for a TV. Earned in the TV pass, never typed into the manifes
 A pass of the check whose result decides a label and nothing else: failing it never fails the check or the build. The TV pass is the only one. Every other pass is required. Avoid: "optional pass" (it always runs), "soft fail".
 
 **Slow-session rule**
-The mobile app's line for a game running slowly on a TV: under 24 frames a second on average over 30 seconds of play, after the first 20 seconds. The TV pass applies the same frame rate to its own, shorter play. Avoid: "frame budget", "performance target" (it promises no frame rate).
+The mobile app's line for a game running slowly on a TV: under 24 frames a second on average over 30 seconds of play, after the first 20 seconds. The TV pass applies the same frame rate to its own, shorter play, for 2D games only. Avoid: "frame budget", "performance target" (it promises no frame rate).
 
 **TV pass**
-The earned pass that decides the TV label, run for every web build that has passed the rest of the check: at 960×540 CSS px and 2×, with the device hint saying TV. Its result is `pass`, `fail` or `skipped`, written to the release index as `passes.tv`; an index with no `passes.tv` reads as skipped. Avoid: "TV check" (it is one pass of the check), "TV certification".
+The earned pass that decides the TV label, run for every web build that has passed the rest of the check: at 960×540 CSS px and 2×, with the device hint saying TV. Its result is `pass`, `fail` or `skipped`, written to the release index as `passes.tv`; an index with no `passes.tv` reads as skipped. Its frame-rate condition is report-only for a game that draws with WebGL: measured and printed, not judged, because the build server draws WebGL with a software renderer. Avoid: "TV check" (it is one pass of the check), "TV certification".

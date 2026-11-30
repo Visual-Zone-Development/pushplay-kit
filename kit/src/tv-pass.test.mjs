@@ -102,7 +102,7 @@ describe('what the release index says about the TV pass', () => {
 })
 
 describe('what the check prints about the TV pass', () => {
-  const frames = { medianMs: 16.7, p95Ms: 33.4, fps: 58.2, seconds: 18, throttle: TV_CPU_THROTTLE, on: 'playing' }
+  const frames = { medianMs: 16.7, p95Ms: 33.4, fps: 58.2, seconds: 18, throttle: TV_CPU_THROTTLE, on: 'playing', judged: true }
 
   it('says the label is earned, with the median and 95th-percentile frame time', () => {
     expect(tvLines({ result: 'pass', reasons: [], frames })).toEqual([`TV label: earned. Frame time with the CPU slowed ${TV_CPU_THROTTLE}×: median 16.7 ms, 95th percentile 33.4 ms (58 frames a second over 18 s of play).`])
@@ -115,6 +115,17 @@ describe('what the check prints about the TV pass', () => {
     expect(lines[3]).toMatch(/median 16\.7 ms, 95th percentile 33\.4 ms .*on the lobby screen/)
     // ✗ is for what fails a build, ⚠ for notes to act on: the TV pass uses neither.
     expect(lines.join('\n')).not.toMatch(/[✗⚠]/)
+  })
+
+  it('says a 3D game\'s frame rate was measured but not judged, why, and that real TVs decide', () => {
+    const slow3d = { medianMs: 100, p95Ms: 140, fps: 9.6, seconds: 18, throttle: TV_CPU_THROTTLE, on: 'playing', judged: false }
+    const [line] = tvLines({ result: 'pass', reasons: [], frames: slow3d })
+    expect(line).toMatch(/^TV label: earned\. Frame time with the CPU slowed 4×: median 100 ms, 95th percentile 140 ms \(10 frames a second over 18 s of play\)\./)
+    expect(line).toMatch(/Measured, not judged: .*3D.*the build server's software renderer, not a TV's graphics chip\. Real TVs decide: the app notes a game that ran slowly/)
+    // A 2D game's line says nothing of the kind.
+    expect(tvLines({ result: 'pass', reasons: [], frames }).join('\n')).not.toMatch(/not judged/)
+    // It is said with the reasons too, when the game fails on something else.
+    expect(tvLines({ result: 'fail', reasons: ['Back did nothing'], frames: slow3d }).at(-1)).toMatch(/median 100 ms.*Measured, not judged/)
   })
 
   it('says when it was not run, and why', () => {
@@ -168,7 +179,7 @@ describe('the TV pass, played', () => {
     const tv = await run('light', {}, { playMs: 6000 })
     expect(tv.reasons).toEqual([])
     expect(tv.result).toBe('pass')
-    expect(tv.frames).toMatchObject({ throttle: TV_CPU_THROTTLE, on: 'playing' })
+    expect(tv.frames).toMatchObject({ throttle: TV_CPU_THROTTLE, on: 'playing', judged: true })
     expect(tv.frames.medianMs).toBeLessThan(1000 / TV_SLOW_FPS)
     expect(tv.frames.p95Ms).toBeGreaterThanOrEqual(tv.frames.medianMs)
   }, 60_000)
@@ -268,6 +279,7 @@ describe('the TV pass, played', () => {
     // 20 ms of work a frame: 50 frames a second here, 80 ms a frame once the CPU is slowed 4×.
     const slowed = await run('heavy', { work: 20 }, { playMs: 6000 })
     expect(slowed.result).toBe('fail')
+    expect(slowed.frames.judged).toBe(true)
     expect(why(slowed)).toMatch(/it runs too slowly for a TV: with the CPU slowed 4×.* it averaged \d+ frames a second over 4 s of play, and the app calls a game slow under 24/)
     expect(slowed.frames.fps).toBeLessThan(TV_SLOW_FPS)
     expect(slowed.frames.medianMs).toBeGreaterThan(1000 / TV_SLOW_FPS)
@@ -277,4 +289,40 @@ describe('the TV pass, played', () => {
     const unslowed = await run('heavy-unslowed', { work: 20 }, { playMs: 6000, throttle: 1 })
     expect(unslowed.frames.fps).toBeGreaterThan(slowed.frames.fps * 1.5)
   }, 90_000)
+
+  it('5: a heavy WebGL game still earns the label: its frame times are measured and reported, not judged', async () => {
+    // The same 20 ms of work a frame that fails the 2D game above, in a game that draws with WebGL.
+    const tv = await run('heavy-webgl', { work: 20, webgl: true }, { playMs: 6000 })
+    expect(tv.reasons).toEqual([])
+    expect(tv.result).toBe('pass')
+    expect(tv.frames).toMatchObject({ judged: false, on: 'playing', throttle: TV_CPU_THROTTLE })
+    expect(tv.frames.fps).toBeLessThan(TV_SLOW_FPS)
+    expect(tv.frames.medianMs).toBeGreaterThan(1000 / TV_SLOW_FPS)
+    expect(tvLines(tv)).toHaveLength(1)
+    expect(tvLines(tv)[0]).toMatch(/^TV label: earned\. Frame time with the CPU slowed 4×: median \d+(\.\d)? ms, 95th percentile \d+(\.\d)? ms .*Measured, not judged/)
+  }, 60_000)
+
+  it('5: a light WebGL game earns the label, and is told its frame rate was not judged either', async () => {
+    const tv = await run('light-webgl', { webgl: true }, { playMs: 6000 })
+    expect(tv.reasons).toEqual([])
+    expect(tv.result).toBe('pass')
+    expect(tv.frames.judged).toBe(false)
+    expect(tv.frames.medianMs).toBeLessThan(1000 / TV_SLOW_FPS)
+    expect(tvLines(tv)[0]).toMatch(/Measured, not judged/)
+  }, 60_000)
+
+  it('5: a heavy 2D game that only asks whether WebGL exists, on a canvas it never shows, is still judged and fails', async () => {
+    const tv = await run('heavy-probes-webgl', { work: 20, probe: true }, { playMs: 6000 })
+    expect(tv.frames.judged).toBe(true)
+    expect(tv.result).toBe('fail')
+    expect(why(tv)).toMatch(/it runs too slowly for a TV/)
+  }, 60_000)
+
+  it('the other four conditions still apply to a WebGL game', async () => {
+    const tv = await run('webgl-ignores-back', { webgl: true, pauses: false, hint: false })
+    expect(tv.result).toBe('fail')
+    expect(why(tv)).toMatch(/Back on the remote didn't open the game's menu/)
+    expect(why(tv)).toMatch(/it draws 1920×1080 pixels on a TV/)
+    expect(tv.frames.judged).toBe(false)
+  }, 60_000)
 })
