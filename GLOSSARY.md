@@ -54,7 +54,7 @@ A device whose hint says `performance: 'low'`: every TV, and any device where th
 The list of screens a game plays on: Phone, Tablet, TV, PC & handheld. Worked out from the manifest and the check's passes, never typed in. Avoid: "Handheld & controller", "Desktop", "Party" as labels (the old single list, which mixed screens with controls).
 
 **Plays with**
-The list of controls a game is played with: Controller, Keyboard & mouse, Touch, Phones as controllers, Motion. Earned the same way. A game plays on a device when its Plays on has the device's screen and its Plays with has one of the controls the device has. A TV remote is not one of them. A game picks the controls that suit it: a motion game may be played with phones alone, lists no other `inputs`, and still plays on a TV, a tablet or the launcher, which can all host phones. Avoid: "inputs" (that is the manifest field the labels are partly worked out from).
+The list of controls a game is played with: Controller, Keyboard & mouse, Touch, Phones as controllers, Motion. Earned the same way. A game plays on a device when its Plays on has the device's screen and its Plays with has one of the controls the device has. A TV remote is not one of them. A game picks the controls that suit it: a motion game may be played with phones alone, lists `"inputs": ["phones", "motion"]`, and still plays on a TV, a tablet or the launcher, which can all host phones. `inputs` names ways to play; Plays with is the label a player sees. Avoid: "inputs" (that is the manifest field the labels are partly worked out from).
 
 **TV label**
 The Plays on label for a TV. Earned in the TV pass, never typed into the manifest. Avoid: "TV support", "TV mode".

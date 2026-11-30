@@ -48,7 +48,7 @@ What separates a complete game from a toy. Copy the items that apply into the ga
 ## Scaling and inputs
 
 - [ ] **`fitCanvas`** handles the window: letterbox in the game's colour, DPR capped at 2, `integer: true` for pixel art. Looks right at 1280×800 (Deck), 1920×1200 / 2560×1600 at DPR 2 (Legion Go), 1920×1080 and small resizable windows.
-- [ ] **Manifest** has `tags` and `inputs`; `inputs` lists only what the game really plays with, picked to suit it (a game played with phones may list none).
+- [ ] **Manifest** has `tags` and `inputs`; `inputs` lists only what the game really plays with, picked to suit it (`"phones"` for a party game, `"motion"` too for a motion game).
 - [ ] **Verification matrix** done by hand: controller, keyboard only, mouse only, touch (DevTools device mode), 1920×1080 at DPR 2 (see the `pushplay-rules` skill's [verification.md](../../pushplay-rules/references/verification.md)).
 - [ ] **Local multiplayer** (if any) joins by press per controller through `input.pads[i]`; several controllers on one tablet work the same.
 - [ ] **Phone games** (manifest `phone`, see [phone.md](../../pushplay-runtime/references/phone.md)): laid out in the portrait 720×1280 or landscape 1280×720 space, text ≥ 32px, HUD and tap targets placed from `fit.safe` and out of the thumb zones, on-screen controls through `touch.js` hidden when `input.mode !== 'touch'`, a hidden page pauses and saves, and the game still plays with a controller and a keyboard where they suit it. Online games show "Reconnecting…" from `net.status` and "Connection lost" from `net.connection`.

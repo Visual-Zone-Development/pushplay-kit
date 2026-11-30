@@ -60,7 +60,7 @@ Keyboard, mouse and touch equivalents come from `input.js` (see the controls tab
 | Right stick (`aimX`, `aimY`) | |
 | `menu` (Start / Esc / on-screen button) | Pause |
 
-- **Inputs** (`pushplay.json` → `inputs`): <which of gamepad, keyboard, mouse, touch suit this game, and why any are left out; a game played with phones may list none. What does the title screen say?>
+- **Inputs** (`pushplay.json` → `inputs`): <which of gamepad, keyboard, mouse, touch, phones, motion suit this game, and why any are left out. What does the title screen say?>
 - **Touch scheme** (phone games, [phone.md](../../pushplay-runtime/references/phone.md)): <virtual stick + buttons via `touch.js` / tap-to-move / swipe / drag; one-handed or two; what each touch verb is on a controller>
 - **Players:** <1 / 2–4 local via `input.pads[i]`, join by press>
 

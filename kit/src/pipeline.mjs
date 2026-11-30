@@ -321,7 +321,7 @@ function sourceChecks(game, manifest, { kit = true, scan = true } = {}) {
     }
   }
   // A game played with phones picks its own inputs (a motion game may list none): no nudge for it.
-  if (manifest.inputs && !manifest.inputs.includes('gamepad') && !manifest.party && !usesPhonePads(game.dir)) {
+  if (manifest.inputs && !manifest.inputs.includes('gamepad') && !manifest.inputs.includes('phones') && !manifest.party && !usesPhonePads(game.dir)) {
     warnings.push('"inputs" leaves out "gamepad": add a controller if the game can be played with one (most players on a TV or a handheld have one)')
   }
   if (manifest.phone) {

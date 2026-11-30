@@ -32,7 +32,7 @@ The `pushplay-rules` skill's [controls.md](../pushplay-rules/references/controls
 - Prompts come from `input.label`: never a literal "A" or "Space".
 - Text is at least 24 px, and the HUD at least 32 px from the edges, at 1280×800. A phone game (manifest `phone`) draws in 720×1280 or 1280×720 instead, with text at least 32 px and the HUD inside `fit.safe`; run the `phone-game` setup for it.
 - The cursor is hidden only during gameplay.
-- An input is required only if `inputs` lists it, menus included; for one it leaves out, note what happens and move on. A game played with phones (party, motion) may list none: run its phone setups and judge its TV menus from the phones.
+- An input is required only if `inputs` lists it, menus included; for one it leaves out, note what happens and move on. A game played with phones lists `"phones"` (and `"motion"`), maybe nothing else: run its phone setups and judge its TV menus from the phones.
 
 **Run `pushplay check <id>` first** and record the result. It already covers the short gamepad, keyboard, mouse, touch, pause and DPR 2 passes; the walkthrough goes further: every screen, every setup, judged from screenshots.
 

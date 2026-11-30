@@ -141,8 +141,8 @@ brake harder against it; a lagged-player simulation went from 5.5 s of circling 
 ## Other inputs, when they fit
 
 A motion game doesn't have to play with a controller, a keyboard, a mouse or touch. Add them
-where the game still makes sense with them, and list only those in the manifest's `inputs` (a
-game played with phones alone lists none, `[]`). Stand-ins that worked: stick = tilt or wheel,
+where the game still makes sense with them, and list only those in the manifest's `inputs`, next to `"phones"` and
+`"motion"` (a game played with phones alone lists just `["phones", "motion"]`). Stand-ins that worked: stick = tilt or wheel,
 `a` = the phone's button and a swing, d-pad = directional flicks, mouse or touch drag = swipe, a
 two-press power/hook meter for throws, a flick for bowling. When the fun is the motion itself (a
 dance, a full swing), leave them out rather than ship a hollow version. Phones without sensors

@@ -464,7 +464,8 @@
       "additionalProperties": false
     },
     "inputs": {
-      "maxItems": 4,
+      "minItems": 1,
+      "maxItems": 6,
       "type": "array",
       "items": {
         "type": "string",
@@ -472,7 +473,9 @@
           "gamepad",
           "keyboard",
           "mouse",
-          "touch"
+          "touch",
+          "phones",
+          "motion"
         ]
       },
       "uniqueItems": true
