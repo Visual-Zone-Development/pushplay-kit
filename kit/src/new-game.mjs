@@ -13,9 +13,10 @@
 //   --party:   a party game: it runs on the TV and players join from their phones (QR code or
 //              room code) or with local controllers. Phones show one of the kit's shared layouts
 //              (--controller classic, the default: a stick and A B X Y; pad, twin, dpad, tap,
-//              swipe, slider, trackpad, choices, motion; see controller-layouts.js), which the
-//              kit keeps up to date, or with --controller custom a phone screen of the game's own
-//              (controller.html). motion also adds motion.js, which reads the phone on the TV.
+//              swipe, slider, trackpad, choices, motion, camera; see controller-layouts.js), which
+//              the kit keeps up to date, or with --controller custom a phone screen of the game's
+//              own (controller.html). motion also adds motion.js, which reads the phone on the TV;
+//              camera adds party-camera.js, which reads each phone's camera (body points) on the TV.
 //              --players sets how many (default 2-8, up to 16).
 //   --phones:  phones as controllers, in a game that isn't a party game (single-player too): a
 //              "Connect a phone" screen with a QR code, and every phone that joins shows a shared
@@ -81,6 +82,10 @@ if (phone && party) {
 }
 if (![...CONTROLLER_LAYOUTS, 'custom'].includes(controller)) {
   log(`--controller is a shared phone layout (${CONTROLLER_LAYOUTS.join(', ')}; try them all with ${CMD} controllers) or custom (the game draws its own phone screen, controller.html)`)
+  process.exit(1)
+}
+if (controller === 'camera' && !party) {
+  log('--controller camera lends each phone\'s camera to a party game on the TV: add --party')
   process.exit(1)
 }
 if (layout() === 'single') {
@@ -158,6 +163,8 @@ if (party) {
   }
   // Motion: the TV side that reads it (a runtime file, so it stays in step with the phone's layout).
   if (controller === 'motion') writeFileSync(join(codeDir, 'motion.js'), fill(readFileSync(join(templates, 'party-motion/motion.js'), 'utf8')))
+  // Phones as cameras: the TV side that reads the body points the join page sends.
+  if (controller === 'camera') writeFileSync(join(codeDir, 'party-camera.js'), fill(readFileSync(join(templates, 'party-camera/party-camera.js'), 'utf8')))
 }
 // Phones as controllers (--phones): phone-pads.js and the party files under it.
 if (phones) {
@@ -177,7 +184,7 @@ const manifest = {
   entry: { web: 'index.html' },
   art: { cover: 'art/cover.svg', hero: 'art/hero.svg' },
   controls: 'gamepad',
-  inputs: ['gamepad', 'keyboard', 'mouse', 'touch', ...(party || phones ? ['phones'] : []), ...(controller === 'motion' ? ['motion'] : [])],
+  inputs: ['gamepad', 'keyboard', 'mouse', 'touch', ...(party || phones ? ['phones'] : []), ...(controller === 'motion' ? ['motion'] : []), ...(party && controller === 'camera' ? ['camera'] : [])],
   players,
   tags: [],
   // How it's played together goes in "modes" (ADR 0025), not in tags.
@@ -239,10 +246,11 @@ if (party) {
   log(`     Party: the TV runs everything. party.public goes to every phone, party.view(id) to one phone only.`)
   if (controller === 'custom') log(`     The phone screen is ${at}${vite ? 'public/' : ''}controller.html. Don't edit party.js, party-lobby.js, qr.js, controller.js, controller-layouts.js, phone-menus.js or net.js.`)
   else log(`     Phones show the shared ${controller} layout: change it with party.controls(…) (${CMD} controllers shows them all). Read players with party.pad(id). Don't edit the party runtime files or net.js.`)
+  if (controller === 'camera') log(`     Cameras: const cams = createPartyCamera(party) from party-camera.js; cams.update(dt) each frame, then cams.of(id).hands / .person.landmarks / .status. See ${DOCS_URL}#camera-games`)
   if (controller === 'motion') log(`     Motion: const motion = createMotion(party) from motion.js; motion.update(dt) each frame, then motion.of(id).tilt / .wheel / .swings. See ${DOCS_URL}#party-games`)
 }
 const target = single ? '' : ` ${id}`
-log(`  2. Before you share it: fill in "description" and "genres" (and "tags", if any fit) in ${at}${MANIFEST_FILE} (keep only the inputs that suit the game${party ? `; a game played with phones alone lists just ${controller === 'motion' ? '"phones" and "motion"' : '"phones"'}` : ''}),`)
+log(`  2. Before you share it: fill in "description" and "genres" (and "tags", if any fit) in ${at}${MANIFEST_FILE} (keep only the inputs that suit the game${party ? `; a game played with phones alone lists just ${controller === 'motion' ? '"phones" and "motion"' : controller === 'camera' ? '"phones" and "camera"' : '"phones"'}` : ''}),`)
 log(`     and replace ${at}art/cover.svg and hero.svg with real art. It plays without them.`)
 log(`  3. ${CMD} dev${target}   → play it in a browser (add ?debug to the URL for the state overlay)`)
 log(`  4. ${CMD} check${target} → must pass for the game to be published (it plays the game with each input it lists and says what is wrong)`)

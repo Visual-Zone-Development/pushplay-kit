@@ -190,6 +190,27 @@ export function usesPhonePads(dir) {
  * A game with the kit's motion.js (swings, tilt, steering from a phone's sensors). Told by the
  * runtime header: a file of the game's own that happens to be called motion.js doesn't count.
  */
+/** Whether the game has the kit's party-camera.js (phones as cameras), as a runtime file. */
+export function usesPartyCamera(dir) {
+  return ['', 'src'].some((sub) => {
+    const file = join(dir, sub, 'party-camera.js')
+    return existsSync(file) && RUNTIME_HEADER_RE.test(readFileSync(file, 'utf8').slice(0, 200))
+  })
+}
+
+/**
+ * Where a camera game's camera is (the manifest's "camera"): 'device' (the screen it runs on, a
+ * webcam), 'phones' (each player's phone, through the join page) or 'both'. Without "camera",
+ * a game that lists "camera" and "phones" plays with the phones' cameras, and one that lists
+ * "camera" alone with the device's. null for a game without "camera" in "inputs".
+ */
+export function cameraSource(manifest) {
+  const inputs = Array.isArray(manifest?.inputs) ? manifest.inputs : []
+  if (!inputs.includes('camera')) return null
+  if (['device', 'phones', 'both'].includes(manifest.camera)) return manifest.camera
+  return inputs.includes('phones') ? 'phones' : 'device'
+}
+
 export function usesMotion(dir) {
   return ['', 'src'].some((sub) => {
     const file = join(dir, sub, 'motion.js')
@@ -379,6 +400,19 @@ export function validateManifest(game, manifest) {
     }
     if (inputs.includes('motion') && !(inputs.includes('phones') && usesMotion(game.dir))) {
       errors.push(`${where}: "inputs" lists "motion", which needs "phones" in "inputs" and the kit's motion.js (${CMD} new-game <id> --party --controller motion adds it), or remove "motion"`)
+    }
+    const camera = cameraSource(manifest)
+    if (manifest.camera !== undefined && !inputs.includes('camera')) {
+      errors.push(`${where}: "camera" says where the game's camera is, but "inputs" doesn't list "camera": add it, or remove "camera"`)
+    }
+    if (camera === 'phones' || camera === 'both') {
+      const why = manifest.camera ? `"camera": "${manifest.camera}"` : `"inputs" lists "camera" and "phones", so the camera is on the players' phones, which`
+      if (!inputs.includes('phones')) errors.push(`${where}: ${why} needs "phones" in "inputs"`)
+      else if (!manifest.party) errors.push(`${where}: ${why} needs a party game ("party": true): phones lend their cameras through the party's join page`)
+      else if (!usesPartyCamera(game.dir))
+        errors.push(
+          `${where}: ${why} needs the kit's party-camera.js on the TV (${CMD} new-game <id> --party --controller camera adds it; ${CMD} update-runtime keeps it current)${manifest.camera ? '' : `. If the camera is the screen's own (a webcam), add "camera": "device"`}`
+        )
     }
     if (inputs.includes('camera') && inputs.length === 1) {
       warnings.push(`${where}: "inputs" lists only "camera", so the game can't be played where there is no camera (a Steam Deck, most TVs) or when the player says no to it, and the check plays it without one. List the controls it also plays with`)

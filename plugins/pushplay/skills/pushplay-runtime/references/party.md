@@ -7,10 +7,11 @@ so the same game plays with phones, pads, or a mix.
 
 Scaffold one with `pushplay new-game <id> --party`. Phones show one of the kit's shared layouts
 (`--controller classic`, the default, or `pad`, `twin`, `dpad`, `tap`, `swipe`, `slider`,
-`trackpad`, `choices`, `motion`): see [controllers.md](controllers.md), and try them with
+`trackpad`, `choices`, `motion`, `camera`): see [controllers.md](controllers.md), and try them with
 `pushplay controllers`. Use `--controller custom` only when phones need a screen no layout gives
 (a hand of cards, a drawing pad, a typed answer). `motion` is for when the phone's motion sensors
-are the controller (tilt, a steering wheel, swings; see [motion.md](motion.md)).
+are the controller (tilt, a steering wheel, swings; see [motion.md](motion.md)). `camera` is for when
+each phone, stood up facing its player, is that player's camera (see [phone-camera.md](phone-camera.md)).
 
 ## How it works
 

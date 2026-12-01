@@ -4,7 +4,7 @@
 // itself under the same name is left alone (with a note).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { brand, CMD, KIT_VERSION, ONLINE_RUNTIME_FILES, PARTY_OPTIONAL_FILES, PARTY_RUNTIME_FILES, PHONE_RUNTIME_FILES, RUNTIME_FILES, RUNTIME_HEADER_RE } from './config.mjs'
+import { brand, CMD, KIT_VERSION, ONLINE_RUNTIME_FILES, PARTY_OPTIONAL_FILES, PARTY_OPTIONAL_GROUPS, PARTY_RUNTIME_FILES, PHONE_RUNTIME_FILES, RUNTIME_FILES, RUNTIME_HEADER_RE } from './config.mjs'
 import { listGames, log } from './repo.mjs'
 
 /** Runtime files that old kits shipped without a header; games forked them, so they're replaced anyway. */
@@ -27,12 +27,12 @@ for (const game of listGames()) {
   const has = (f) => existsSync(join(codeDir, f))
   const phones = has('phone-pads.js') || /from\s+['"]\.\/phone-pads\.js['"]/.test(has('game.js') ? readFileSync(join(codeDir, 'game.js'), 'utf8') : '')
   const party = has('party-lobby.js') || (has('party.js') && !phones)
-  const online = has('net.js') || phones
+  const online = has('net.js') || phones || party // party.js builds on net.js
   const onlineFiles = online ? ONLINE_RUNTIME_FILES.filter((f) => f === 'net.js' || existsSync(join(codeDir, f))) : []
-  // Optional party files (motion.js) are refreshed when the game has them and they carry the header.
+  // Optional party files (motion.js, party-camera.js) are refreshed when the game has them and they carry the header.
   const optional = party ? PARTY_OPTIONAL_FILES.filter((f) => existsSync(join(codeDir, f)) && RUNTIME_HEADER_RE.test(readFileSync(join(codeDir, f), 'utf8'))) : []
   const partyFiles = [...new Set([...(party ? PARTY_RUNTIME_FILES : []), ...(phones ? PHONE_RUNTIME_FILES : [])])]
-  const files = [...RUNTIME_FILES.map((f) => ['shared', f]), ...partyFiles.map((f) => ['party', f]), ...optional.map((f) => ['party-motion', f]), ...onlineFiles.map((f) => ['online', f])]
+  const files = [...RUNTIME_FILES.map((f) => ['shared', f]), ...partyFiles.map((f) => ['party', f]), ...optional.map((f) => [PARTY_OPTIONAL_GROUPS[f], f]), ...onlineFiles.map((f) => ['online', f])]
   for (const [group, file] of files) {
     const dest = join(codeDir, file)
     const text = fresh(group, file)

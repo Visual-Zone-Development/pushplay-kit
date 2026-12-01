@@ -25,6 +25,7 @@ watch what the game reads (`--host` opens it on a phone on your Wi-Fi). Write a 
 | `trackpad` | landscape: trackpad, A, B | `pointer` `{ x, y, dx, dy, down }` (x, y 0..1 across the screen); tap is `a`, two-finger tap `b` | point-and-click, cards, strategy |
 | `choices` | portrait: prompt, private card, answers | `{ pick: i }` through `party.on('msg')` | quizzes, votes, hidden roles |
 | `motion` | portrait: tilt, wheel, swings, one big button | `motion.js` (`createMotion(party)`, [motion.md](motion.md)) | swinging, steering, motion games |
+| `camera` | portrait: camera status, where the player stands in the picture, an optional big button, Switch camera | `party-camera.js` (`createPartyCamera(party)`, [phone-camera.md](phone-camera.md)) | body games: each phone is its player's camera |
 
 Every layout has a pause button, read as `pressed('menu')`: pause the game on it. On the sideways
 layouts it floats in a spot the layout keeps clear (top centre; on the trackpad, above A and B),
@@ -57,7 +58,8 @@ phones.controls({ layout: 'dpad' })
 | `vertical`, `spring` | `slider` |
 | `speed` | `trackpad` (default 1) |
 | `btn`, `cfg` | `motion`: the big button's label, swing tuning ([motion.md](motion.md)) |
-| `knocks` | `true`, or `{ left, right, thr }`: knocks on the phone's edges as buttons (below). Any layout but `motion` |
+| `btn`, `need`, `game` | `camera`: the big button's label (none: no button), the body parts the game needs in the picture (default `['head', 'shoulders', 'hands']`; add `'hips'`, `'knees'`, `'feet'`), the game's name for the join page's camera card ([phone-camera.md](phone-camera.md)) |
+| `knocks` | `true`, or `{ left, right, thr }`: knocks on the phone's edges as buttons (below). Any layout but `motion` and `camera` |
 | `theme` | `{ accent, bg, fg, button, font, radius, icons }`, below |
 
 **Theme.** Colours are any CSS colour. The accent defaults to the player's own colour, which
