@@ -33,7 +33,8 @@ const EXAMPLES = {
   slider: { layout: 'slider', labels: { a: 'Serve' } },
   trackpad: { layout: 'trackpad', speed: 1.2 },
   choices: { layout: 'choices', prompt: 'Who took the last cookie?', choices: ['Alice', 'Bob', 'The dog'], card: 'Psst: it was you.' },
-  motion: { layout: 'motion', prompt: 'Hold it like a bat and swing!', btn: 'Ready' }
+  motion: { layout: 'motion', prompt: 'Hold it like a bat and swing!', btn: 'Ready' },
+  camera: { layout: 'camera', prompt: 'Strike the pose in the wall!', need: ['head', 'shoulders', 'hands'], btn: 'Ready' }
 }
 
 /** The gallery, one self-contained page. */
@@ -115,9 +116,10 @@ export function galleryHtml() {
     slider: 'Paddles, steering, aiming: one slider (value 0..1, x -1..1) and A. vertical and spring are options.',
     trackpad: 'Point-and-click, cards and strategy: moves a pointer on the TV (pointer.x, pointer.y). Tap is A, two-finger tap is B.',
     choices: 'Quizzes, votes and hidden roles: a prompt, a private card and answer buttons. A tap sends { pick }.',
-    motion: 'Swinging and steering with the phone itself (motion.js on the TV). Here, with no sensors, it shows its touch pad.'
+    motion: 'Swinging and steering with the phone itself (motion.js on the TV). Here, with no sensors, it shows its touch pad.',
+    camera: 'The phone stands up facing its player and tracks their body (party-camera.js on the TV); only body points go to the TV. Here, a pretend camera that sees everything but the knees and feet.'
   }
-  const ORIENT = { classic: 'landscape', pad: 'landscape', twin: 'landscape', dpad: 'landscape', tap: 'portrait', swipe: 'portrait', slider: 'landscape', trackpad: 'landscape', choices: 'portrait', motion: 'portrait' }
+  const ORIENT = { classic: 'landscape', pad: 'landscape', twin: 'landscape', dpad: 'landscape', tap: 'portrait', swipe: 'portrait', slider: 'landscape', trackpad: 'landscape', choices: 'portrait', motion: 'portrait', camera: 'portrait' }
   const $ = (id) => document.getElementById(id)
   const phone = $('phone')
   let current = 'classic'
@@ -185,6 +187,7 @@ export function galleryHtml() {
       log.unshift(JSON.stringify(m.d.d))
       $('log').textContent = log.slice(0, 12).join('\\n')
     } else if (m?.type === 'motion' && m.on) post({ type: 'motion', state: 'unsupported' })
+    else if (m?.type === 'camera' && m.on) post({ type: 'camera', state: 'on', seen: true, rate: 30, facing: 'user', box: [0.3, 0.12, 0.7, 0.78], parts: { head: true, shoulders: true, elbows: true, hands: true, hips: true, knees: false, feet: false } })
   })
   function read(w) {
     if (w.n !== nonce) ((nonce = w.n), (counts = {}), (total = null))

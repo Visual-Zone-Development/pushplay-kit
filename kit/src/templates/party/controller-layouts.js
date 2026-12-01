@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v23 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v24 — shared runtime file, replaced by update-runtime; don't edit
 // The shared phone controllers. A game with no controller.html of its own gets this page on every
 // phone (party.js puts controller.js and this file together), so every game on this kit shows the
 // same, tested controllers, and a phone that played one game already has the page cached.
@@ -7,13 +7,18 @@
 // party.controls(settings, id) (one player). They arrive here as controller.public.controls and
 // controller.mine.controls (the player's own wins):
 //
-//   layout   classic | twin | dpad | tap | swipe | slider | trackpad | choices | motion   (pad = classic with only A and B)
+//   layout   classic | twin | dpad | tap | swipe | slider | trackpad | choices | motion | camera
+//            (pad = classic with only A and B)
 //   labels   { a: 'Jump', b: 'Dash' }       text on the buttons (short: 1-6 characters reads best)
 //   hide     ['x', 'y']                     buttons to leave out
 //   pause    false                          no pause button in the top bar
 //   prompt, card, choices, picked           what the choices and motion layouts show
 //   vertical, spring, speed                 slider: upright track, spring back to the middle; trackpad: speed
 //   btn, cfg                                motion: the big button's label, swing tuning (see motion.js)
+//   btn, need, game                         camera: the big button's label (none: no button), the body
+//                                           parts the game needs in the picture (default head, shoulders,
+//                                           hands; add hips, knees, feet for a whole-body game), the
+//                                           game's name for the card that asks for the camera
 //   knocks   true, or { left: 'lb', right: 'rb', thr }: a sharp knock on the phone's left or right
 //            edge (or the top edge near that end) is one press of that button: lt/rt on twin, lb/rb
 //            elsewhere. Presses only, never held; uses the motion sensors (iPhones ask first) and
@@ -30,6 +35,8 @@
 //   p   trackpad totals (surface widths) and whether a finger is down
 //   v   slider value, 0..1
 // The motion layout sends motion.js's own fields (tb, tg, u, gx, gy, m, a, st, still, ph) instead.
+// The camera layout sends only its button (h: ['a']); the body points go from the join page to the
+// TV (party-camera.js), never through this page.
 ;(() => {
   const C = window.controller
   if (!C) return
@@ -199,6 +206,16 @@
     .pp-meter .thr { position: absolute; top: 0; bottom: 0; width: 4px; background: #ffb547; }
     .pp-meter.hit .fill { background: #8ce05a; }
     .pp-center { min-height: 56px; border-radius: 16px; background: var(--pp-button); font-weight: 800; }
+    .pp-cam { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; max-width: 560px; margin: 0 auto; }
+    .pp-frame { position: relative; flex: 1; min-height: 120px; border-radius: 18px; border: 3px dashed color-mix(in srgb, var(--pp-fg) 30%, transparent); overflow: hidden; }
+    .pp-frame .pp-body { position: absolute; border-radius: 14px; background: color-mix(in srgb, var(--pp-accent) 30%, transparent); border: 3px solid var(--pp-accent); transition: all 0.15s; }
+    .pp-frame .pp-say { position: absolute; left: 12px; right: 12px; bottom: 12px; text-align: center; font-size: 20px; font-weight: 800; }
+    .pp-parts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .pp-parts span { padding: 4px 10px; border-radius: 999px; background: var(--pp-button); font-size: 14px; font-weight: 700; opacity: 0.6; }
+    .pp-parts span.in { opacity: 1; background: color-mix(in srgb, #8ce05a 35%, var(--pp-button)); }
+    .pp-camrow { display: flex; gap: 10px; }
+    .pp-camrow button { flex: 1; min-height: 52px; border-radius: 14px; background: var(--pp-button); font-weight: 800; }
+    .pp-cam .pp-big { align-self: center; width: min(60vw, 22vh, 200px); aspect-ratio: 1; height: auto; border-radius: 50%; font-size: 30px; }
     .pp-knock { position: absolute; top: 0; bottom: 0; width: 14px; background: var(--pp-accent); opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 4; }
     .pp-knock.left { left: 0; border-radius: 0 10px 10px 0; } .pp-knock.right { right: 0; border-radius: 10px 0 0 10px; }
     .pp-knock.show { opacity: 0.9; transition: none; }
@@ -661,6 +678,121 @@
       orient: 'portrait',
       mount(s) {
         return mountMotion(s)
+      }
+    },
+
+    camera: {
+      orient: 'portrait',
+      mount(s) {
+        return mountCamera(s)
+      }
+    }
+  }
+
+  // ---- camera ----------------------------------------------------------------------------------
+  // The phone as a camera for the TV (party-camera.js there). The join page does the camera:
+  // it asks the player, tracks the body and sends only the points to the TV. This page shows how
+  // it's going and where the player stands in the picture, so they can set the phone up.
+
+  const PART_NAMES = { head: 'Head', shoulders: 'Shoulders', elbows: 'Elbows', hands: 'Hands', hips: 'Hips', knees: 'Knees', feet: 'Feet' }
+  const CAM_STATES = {
+    on: ['Camera on', 'on'],
+    ask: ['Answer the card on screen', 'warn'],
+    starting: ['Allow the camera', 'warn'],
+    loading: ['Starting body tracking…', 'warn'],
+    declined: ['Camera off', 'bad'],
+    off: ['Camera off', 'bad'],
+    denied: ['Camera blocked', 'bad'],
+    busy: ['Camera in use by another app', 'bad'],
+    none: ['No camera', 'bad'],
+    insecure: ['Camera needs https', 'bad'],
+    error: ['Camera stopped', 'bad']
+  }
+
+  /** What to tell the player about their framing, or '' when the game sees all it needs. */
+  function framingAdvice(cam, need) {
+    if (cam.state !== 'on') return ''
+    if (!cam.seen) return 'Stand the phone up facing you, then step into its picture'
+    const missing = need.filter((p) => !cam.parts?.[p])
+    if (!missing.length) return ''
+    if (missing.includes('head')) return 'Tilt the phone up a little: show your head'
+    if (missing.some((p) => ['feet', 'knees', 'hips'].includes(p))) return `Step back: show your ${missing.map((p) => PART_NAMES[p].toLowerCase()).join(' and ')}`
+    return `Step back: get your ${missing.map((p) => PART_NAMES[p].toLowerCase()).join(' and ')} in the picture`
+  }
+
+  function mountCamera(initial) {
+    let s = initial
+    const need = () => (Array.isArray(s.need) && s.need.length ? s.need.filter((p) => PART_NAMES[p]) : ['head', 'shoulders', 'hands'])
+    const box = el('div', 'pp-cam')
+    const promptEl = el('div', 'pp-card')
+    const frame = el('div', 'pp-frame')
+    const body = el('div', 'pp-body')
+    const say = el('div', 'pp-say')
+    frame.append(body, say)
+    const parts = el('div', 'pp-parts')
+    const big = el('button', 'pp-btn main pp-big')
+    big.addEventListener('pointerdown', (e) => {
+      e.preventDefault()
+      press('a', 20)
+    })
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) big.addEventListener(t, () => release('a'))
+    const row = el('div', 'pp-camrow')
+    const turnOn = el('button', '', 'Turn on camera')
+    turnOn.addEventListener('click', () => C.camera.on(s.game ?? C.public.game))
+    const flip = el('button', '', 'Switch camera')
+    flip.addEventListener('click', () => C.camera.flip())
+    let previewOn = true
+    const preview = el('button', '', 'Hide preview')
+    preview.addEventListener('click', () => {
+      previewOn = !previewOn
+      C.camera.preview(previewOn)
+      preview.textContent = previewOn ? 'Hide preview' : 'Show preview'
+    })
+    row.append(turnOn, flip, preview)
+    box.append(promptEl, frame, parts, big, row)
+    stage.append(box)
+
+    function render() {
+      const cam = C.camera
+      const [text, cls] = CAM_STATES[cam.state] ?? [cam.state, '']
+      status(cam.state === 'on' && !cam.seen ? 'Camera on: no one in the picture' : text, cam.state === 'on' && !cam.seen ? 'warn' : cls)
+      promptEl.textContent = s.prompt ?? C.mine.prompt ?? C.public.prompt ?? 'Look at the screen.'
+      const btn = s.btn ?? C.mine.btn ?? C.public.btn
+      big.hidden = !btn
+      big.textContent = btn ?? ''
+      const live = ['starting', 'loading', 'on'].includes(cam.state)
+      turnOn.hidden = live || cam.state === 'ask'
+      flip.hidden = !live
+      preview.hidden = !live
+      const advice = framingAdvice(cam, need())
+      say.textContent = advice || (cam.state === 'on' ? 'All set' : '')
+      // Where the player stands in the phone's picture (mirrored, as they see themselves).
+      body.hidden = !(cam.state === 'on' && cam.seen && cam.box)
+      if (!body.hidden) {
+        const [x0, y0, x1, y1] = cam.box.map((v) => clamp(v, 0, 1))
+        Object.assign(body.style, { left: `${x0 * 100}%`, top: `${y0 * 100}%`, width: `${(x1 - x0) * 100}%`, height: `${(y1 - y0) * 100}%` })
+      }
+      parts.replaceChildren(
+        ...need().map((p) => {
+          const chip = el('span', cam.parts?.[p] ? 'in' : '', `${cam.parts?.[p] ? '\u2713 ' : ''}${PART_NAMES[p]}`)
+          return chip
+        })
+      )
+      parts.hidden = cam.state !== 'on'
+    }
+    const offCam = C.on('camera', render)
+    C.camera.on(s.game ?? C.public.game)
+    render()
+    return {
+      update(next) {
+        s = next
+        render()
+      },
+      destroy() {
+        offCam()
+        release('a')
+        status()
+        C.camera.off()
       }
     }
   }
@@ -1156,7 +1288,7 @@
     pauseBtn.hidden = s.pause === false
     const def = LAYOUTS[s.layout]
     // The choices and motion layouts also read the older keys (public.prompt, mine.secret…).
-    const legacy = s.layout === 'choices' || s.layout === 'motion' ? [C.public.prompt, C.public.choices, C.public.btn, C.mine.prompt, C.mine.secret, C.mine.picked, C.mine.btn] : null
+    const legacy = s.layout === 'choices' || s.layout === 'motion' || s.layout === 'camera' ? [C.public.prompt, C.public.choices, C.public.btn, C.mine.prompt, C.mine.secret, C.mine.picked, C.mine.btn] : null
     const key = JSON.stringify([s, C.me.color, legacy])
     if (current?.key === key) return
     if (current?.name === s.layout && current.api?.update && JSON.stringify(current.knocks) === JSON.stringify(s.knocks)) {
@@ -1172,8 +1304,8 @@
     root.dataset.layout = s.layout
     root.classList.toggle('pp-float', def.orient !== 'portrait')
     current = { name: s.layout, key, knocks: s.knocks, api: def.mount(s) ?? null }
-    // The motion layout reads the sensors its own way; every other layout can take knocks.
-    if (s.knocks && s.layout !== 'motion') knocks = startKnocks(s)
+    // The motion layout reads the sensors its own way, and a camera phone stands on its own: no knocks there.
+    if (s.knocks && s.layout !== 'motion' && s.layout !== 'camera') knocks = startKnocks(s)
     if (def.orient === 'landscape') stage.append(hint)
     orient()
   }

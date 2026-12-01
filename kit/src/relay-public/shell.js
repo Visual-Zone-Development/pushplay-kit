@@ -24,6 +24,10 @@
 // last reading. s: every sensor event since then, {age, a:[x,y,z], g:[x,y,z], w:[alpha,beta,gamma],
 // o:[b,g,a]} (age in ms before the message was posted, a without gravity, g with it, w the rotation
 // rate in deg/s, o the latest orientation), so a controller can detect gestures at the full sensor rate.
+// The camera works the same way: a controller posts {type:'camera', on:true}, and the join page asks
+// the player, runs body tracking on the phone and sends only body points to the host, as
+// {k:'cam', …} (phone-camera.js has the messages; it is loaded only when a controller asks). The
+// host's {k:'cam', ping} is answered here, not passed to the controller.
 // phone → host:
 //   {k:'hi', h, rtc, key}  "I'm (back) here; I have controller h": the host replies with the
 //                          controller if needed, then everything the controller should show.
@@ -43,6 +47,11 @@
 // address at once (a fragment never reaches the server), joins as that name without the form and
 // says hi with the key, which lets the phone straight in. The key is kept for the tab's session
 // so a reload still has it.
+//
+// Words: the page is a party game's join page unless it is opened as the launcher's phone remote
+// (glossary: phone remote, ADR 0020). The launcher's QR code adds #remote to the link, and a link
+// with a key (#k=) is always a launcher's, so both get controller words ("Use your phone as a
+// controller", "Connect"). Either way the player is never asked for a "room": that word is internal.
 
 const COLORS = ['#ffb547', '#ff6b6b', '#4dd8a8', '#5aa9ff', '#c38bff', '#ff8fd0', '#f5e663', '#8ce05a']
 const store = {
@@ -85,6 +94,13 @@ const ERRORS = {
   'bad-message': 'Something went wrong. Try again.'
 }
 const CLOSED = { 'host-left': 'The game ended.', idle: 'The party closed after a quiet spell.', kicked: 'You were removed from the party.' }
+/** The same, for the launcher's phone remote (home only: a game's room it sends us into is a game's). */
+const REMOTE_ERRORS = {
+  'not-found': 'Nothing on the TV has that code. Check the TV.',
+  full: 'The TV has all the phones it can take.',
+  locked: "The TV isn't letting new phones connect. Open Connect a phone on the TV, then try again."
+}
+const REMOTE_CLOSED = { 'host-left': 'The TV closed the phone remote.', idle: 'The phone remote closed after a quiet spell.', kicked: 'The TV disconnected this phone.' }
 /** The relay closed us for too many wrong codes: trying again at once would only make it worse. */
 const WRONG_CODES = 4030
 
@@ -129,7 +145,7 @@ class Room {
       if (this.ws !== socket || this.left) return
       this.ws = null
       if (e.code === WRONG_CODES) return this.fail('slow-down')
-      if (e.code === 4001) return this.notice('This party is open in another tab.', 'Use this tab', () => this.connect())
+      if (e.code === 4001) return this.notice(this.role === 'home' && remote ? 'This phone remote is open in another tab.' : 'This party is open in another tab.', 'Use this tab', () => this.connect())
       if (e.code === 4008) return this.notice('Online play is resting until tomorrow.')
       // Lost the connection (locked phone, Wi-Fi change): the seat waits for us, so keep trying.
       this.notice('Reconnecting…')
@@ -162,6 +178,7 @@ class Room {
         return this.hello()
       case 'closed':
         session.set(`party:resume:${this.code}`, null)
+        if (this.role === 'home' && remote) return this.end(REMOTE_CLOSED[msg.reason] ?? 'The phone remote closed.')
         return this.end(CLOSED[msg.reason] ?? 'The party closed.')
       case 'error':
         if (msg.code === 'not-found' && this.resume) session.set(`party:resume:${this.code}`, null)
@@ -175,7 +192,7 @@ class Room {
   fail(code) {
     this.close()
     if (this.role === 'game') return backHome(ERRORS[code] ?? ERRORS['bad-message'])
-    showForm(ERRORS[code] ?? ERRORS['bad-message'])
+    showForm((remote && REMOTE_ERRORS[code]) || (ERRORS[code] ?? ERRORS['bad-message']))
   }
 
   /** The room is over. A game room just sends us home; home says so and offers another. */
@@ -184,7 +201,7 @@ class Room {
     if (this.role === 'game') return backHome(text)
     if (game) leaveGame()
     home = null
-    notice(text, 'Join another', () => {
+    notice(text, remote ? 'Connect again' : 'Join another', () => {
       history.replaceState(null, '', '/')
       $('code').value = ''
       showForm()
@@ -209,7 +226,7 @@ class Room {
 
   /** Tell the host we're here, and which controller we already have. */
   hello() {
-    this.notice(this.role === 'game' ? `Joining ${this.gameName || 'the game'}…` : 'Getting the game ready…')
+    this.notice(this.role === 'game' ? `Joining ${this.gameName || 'the game'}…` : remote ? 'Connecting to the TV…' : 'Getting the game ready…')
     const key = this.role === 'home' ? session.get(`party:key:${this.code}`) : null
     this.send({ t: 'send', d: { k: 'hi', h: store.get(`${this.cacheKey}-hash`), ...(canDirect() ? { rtc: 1 } : {}), ...(key ? { key } : {}) } })
   }
@@ -217,6 +234,8 @@ class Room {
   fromHost(d) {
     if (!d || typeof d !== 'object') return
     if (d.k === 'rtc') return this.fromHostRtc(d)
+    // The camera's clock check: answered with this page's clock, which times its readings.
+    if (d.k === 'cam') return typeof d.ping === 'number' && this.send({ t: 'send', d: { k: 'cam', pong: d.ping, pt: Math.round(performance.now() * 10) / 10 } })
     // Only home's host may move the phone, and only to a room code: never to another server.
     if (d.k === 'go') return this.role === 'home' && typeof d.room === 'string' && CODE.test(d.room) && enterGame(d.room, typeof d.game === 'string' ? d.game.slice(0, 40) : '')
     if (d.k === 'home') return this.role === 'home' && game && (!d.room || d.room === game.code) && backHome()
@@ -258,6 +277,7 @@ class Room {
   unmount() {
     this.closeDirect()
     if (motion.room === this) motionOff()
+    if (camera.instance?.owner?.room === this) camera.instance.off()
     this.frame?.remove()
     this.frame = null
     this.frameReady = false
@@ -279,6 +299,17 @@ class Room {
     } else if (m.type === 'send') this.sendFromController(m.d)
     else if (m.type === 'vibrate') navigator.vibrate?.(Math.min(1000, Number(m.ms) || 0))
     else if (m.type === 'motion') m.on ? motionOn(this) : motion.room === this && motionOff()
+    else if (m.type === 'camera') cameraFrom(this, m)
+  }
+
+  /** A camera reading: only the latest matters, so the direct link alone when it's open, else the relay. */
+  sendCamera(d) {
+    if (this.rtc?.dc?.readyState === 'open') {
+      try {
+        return this.rtc.dc.send(JSON.stringify(d))
+      } catch {}
+    }
+    this.send({ t: 'send', d })
   }
 
   // ---- the direct link ----
@@ -351,6 +382,15 @@ if (keyFor) {
   const n = (fragment.get('n') ?? '').trim().slice(0, 20)
   if (n) session.set(`party:name:${keyFor}`, n)
 }
+// The launcher's phone remote (see Words, at the top): kept for this code and tab, so a reload still says so.
+if (fromPath && (fragment.has('remote') || keyFor)) session.set(`party:remote:${fromPath}`, '1')
+const remote = Boolean(fromPath && session.get(`party:remote:${fromPath}`))
+if (remote) {
+  document.title = document.title.replace('Join a game', 'Use your phone as a controller')
+  $('heading').textContent = 'Use your phone as a controller'
+  $('go').textContent = 'Connect'
+  $('leave').setAttribute('aria-label', 'Disconnect')
+}
 // The name the app gave, for this room and this tab (a reload keeps it; the form's own name isn't changed).
 if (fromPath && session.get(`party:name:${fromPath}`)) $('name').value = session.get(`party:name:${fromPath}`)
 if (location.hash) history.replaceState(null, '', location.pathname + location.search)
@@ -380,7 +420,7 @@ $('join').onsubmit = (e) => {
   e.preventDefault()
   const c = $('code').value.trim().toUpperCase()
   const name = $('name').value.trim()
-  if (!CODE.test(c)) return showForm('Room codes are four letters.')
+  if (!CODE.test(c)) return showForm('The code on the TV is four letters.')
   if (!name) return showForm('Pick a name.')
   store.set('party:name', name)
   store.set('party:color', color)
@@ -419,7 +459,7 @@ function join(code, name, resume) {
   $('join').hidden = true
   $('play').hidden = false
   show()
-  notice('Joining…')
+  notice(remote ? 'Connecting…' : 'Joining…')
   home.connect()
 }
 
@@ -576,6 +616,41 @@ function flushMotion() {
   const s = motion.samples.splice(0).map(({ t, ...rest }) => ({ age: Math.round((at - t) * 10) / 10, ...rest }))
   toFrame({ r: { b: r(motion.tilt?.b), g: r(motion.tilt?.g), x: r(p.x), y: r(p.y), z: r(p.z) }, s })
   motion.peak = null
+}
+
+// ---- the camera, only for controllers that ask (phone-camera.js) ---------------------------
+
+const camera = { instance: null, loading: null }
+
+async function cameraFrom(room, m) {
+  if (m.on === false) {
+    if (camera.instance?.owner?.room === room) camera.instance.off()
+    return
+  }
+  if (m.on !== true && camera.instance?.owner?.room !== room) return
+  try {
+    camera.loading ??= import('./phone-camera.js').then(({ createPhoneCamera }) => (camera.instance = createPhoneCamera({ stage: $('stage') })))
+    await camera.loading
+  } catch {
+    camera.loading = null
+    return room.frame?.contentWindow?.postMessage({ type: 'camera', state: 'error' }, '*')
+  }
+  if (!room.frame) return
+  const cam = camera.instance
+  if (m.on === true) {
+    const game = typeof m.game === 'string' ? m.game.slice(0, 40) : room.gameName
+    cam.want(
+      {
+        room,
+        post: (d) => room.frame?.contentWindow?.postMessage(d, '*'),
+        send: (d) => room.sendCamera(d),
+        tell: (d) => room.send({ t: 'send', d })
+      },
+      { game }
+    )
+  }
+  if (m.flip) cam.flip()
+  if (typeof m.preview === 'boolean') cam.preview(m.preview)
 }
 
 // ---- niceties ----------------------------------------------------------------------------

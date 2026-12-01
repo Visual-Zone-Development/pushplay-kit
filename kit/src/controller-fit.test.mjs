@@ -36,7 +36,7 @@ const UPRIGHT = [
   { width: 360, height: 740 },
   { width: 390, height: 844 }
 ]
-const PORTRAIT_LAYOUTS = ['tap', 'swipe', 'choices', 'motion']
+const PORTRAIT_LAYOUTS = ['tap', 'swipe', 'choices', 'motion', 'camera']
 const CONTROLS = '.pp-btn, .pp-trig, .pp-cross, .pp-full, .pp-surface, .pp-track, .pp-choice, .pp-mpad, .pp-center'
 
 let relay

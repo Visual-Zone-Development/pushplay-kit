@@ -224,6 +224,48 @@ describe('build kit', () => {
     expect(section('swing-ball')).not.toMatch(/add "phones"/)
   }, 300_000)
 
+  it('passes a phone-camera party game that lists only "phones" and "camera", and holds the camera to where it can be', () => {
+    const root = makeRepo((r) => {
+      mkdirSync(join(r, 'games'))
+      // A party game whose camera is the TV's own webcam: no party-camera.js needed.
+      write(join(r, 'games/webcam-party/index.html'), DRAW)
+      write(join(r, 'games/webcam-party', MANIFEST_FILE), manifest('webcam-party', { party: true, camera: 'device', inputs: ['gamepad', 'phones', 'camera'] }))
+      // Phones' cameras, but the TV can't read them.
+      write(join(r, 'games/no-reader/index.html'), DRAW)
+      write(join(r, 'games/no-reader', MANIFEST_FILE), manifest('no-reader', { party: true, inputs: ['gamepad', 'phones', 'camera'] }))
+      // Phones' cameras in a game that isn't a party.
+      write(join(r, 'games/not-party/index.html'), DRAW)
+      write(join(r, 'games/not-party', MANIFEST_FILE), manifest('not-party', { camera: 'phones', inputs: ['gamepad', 'camera'] }))
+      // Says where the camera is, but doesn't play with one.
+      write(join(r, 'games/stray/index.html'), DRAW)
+      write(join(r, 'games/stray', MANIFEST_FILE), manifest('stray', { camera: 'device', inputs: ['gamepad'] }))
+    })
+    const made = runKit('new-game.mjs', root, ['pose-party', '--party', '--controller', 'camera', '--players', '1-4'])
+    expect(made.status, made.output).toBe(0)
+    expect(made.output).toMatch(/a game played with phones alone lists just "phones" and "camera"/)
+    expect(made.output).toMatch(/createPartyCamera\(party\) from party-camera\.js/)
+    const dir = join(root, 'games/pose-party')
+    expect(readFileSync(join(dir, 'party-camera.js'), 'utf8')).toBe(kitTree()['templates/party-camera/party-camera.js'])
+    expect(readFileSync(join(dir, 'game.js'), 'utf8')).toContain("'camera'")
+    const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
+    expect(m.inputs).toEqual(['gamepad', 'keyboard', 'mouse', 'touch', 'phones', 'camera'])
+    write(join(dir, MANIFEST_FILE), { ...m, inputs: ['phones', 'camera'], description: 'Strike the pose, each in front of your own phone.' })
+    write(join(dir, 'art/cover.svg'), SVG)
+    write(join(dir, 'art/hero.svg'), SVG)
+    // --controller camera lends phones' cameras to a party, so it needs --party.
+    expect(runKit('new-game.mjs', root, ['solo-cam', '--controller', 'camera']).output).toMatch(/--controller camera .* add --party/)
+
+    const { output, index } = runCi(root)
+    const section = (id) => output.split(`▶ ${id}`)[1]?.split('▶ ')[0] ?? ''
+    expect(index.games['pose-party'], section('pose-party')).toMatchObject({ inputs: [], party: true, error: null })
+    expect(section('pose-party')).not.toMatch(/lists only "camera"/)
+    // (Its stub page never opens a party, which the check flags; the camera is fine.)
+    expect(index.games['webcam-party'].error?.message ?? '').not.toMatch(/camera/)
+    expect(index.games['no-reader'].error.message).toMatch(/the camera is on the players' phones, which needs the kit's party-camera\.js .*"camera": "device"/)
+    expect(index.games['not-party'].error.message).toMatch(/"camera": "phones" needs "phones" in "inputs"/)
+    expect(index.games.stray.error.message).toMatch(/"camera" says where the game's camera is, but "inputs" doesn't list "camera"/)
+  }, 300_000)
+
   it('scaffolds a game that passes the check with every input, with "inputs" in its manifest', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))
     const made = runKit('new-game.mjs', root, ['orb-run', '--name', 'Orb Run'])
@@ -576,6 +618,7 @@ describe('build kit', () => {
       }
       write(join(r, 'games/own-motion/motion.js'), '// the game’s own motion code\nexport const createMotion = () => {}')
       write(join(r, 'games/kit-motion/motion.js'), `${RUNTIME_HEADER}23 — old\nexport const createMotion = () => {}`)
+      write(join(r, 'games/kit-motion/party-camera.js'), `${RUNTIME_HEADER}0 — old\nexport const createPartyCamera = () => {}`)
     })
     const { status, output } = runKit('update-runtime.mjs', root)
     expect(status, output).toBe(0)
@@ -584,6 +627,8 @@ describe('build kit', () => {
     expect(existsSync(join(root, 'games/old-party/motion.js'))).toBe(false)
     expect(readFileSync(join(root, 'games/own-motion/motion.js'), 'utf8')).toContain('the game’s own motion code')
     expect(readFileSync(join(root, 'games/kit-motion/motion.js'), 'utf8')).toBe(tree['templates/party-motion/motion.js'])
+    expect(readFileSync(join(root, 'games/kit-motion/party-camera.js'), 'utf8')).toBe(tree['templates/party-camera/party-camera.js'])
+    expect(existsSync(join(root, 'games/old-party/party-camera.js'))).toBe(false)
   })
 
   it('promote makes the new repo from the game and the one workflow file, with no template', () => {
