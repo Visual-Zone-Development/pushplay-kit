@@ -20,7 +20,7 @@ The end-to-end tests in `kit.test.mjs` leave the TV pass out (`KIT_SKIP_TV`), ex
 
 The runtime files start with `// <slug> runtime vN — shared runtime file, replaced by update-runtime; don't edit`, where N is the kit version that shipped them.
 
-**Copies of the launcher's files.** `src/manifest.schema.json` and `src/kit-index.schema.json` are the launcher's published schemas (it is what reads manifests and indexes, so it defines them); `src/relay-rooms.mjs`, `src/relay-shell.mjs` and `src/relay-public/` are the hosted relay's room logic and join page, used by the local relay in `dev` and the check. They come from the launcher's repo (`packages/shared/schema/`, `apps/relay/`). Copy them again when they change there, bump `KIT_VERSION` and rebuild.
+**Copies of the launcher's files.** `src/manifest.schema.json`, `src/kit-index.schema.json` and `src/categories.json` are the launcher's published schemas and lists (it is what reads manifests and indexes, so it defines them; the check names dropped tags by `categories.json`); `src/relay-rooms.mjs`, `src/relay-shell.mjs` and `src/relay-public/` are the hosted relay's room logic and join page, used by the local relay in `dev` and the check. They come from the launcher's repo (`packages/shared/schema/`, `apps/relay/`). Copy them again when they change there, bump `KIT_VERSION` and rebuild.
 
 ## How games get it
 

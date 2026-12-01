@@ -61,6 +61,8 @@ export function published(tree = kitTree()) {
   return {
     '.github/workflows/build.yml': buildWorkflow(),
     'docs/workflow.yml': callerWorkflow(),
-    'schema/manifest.schema.json': tree['manifest.schema.json']
+    'schema/manifest.schema.json': tree['manifest.schema.json'],
+    // The lists the launcher sorts games by (genres, modes, tags), for makers and agents writing a manifest.
+    'schema/categories.json': tree['categories.json']
   }
 }

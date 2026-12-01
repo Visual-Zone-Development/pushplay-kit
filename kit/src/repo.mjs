@@ -26,6 +26,41 @@ function loadSchema(name) {
 const validateSchema = loadSchema('manifest.schema.json')
 const validateIndexSchema = loadSchema('kit-index.schema.json')
 
+// The platform's lists, a copy of the launcher's schema/categories.json (ADR 0025): which of a
+// game's words players can find it by. Every launcher drops the rest.
+const CATEGORIES = JSON.parse(readFileSync(join(import.meta.dirname, 'categories.json'), 'utf8'))
+const GENRE_SLUGS = new Set(CATEGORIES.genres.map((g) => g.slug))
+const TAG_SLUGS = new Set(CATEGORIES.tagGroups.flatMap((g) => g.tags.map((t) => t.slug)))
+const categorySlug = (word) =>
+  String(word)
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+
+/**
+ * What a manifest's words become in the launcher's categories: its genres (from "genres", and words
+ * in "tags" that name one), the words that belong in "modes" or "inputs" instead, and the words on
+ * no list, which players never see.
+ */
+export function categoryAdvice(manifest) {
+  const genres = new Set()
+  const dropped = []
+  const elsewhere = []
+  for (const g of manifest.genres ?? []) (GENRE_SLUGS.has(g) ? genres.add(g) : dropped.push(g))
+  for (const word of manifest.tags ?? []) {
+    const slug = categorySlug(word)
+    const meaning = CATEGORIES.words[slug]
+    if (GENRE_SLUGS.has(slug)) genres.add(slug)
+    else if (TAG_SLUGS.has(slug) || meaning?.tag) continue
+    else if (meaning?.genre) genres.add(meaning.genre)
+    else if (meaning?.mode) elsewhere.push(`"${word}" goes in "modes" ("local-${meaning.mode}" or "online-${meaning.mode}")`)
+    else if (meaning?.control) elsewhere.push(`"${word}" goes in "inputs" ("${meaning.control}")`)
+    else dropped.push(word)
+  }
+  return { genres: [...genres].slice(0, 3), dropped, elsewhere }
+}
+
 /** Problems with a release index the kit is about to publish (empty when it's valid). */
 export function validateIndex(index) {
   if (validateIndexSchema(index)) return []
@@ -193,7 +228,7 @@ export function buildMode(game, manifest) {
   return packageJson(game.dir)?.scripts?.build ? 'npm' : 'static'
 }
 
-const TOP_FIELDS = ['id', 'name', 'description', 'version', 'entry', 'release', 'build', 'launch', 'web', 'art', 'controls', 'tags', 'players', 'online', 'party', 'phone', 'inputs', 'movedFrom', 'type']
+const TOP_FIELDS = ['id', 'name', 'description', 'version', 'entry', 'release', 'build', 'launch', 'web', 'art', 'controls', 'tags', 'genres', 'modes', 'players', 'online', 'party', 'phone', 'inputs', 'movedFrom', 'type']
 const PLATFORM_FIELDS = ['web', 'linux-x64', 'linux-arm64', 'windows-x64', 'darwin-arm64', 'darwin-x64']
 
 /** The real field a mistyped one is closest to, when it is close (one or two letters off, or the start of a platform name). */
@@ -323,7 +358,14 @@ export function validateManifest(game, manifest) {
     }
   }
   if (!manifest.controls) warnings.push(`set "controls": "gamepad" once the game works with a controller`)
-  if (!manifest.tags?.length) wanted(`${where}: add "tags" (1–8 lowercase genre and style words, e.g. ["arcade", "space"]) so players can filter the library`, 'tags')
+  // Genres, modes and tags are the platform's lists (ADR 0015, 0025): a word on none of them is dropped.
+  const advice = categoryAdvice(manifest)
+  if (!advice.genres.length) wanted(`${where}: add "genres" (1–3 from the list in the build guide, the main one first, e.g. ["arcade"]) so players can find the game by genre`, 'genres')
+  if (advice.elsewhere.length) warnings.push(`${where}: in "tags", ${advice.elsewhere.join('; ')}. How a game is played together or controlled isn't a tag`)
+  if (advice.dropped.length) {
+    const words = advice.dropped.map((w) => `"${w}"`).join(', ')
+    warnings.push(`${where}: ${words} ${advice.dropped.length === 1 ? 'isn’t' : 'aren’t'} on ${brand.name}'s lists, so players never see ${advice.dropped.length === 1 ? 'it' : 'them'}. Use a genre, or a tag from the build guide's "Genres, modes and tags"`)
+  }
   const takesPhones = Boolean(manifest.party) || usesPhonePads(game.dir)
   const inputs = Array.isArray(manifest.inputs) ? manifest.inputs : null
   const phonesHint = takesPhones ? ` This game takes phones: list "phones"${usesMotion(game.dir) ? ' and "motion"' : ''}.` : ''

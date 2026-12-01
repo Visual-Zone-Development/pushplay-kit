@@ -70,7 +70,7 @@ Follow the `pushplay-rules` skill. `pushplay` is the command the `pushplay-rules
      - `fitCanvas` for scaling with `fill: true` (no hand-written resize, DPR capped at 2, no bars on a TV or tablet: the `screen-shapes` skill); cursor hidden only during gameplay
      - prompts from `input.label` / `drawPrompts`, no literal "A", "Space", "LB/RB"
      - `save.js` with `<id>-save-v1` keys, saved on pause; `audio.js` with buses that follow the sliders
-     - manifest has `tags` and `inputs`; `tools/`, `mockups/`, `*.py` not committed; runtime files unedited (header intact)
+     - manifest has `genres` and `inputs`, and the check names no dropped tag; `tools/`, `mockups/`, `*.py` not committed; runtime files unedited (header intact)
      - screen rules (24px text, 32px margins at 1280×800; 32px text and `fit.safe` margins in a phone space) and performance (60fps, DPR 2 included)
      - a game with `"touch"` in `inputs` but no `phone` field: it already earns Tablet; offer `mobile-port` if the user plays on a phone
 

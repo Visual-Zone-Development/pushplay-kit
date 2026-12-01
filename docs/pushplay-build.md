@@ -62,11 +62,12 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
   "controls": "gamepad",
   "inputs": ["gamepad", "keyboard", "mouse", "touch"],
   "players": "1",
-  "tags": ["arcade", "space", "score attack"]
+  "genres": ["arcade"],
+  "tags": ["space", "neon"]
 }
 ```
 
-`id`, `name` and `entry` are required by the schema, and the check requires `inputs` (it plays the game by them). It asks for a `description`, `tags` and your own art with a ⚠, and tells you what is left before you share the game: a brand-new game plays, and is published, without them. A game that [plays from its normal releases](#play-from-your-normal-releases) needs only `id`, `name` and `release`; the rest is then advice.
+`id`, `name` and `entry` are required by the schema, and the check requires `inputs` (it plays the game by them). It asks for a `description`, `genres` and your own art with a ⚠, and tells you what is left before you share the game: a brand-new game plays, and is published, without them. A game that [plays from its normal releases](#play-from-your-normal-releases) needs only `id`, `name` and `release`; the rest is then advice.
 
 | Field | Meaning |
 |---|---|
@@ -74,7 +75,9 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `name` | **Required.** The title players see, up to 80 characters. |
 | `entry` | **Required.** What starts the game, per platform: `web` (an HTML page), `linux-x64`, `linux-arm64`, `windows-x64`, `darwin-arm64`, `darwin-x64` (a program). With `build.outputs`, each is a path inside that platform's folder. |
 | `description` | **Asked for by the check**, at least 20 characters. 1–3 plain sentences: what you do and what makes it fun. Shown in the library. |
-| `tags` | **Asked for by the check.** 2–5 lowercase words players filter the library by (8 at most): genre first (`"racing"`, `"puzzle"`), then setting or style (`"space"`, `"pixel art"`), and `"local multiplayer"`, `"online multiplayer"` or `"party"` when they apply. Letters, digits, spaces, `-`, `&` and `'`, up to 24 characters each. |
+| `genres` | **Asked for by the check.** 1–3 genres from the list under [Genres, modes and tags](#genres-modes-and-tags), the main one first: `["sports", "party"]`. Players browse the library and Discover by them. |
+| `modes` | How the game is played together, any of `"single"`, `"local-coop"`, `"online-coop"`, `"local-versus"`, `"online-versus"` and `"phones"` (players join with their phones). Players filter by **Players** (Solo, Co-op, Versus, Party) with them. A game that says nothing is played alone, or with phones when it takes them. |
+| `tags` | Up to 8 words from the curated list under [Genres, modes and tags](#genres-modes-and-tags): mood, look, setting and play (`"cozy"`, `"pixel-art"`, `"space"`, `"roguelike"`). **A word on no list is dropped**, and the check names it: not `"3d"`, not `"score attack"`. How it's played together goes in `modes`, how it's controlled in `inputs`. |
 | `inputs` | **Required by the check.** What the whole game, menus and gameplay, can be played with: any of `"gamepad"`, `"keyboard"`, `"mouse"`, `"touch"`, `"phones"` (players join with their phones: a party game, or phones as controllers), `"motion"` (the phones' motion sensors, with the kit's `motion.js`) and `"camera"` (the device's camera watches the player; see [Camera games](#camera-games)). List only what works, and pick the inputs that suit the game: most games play with a controller, a keyboard, a mouse and touch, but a motion game may not, and one played with phones alone lists just `["phones", "motion"]`. The check holds the game to exactly what it lists. Launchers older than these values can't read a `pushplay.json` that has them; the build's index leaves them out, so the launcher still lists the game. |
 | `version` | A label players see next to the build, such as `1.2.0`. It is not what makes the launcher update: every new build does that. Change it when you want players to see a new number. |
 | `release` | Play the game from the repo's normal GitHub releases, with nothing built for PushPlay. `true` finds each platform's zip by its name; an object names them: `{ "linux-x64": "Game-*-linux.zip" }`. See [Play from your normal releases](#play-from-your-normal-releases). |
@@ -112,6 +115,15 @@ A game's labels are worked out from the manifest and the check, never typed in. 
 | **Motion** | A game that takes phones and reads their motion (swings, tilt) |
 
 A game plays on a device when the screen matches and the device has one of its controls. A phone has touch; a tablet has touch and phones; a TV has phones; a handheld has its controller and phones; a desktop has a keyboard and mouse, and phones. Each also has a controller once one is paired or plugged in. So a controller-only game is listed on a tablet or a TV with "Pair a controller to play", and a keyboard-and-mouse game doesn't show as playable on a Steam Deck. A TV remote is not a control: it drives menus.
+
+### Genres, modes and tags
+
+Every launcher sorts games by the same fixed lists (ADR 0015 and 0025 in the website repo): **Players** (from `modes` and `players`), **How many** (from `players`), **Plays with** (from `inputs`), **Genre** and **Tags**. The lists are in [`schema/categories.json`](../schema/categories.json), the same file the launcher reads.
+
+- **Genres:** `action`, `adventure`, `arcade`, `card-and-board`, `casual`, `fighting`, `horror`, `party`, `platformer`, `puzzle`, `racing`, `rhythm`, `rpg`, `shooter`, `simulation`, `sports`, `strategy`, `survival`, `trivia-and-word`, `educational`.
+- **Tags:** mood: `cozy`, `relaxing`, `funny`, `spooky`, `hard`, `fast-paced`, `wholesome`; look: `pixel-art`, `retro`, `hand-drawn`, `low-poly`, `minimalist`, `cute`, `neon`; setting: `sci-fi`, `space`, `fantasy`, `nature`, `underwater`, `city`, `medieval`; play: `roguelike`, `physics`, `building`, `exploration`, `story-rich`, `turn-based`, `short-sessions`, `level-editor`, `procedural`.
+- **Words the launcher reads for you:** a word in `tags` that names a genre counts as one, and so do common words for them (`fps`, `twin stick` and `shmup` are `shooter`; `golf` is `sports`; `word` and `trivia` are `trivia-and-word`). `co-op`, `versus` and `pvp` are read as modes, `motion controls` and `webcam` as inputs, but the check asks you to put them there.
+- **Everything else is dropped.** The check warns about each word players will never see.
 
 ## The art
 
@@ -158,7 +170,8 @@ With no files of ours at all, the launcher finds the zips by their names (`Game-
   "id": "star-drift",
   "name": "Star Drift",
   "description": "Race a little ship through asteroid fields. One to four players.",
-  "tags": ["racing", "space"],
+  "genres": ["racing"],
+  "tags": ["space"],
   "players": "1-4",
   "release": {
     "linux-x64": "StarDrift-linux.zip",
@@ -327,7 +340,7 @@ For the engine's own export commands, the forms below are the commonly known one
   "controls": "gamepad",
   "inputs": ["gamepad", "keyboard"],
   "players": "1",
-  "tags": ["platformer", "speedrun"]
+  "genres": ["platformer"]
 }
 ```
 
@@ -349,7 +362,8 @@ Export with `godot --headless --export-release "<preset>" <file>` or from the ed
   "controls": "gamepad",
   "inputs": ["gamepad", "keyboard", "mouse"],
   "players": "1",
-  "tags": ["golf", "space", "physics"]
+  "genres": ["sports"],
+  "tags": ["space", "physics"]
 }
 ```
 
@@ -369,6 +383,7 @@ For phones, export without compression (Compression Format: Disabled) or turn on
   "controls": "gamepad",
   "inputs": ["gamepad", "keyboard"],
   "players": "1",
+  "genres": ["adventure"],
   "tags": ["exploration", "roguelike"]
 }
 ```

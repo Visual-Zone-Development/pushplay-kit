@@ -14,7 +14,8 @@
   "controls": "gamepad",
   "inputs": ["gamepad", "keyboard", "mouse", "touch"],
   "players": "1",
-  "tags": ["arcade", "space", "score attack"],
+  "genres": ["arcade"],
+  "tags": ["space", "neon"],
   "online": false,
   "phone": { "orientation": "landscape" }
 }
@@ -40,8 +41,10 @@ A game with its own build adds where its finished files are (any engine; here a 
 | `entry` | **Required** (optional with `release`). The file that starts the game, per platform: `web`, `linux-x64`, `linux-arm64`, `windows-x64`, `darwin-arm64`, `darwin-x64`, no other keys. `{ "web": "index.html" }` for every game on the runtime files. With `build.outputs`, each is a path **inside that platform's output folder**, not from the repo root. A native entry must be a real program: an ELF binary, an AppImage or a `#!` script on Linux, an `.exe` on Windows, the binary inside `Game.app/Contents/MacOS/` on Mac. |
 | `release` | In place of a build: play the zips on the repo's normal GitHub releases, with nothing built for PushPlay and no workflow file. `true` finds each platform's zip by its name; `{ "linux-x64": "Game-*-linux.zip" }` names them (`*` for the part that changes). Never together with `build`. Then only `id`, `name` and `release` are required: `entry` is for a zip that holds more than one program, and the check only advises on the rest. Art must be PNG, JPG or WebP unless the workflow file is added. |
 | `inputs` | **Required by the check**, which plays the game by them. What the whole game, gameplay included, can be played with: any of `"gamepad"`, `"keyboard"`, `"mouse"`, `"touch"`, `"phones"` (a party game, or phones as controllers), `"motion"` (the kit's `motion.js`, with `"phones"`) and `"camera"` (the camera watches the player; PushPlay asks the player first, see *Camera games* in the build guide), each once, at least one. List only what the game really plays with, and pick what suits it: most games have `"gamepad"` and `"keyboard"`, and `"mouse"` and `"touch"` where gameplay works with them. Leave one out only when the game genuinely doesn't make sense with it, and then say so on the title screen ("Needs a controller or keyboard"). A game played with phones (`"party": true`, or phones as controllers) lists `"phones"`, and a motion game `"motion"` too; one played with phones alone lists just those, `["phones", "motion"]` for a motion game where you swing your phone. The check fails a listed input that doesn't work (and `"phones"` or `"motion"` the game doesn't take), only notes (⚠) one that isn't listed, asks a game that takes phones to list `"phones"`, and nudges a game without phones to add `"gamepad"`. |
-| `description` | Asked for with a ⚠ (at least 20 characters); a finished game has one. See *Writing the description and tags*. |
-| `tags` | Asked for with a ⚠; a finished game has them. 2–5 is right, 8 the limit; letters, digits, spaces, `-`, `&` and `'`, up to 24 characters each. See below. |
+| `description` | Asked for with a ⚠ (at least 20 characters); a finished game has one. See *Writing the description, genres and tags*. |
+| `genres` | Asked for with a ⚠; a finished game has them. 1–3 from the build guide's list, the main one first. See below. |
+| `modes` | How it's played together: `single`, `local-coop`, `online-coop`, `local-versus`, `online-versus`, `phones`. List every one that applies. |
+| `tags` | Optional: up to 8 words from the curated list (mood, look, setting, play). A word on no list is dropped and the check names it. See below. |
 | `version` | Bump it on every notable change (`1.0.0` → `1.1.0` for something a player would notice, `1.0.1` for a fix or a change to the description, tags or art), with a line in DESIGN.md's Changelog. Online games: only builds with the same version play together, so bump it whenever the netcode changes. |
 | `art` | `cover` (720×500, with the title) and `hero` (3840×900, no text), and optionally `banner` (3840×640) and `landscape` (1920×1080), both without text: `.svg`, `.html`, `.png`, `.jpg` or `.webp` paths inside the game folder, made with the `cover-art` skill. Without their own, the banner and the landscape are drawn from the hero's file at their sizes, so its key visual goes in the middle 40% of the width and the top 55% of the height, with the lower left dark and free of text. Placeholder art is a ⚠, and so is a rendered shape over 6 MB (phones skip art over 8 MB). A game with a web build and no art gets every shape generated from a screenshot (⚠); **a game with no web build needs `cover` and `hero`**. The build writes `art.screenshots` itself: never set it by hand. |
 | `controls` | `"gamepad"` once the game works with a controller (every game on the runtime files); `"keyboard-mapped"` only for an existing game with no controller support yet. |
@@ -55,14 +58,16 @@ A game with its own build adds where its finished files are (any engine; here a 
 | `web` | `{ "isolated": true }` serves the web build cross-origin isolated, for engine exports that use threads (SharedArrayBuffer). Everything the page loads must then be the game's own files. |
 | `movedFrom` | Written by `pushplay promote`. Never add or edit it by hand. |
 
-## Writing the description and tags
+## Writing the description, genres and tags
 
 - **Description:** 1–3 plain sentences, written for a player reading the library: what you do, and what makes it fun. Not a feature list, no "A game where you…", no engine or tech words. 20 characters is the floor, not the goal.
-- **Tags:** lowercase words players filter the library by. Genre first (`"racing"`, `"puzzle"`, `"platformer"`, `"shooter"`), then setting or style (`"space"`, `"pixel art"`, `"cozy"`), then `"local multiplayer"`, `"online multiplayer"` or `"party"` when they apply.
+- **Genres:** 1–3 from the list in the build guide's *Genres, modes and tags* (also `schema/categories.json`), the main one first. Players browse by them.
+- **Modes:** every way it's played together (`local-coop`, `online-versus`, `phones`…). Never put `co-op`, `multiplayer` or `party` in `tags`.
+- **Tags:** only words from the curated list: mood (`cozy`, `funny`), look (`pixel-art`, `neon`), setting (`space`, `fantasy`) and play (`roguelike`, `physics`). Anything else, like `3d` or `score attack`, is dropped; controls go in `inputs`.
 
 ## Which fields for which kind of game
 
-On top of `id`, `name`, `description`, `version`, `art`, `controls`, `inputs`, `players` and `tags`, which every finished game has:
+On top of `id`, `name`, `description`, `version`, `art`, `controls`, `inputs`, `players` and `genres`, which every finished game has:
 
 | Kind of game | `entry` | `build` | Also |
 |---|---|---|---|
@@ -102,7 +107,8 @@ Run `pushplay check` (with the game id in a workshop) and read what it prints ab
 
 | Message | Fix |
 |---|---|
-| ⚠ `add a "description" of 1–3 sentences` / ⚠ `add "tags"` | Write them as above. |
+| ⚠ `add a "description" of 1–3 sentences` / ⚠ `add "genres"` | Write them as above. |
+| ⚠ `… isn’t on PushPlay's lists` / ⚠ `… goes in "modes"` | Move the word where the message says, swap it for a listed tag, or delete it. |
 | `add "inputs"` | Add the inputs the game really plays with. |
 | ⚠ `art.cover … is still the placeholder` | The `cover-art` skill. |
 | `"id" must match the folder name` | Someone renamed the folder or the id. Put the id back; rename the folder to match it, not the other way round. |

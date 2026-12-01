@@ -23,7 +23,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { INDEX_ASSET, INDEX_INPUTS, KIT_VERSION, RELAY_URL, RELEASE_TAG, releaseTagFor, WORKFLOW_FILE } from './config.mjs'
-import { channelBranches, distDir, layout, listGames, log, readManifest, ROOT, usesPhonePads, validateIndex, WORK_DIR } from './repo.mjs'
+import { categoryAdvice, channelBranches, distDir, layout, listGames, log, readManifest, ROOT, usesPhonePads, validateIndex, WORK_DIR } from './repo.mjs'
 import { tvLines } from './tv-pass.mjs'
 
 const env = process.env
@@ -123,6 +123,9 @@ async function build() {
             players: m.players ?? null,
             controls: m.controls ?? null,
             tags: m.tags ?? [],
+            // The genres a launcher would find in the words (categories.json), so it sorts the game before it's installed.
+            genres: categoryAdvice(m).genres,
+            modes: m.modes ?? [],
             // Only the classic four: launchers before "phones" and "motion" read any other value as a
             // broken index. Phones and motion reach the index as party, phonePads and motion.
             inputs: m.inputs ? m.inputs.filter((input) => INDEX_INPUTS.includes(input)) : null,

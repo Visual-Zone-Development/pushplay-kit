@@ -130,7 +130,7 @@ describe('build kit', () => {
     expect(index.games.broken.error.message).toMatch(/crashed: nope is not defined/)
     // Tags are asked for, not demanded: the game is built, with a note.
     expect(index.games.untagged.error).toBeNull()
-    expect(output).toMatch(/untagged[\s\S]*⚠ .*add "tags"/)
+    expect(output).toMatch(/untagged[\s\S]*⚠ .*add "genres"/)
     expect(output).toMatch(/Building: broken, good, untagged/)
     // Default skips and the ignore file keep tooling and notes out of the build.
     const out = join(root, KIT_DIR, '.work/out/good')
@@ -321,7 +321,7 @@ describe('build kit', () => {
     expect(readFileSync(join(dir, 'game.js'), 'utf8')).toContain('createNet({ minPlayers: 2, maxPlayers: 4 })')
     for (const file of ['net.js', 'lobby.js', ...RUNTIME_FILES]) expect(existsSync(join(dir, file)), file).toBe(true)
     const manifest = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
-    expect(manifest).toMatchObject({ online: true, players: '2-4', tags: ['online multiplayer'], inputs: ['gamepad', 'keyboard', 'mouse', 'touch'] })
+    expect(manifest).toMatchObject({ online: true, players: '2-4', modes: ['online-coop'], inputs: ['gamepad', 'keyboard', 'mouse', 'touch'] })
 
     // Placeholder art fails the check on purpose; generated art is fine for this test.
     const { art: _art, ...rest } = manifest
@@ -821,7 +821,7 @@ describe('a game that plays from the repo\'s normal releases', () => {
     expect(output).toMatch(/come from the repo's normal releases, so they aren't checked here/)
     expect(output).toMatch(new RegExp(`✓ ${MANIFEST_FILE.replace('.', '\\.')} is fine`))
     // What makes the game look better is suggested, never demanded.
-    expect(output).toMatch(/⚠ .*add "tags"/)
+    expect(output).toMatch(/⚠ .*add "genres"/)
     expect(output).not.toMatch(/✗/)
   })
 
@@ -1099,7 +1099,7 @@ describe('a brand-new game', () => {
     expect(checked.output).not.toMatch(/✗/)
     expect(checked.output).toMatch(/⚠ .*add a "description"/)
     expect(checked.output).toMatch(/⚠ .*is still the placeholder/)
-    expect(checked.output).toMatch(/Before you share it, give it a description, your own cover, your own banner and tags\./)
+    expect(checked.output).toMatch(/Before you share it, give it a description, your own cover, your own banner and genres\./)
     expect(checked.status).toBe(0)
     const { status, index } = runCi(root)
     expect(status).toBe(0)

@@ -24,7 +24,8 @@ Pick the line that is you. Each one ends the same way: in PushPlay, **Add game â
   "id": "star-drift",
   "name": "Star Drift",
   "description": "Race a little ship through asteroid fields.",
-  "tags": ["racing", "space"],
+  "genres": ["racing"],
+  "tags": ["space"],
   "release": { "linux-x64": "StarDrift-linux.zip", "windows-x64": "StarDrift-windows.zip" }
 }
 ```
@@ -58,6 +59,7 @@ PushPlay reads `pushplay.json` first, for every kind of game. Change the name, t
 | The shared build (`.github/workflows/build.yml`) | The one job a game repo's workflow file calls to be checked and published |
 | The command line (`npx github:Visual-Zone-Development/pushplay-kit <command>`) | The same check on your own machine, a dev server, a starter game |
 | The manifest schema (`schema/manifest.schema.json`) | Editors and agents, for `pushplay.json` |
+| The categories (`schema/categories.json`) | The genres, modes and tags a manifest may use; any other word is dropped |
 | Two sets of agent skills (`plugins/`) | Optional: a coding agent that does all of it for you |
 
 ## The command line
@@ -137,6 +139,7 @@ docs/pushplay-build.md            the build guide (no agent needed)
 docs/workflow.yml                 the workflow file a game repo keeps
 .github/workflows/build.yml       the shared build
 schema/manifest.schema.json       the manifest's JSON Schema
+schema/categories.json            the genres, modes and tags games are sorted by
 kit/                              the build kit: the check, the packaging, the runtime files, the command line's commands
 samples/                          two small games the kit's tests build
 plugins/game-craft/skills/        general game-making skills

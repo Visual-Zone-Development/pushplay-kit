@@ -180,8 +180,9 @@ const manifest = {
   inputs: ['gamepad', 'keyboard', 'mouse', 'touch', ...(party || phones ? ['phones'] : []), ...(controller === 'motion' ? ['motion'] : [])],
   players,
   tags: [],
-  ...(online ? { tags: ['online multiplayer'], online: true } : {}),
-  ...(party ? { tags: ['party', 'local multiplayer'], party: true } : {}),
+  // How it's played together goes in "modes" (ADR 0025), not in tags.
+  ...(online ? { modes: ['online-coop'], online: true } : {}),
+  ...(party ? { genres: ['party'], modes: ['phones'], party: true } : {}),
   ...(phone ? { phone: { orientation: phone } } : {})
 }
 
