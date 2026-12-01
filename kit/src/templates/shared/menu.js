@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v33 — replaced by `update-runtime`; don't edit, extend from game.js.
+// {{SLUG}} runtime v35 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // A vertical menu that works the same with a controller, a keyboard, a mouse and touch:
 //   d-pad / stick / arrows / WASD move, A / Space / Enter choose, B / Backspace / right-click
@@ -22,10 +22,11 @@
 // for a pause menu without 'resume') with createMenu(items, { quitToLibrary: false | true }).
 //
 // Two looks. style: 'console' is the kit's standard (ui.js draws the screens around it): square,
-// left-aligned rows; the focused row is raised, marked by a straight accent bar, and opens up to
-// show its item's `description` and `chips` (['60 SEC', { text: 'BEST 340', accent: true }]), with
-// the button that does it (`verb`, default 'Select') beside it. `secondary: true` items (Settings,
-// Quit to library) sit smaller under a rule. direction: 'row' lays the items out as buttons side by
+// left-aligned rows; the focused row is raised and marked by a straight accent bar, with the
+// button that does it (`verb`, default 'Select') beside it. Rows never change size or place when
+// the focus moves: what the focused item has to add, its `description` and `chips`
+// (['60 SEC', { text: 'BEST 340', accent: true }]), shows in one fixed place under the rows
+// (menu.detailRect()). `secondary: true` items (Settings, Quit to library) sit smaller under a rule. direction: 'row' lays the items out as buttons side by
 // side (a results screen: Play again, Choose a level); left/right move between them, and an item
 // with `button: 'b'` shows B, which the menu returns as 'back'. Draw it with menu.draw(ctx, { ui }).
 // Without style, the classic look: centred rounded buttons, menu.draw(ctx, font).
@@ -80,17 +81,35 @@ export function createMenu(items, options = {}) {
   // The console look's sizes, in game px: text scales with the Text size setting (o.scale, from
   // ui.scale when drawn) and never drops under o.minText.
   const sz = (v) => Math.max(o.minText, Math.round(v * o.scale))
-  /** Console rows: height of item i, which grows when it is focused and has more to say. */
+  /** Console rows: height of item i. The same whether it is focused or not, so nothing moves. */
   const consoleHeight = (i) => {
     const it = items[i]
     if (row) return Math.max(sz(21) * 2.9, 56)
     if (it.secondary) return Math.max(sz(22) * 2.2, 44) + (i > 0 && !items[i - 1].secondary ? 21 : 0)
-    if (i !== selected) return Math.max(sz(28) * 2.1, 52)
-    let h = Math.max(sz(34) * 1.15, 40) + 36
-    if (it.description) h += sz(19) * 1.5
-    if (it.chips?.length) h += sz(15) + 26
-    return h
+    return Math.max(sz(28) * 2.1, 52)
   }
+  /** A description under the rows wraps to this many lines at most. */
+  const DETAIL_LINES = 2
+  const DETAIL_GAP = 18
+  const detailLineHeight = () => sz(19) * 1.4
+  const chipHeight = () => sz(15) + 12
+  /**
+   * The place under the rows where the focused item's description and chips show. Its size
+   * depends on what the menu's items could show, never on which one is focused: room for a
+   * description if any item has one, and for a row of chips if any has those.
+   */
+  const detailHeight = () => {
+    if (!consoleStyle || row) return 0
+    const lines = items.some((it) => it.description) ? DETAIL_LINES * detailLineHeight() : 0
+    const chips = items.some((it) => it.chips?.length) ? chipHeight() + 12 : 0
+    return lines || chips ? DETAIL_GAP + lines + chips : 0
+  }
+  const rowsHeight = () => {
+    if (!consoleStyle) return items.length * (o.height + o.gap) - (items.length ? o.gap : 0)
+    if (row) return stacked() ? items.length * (consoleHeight(0) + 20) - 20 : consoleHeight(0)
+    return items.reduce((sum, _, i) => sum + consoleHeight(i), 0)
+  }
+  const detailRect = () => ({ x: o.x, y: o.y + (consoleStyle ? rowsHeight() : 0), w: o.width, h: detailHeight() })
   /** Console row-direction buttons: their widths, measured when drawn (estimated before). */
   const buttonWidths = []
   /** Row buttons that don't fit side by side in o.width stack, full width (a phone held upright). */
@@ -225,43 +244,13 @@ export function createMenu(items, options = {}) {
       }
       const x = r.x + o.padX
       const right = r.x + r.w - Math.max(24, o.padX - 6)
-      if (on && !it.secondary) {
-        let y = r.y + 18 + sz(34) * 0.55
-        ctx.font = ui.font('display', 700, 34)
-        ctx.fillStyle = t.text
-        ctx.fillText(it.label, x, y)
-        drawAction(ctx, ui, it, right, y)
-        if (it.description) {
-          y += sz(34) * 0.6 + sz(19) * 0.95
-          ctx.font = ui.font('body', 400, 19)
-          ctx.fillStyle = t.text2
-          ctx.fillText(it.description, x, y, r.w - o.padX * 2)
-        }
-        if (it.chips?.length) {
-          y += sz(19) * 0.8 + 12
-          let cx = x
-          ctx.font = ui.font('mono', 600, 15)
-          for (const chip of it.chips) {
-            const text = String(chip?.text ?? chip).toUpperCase()
-            const cw = ctx.measureText(text).width + 20
-            const ch = sz(15) + 12
-            ctx.strokeStyle = t.lineStrong
-            ctx.lineWidth = 1
-            ctx.strokeRect(cx + 0.5, y + 0.5, cw - 1, ch - 1)
-            ctx.fillStyle = chip?.accent ? t.accent : t.muted
-            ctx.fillText(text, cx + 10, y + ch / 2 + 1)
-            cx += cw + 8
-          }
-        }
-      } else {
-        const cy = r.y + r.h / 2 + 1
-        ctx.font = it.secondary ? ui.font('body', 500, 22) : ui.font('display', on ? 700 : 600, 28)
-        ctx.fillStyle = on ? t.text : it.secondary ? t.muted : t.text2
-        ctx.fillText(it.label, x, cy)
-        if (on) drawAction(ctx, ui, it, right, cy)
-      }
+      // One size of label whether focused or not: the focus changes the row's look, never its shape.
+      const cy = r.y + r.h / 2 + 1
+      ctx.font = it.secondary ? ui.font('body', 500, 22) : ui.font('display', on ? 700 : 600, 28)
+      ctx.fillStyle = on ? t.text : it.secondary ? t.muted : t.text2
+      ctx.fillText(it.label, x, cy)
+      if (on) drawAction(ctx, ui, it, right, cy)
       if (VALUE_TYPES.has(it.type)) {
-        const cy = r.y + Math.min(r.h / 2, 18 + sz(34) * 0.55) + 1
         ctx.font = ui.font('body', 500, 20)
         const v = display(it)
         ctx.textAlign = 'right'
@@ -275,7 +264,64 @@ export function createMenu(items, options = {}) {
       }
       ctx.globalAlpha = 1
     })
+    drawDetail(ctx, ui)
     ctx.restore()
+  }
+
+  /** The focused item's description and chips, in their fixed place under the rows. */
+  function drawDetail(ctx, ui) {
+    const d = detailRect()
+    const it = items[selected]
+    if (!d.h || !it || (!it.description && !it.chips?.length)) return
+    const t = ui.theme
+    const x = d.x + o.padX
+    const maxW = d.w - o.padX * 2
+    let y = d.y + DETAIL_GAP
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    // The description keeps its lines' room even when this item has none, so chips never jump.
+    if (items.some((i) => i.description)) {
+      if (it.description) {
+        ctx.font = ui.font('body', 400, 19)
+        ctx.fillStyle = t.text2
+        wrapLines(ctx, String(it.description), maxW, DETAIL_LINES).forEach((text, n) => ctx.fillText(text, x, y + detailLineHeight() * (n + 0.5)))
+      }
+      y += DETAIL_LINES * detailLineHeight()
+    }
+    if (it.chips?.length) {
+      y += 12
+      let cx = x
+      const ch = chipHeight()
+      ctx.font = ui.font('mono', 600, 15)
+      for (const chip of it.chips) {
+        const text = String(chip?.text ?? chip).toUpperCase()
+        const cw = ctx.measureText(text).width + 20
+        ctx.strokeStyle = t.lineStrong
+        ctx.lineWidth = 1
+        ctx.strokeRect(cx + 0.5, y + 0.5, cw - 1, ch - 1)
+        ctx.fillStyle = chip?.accent ? t.accent : t.muted
+        ctx.fillText(text, cx + 10, y + ch / 2 + 1)
+        cx += cw + 8
+      }
+    }
+  }
+
+  /** `text` broken into at most `max` lines no wider than maxW; the last ends in … if it had to be cut. */
+  function wrapLines(ctx, text, maxW, max) {
+    const lines = []
+    let line = ''
+    for (const word of text.split(/\s+/)) {
+      const next = line ? `${line} ${word}` : word
+      if (line && ctx.measureText(next).width > maxW) {
+        lines.push(line)
+        line = word
+      } else line = next
+    }
+    if (line) lines.push(line)
+    if (lines.length <= max) return lines
+    let last = lines.slice(max - 1).join(' ')
+    while (last.length > 1 && ctx.measureText(`${last}…`).width > maxW) last = last.slice(0, -1).trimEnd()
+    return [...lines.slice(0, max - 1), `${last}…`]
   }
 
   /** The button and its verb at the right of the focused row (controller and keyboard only). */
@@ -322,6 +368,12 @@ export function createMenu(items, options = {}) {
       o.padX = padX
     },
     rect,
+    /** Where the focused item's description and chips show (the console look): { x, y, w, h }, h 0 when no item has any. */
+    detailRect,
+    /** The whole menu's height: its rows and the place under them. It doesn't change as the focus moves. */
+    get height() {
+      return rowsHeight() + detailHeight()
+    },
     display,
 
     /** Call once per frame. Returns the chosen action item's id, 'back', or null. */

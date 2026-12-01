@@ -68,7 +68,7 @@ const debug = new URLSearchParams(location.search).has('debug')
 // Phones as controllers: each phone that joins is a pad in input.pads, so input.x and // {{PHONES}}
 // input.held('a') read it like any controller. The room opens when the card is first shown. // {{PHONES}}
 const phones = connectPhones(input, { layout: 'pad', labels: { a: 'Boost' } }) // {{PHONES}}
-// The focused row opens up to show its description and chips; ui.js places the menus.
+// The rows keep their size and place; the focused one's description and chips show under them. ui.js places the menus.
 const titleMenu = createMenu(
   [
     {

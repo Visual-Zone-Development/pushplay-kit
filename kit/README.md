@@ -51,6 +51,11 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v35: menu rows that keep still
+
+- `menu.js` (v35): in `style: 'console'`, a row keeps its height and label size whether it is focused or not, so nothing moves as the focus does. The focused item's `description` (up to two lines) and `chips` show in a fixed place under the rows, reserved whenever any item has them, so the menu's height doesn't change either. New `menu.detailRect()` (that place) and `menu.height`. Row menus (`direction: 'row'`) and the classic look are unchanged.
+- Games that update their runtime files: a menu with descriptions is now taller by that reserved place and its focused row shorter; nothing else needs changing. (v34 is the number an open change for phones as cameras holds.)
+
 ## v33: the standard screens
 
 - New runtime files `ui.js` and `fonts.js` (added to `RUNTIME_FILES`, so `update-runtime` brings them to existing games, which keep their look until they use them). `ui.js` draws a game's title, pause panel and results in PushPlay's own look, themed per game (`createTheme`, the title's key-art callback, pause and results stats); `fonts.js` embeds Chakra Petch and IBM Plex (Latin, OFL 1.1) as data URLs, so nothing is fetched.

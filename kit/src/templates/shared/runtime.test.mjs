@@ -340,6 +340,45 @@ describe('menu', async () => {
   })
 })
 
+describe('menu, the console look', async () => {
+  const { createMenu } = await load('menu.js')
+  const items = () => [
+    { id: 'play', label: 'Play', description: 'Thirty seconds on the clock.', chips: ['60 SEC'] },
+    { id: 'levels', label: 'Choose a level', description: 'Pick up where you left off.' },
+    { id: 'settings', label: 'Settings', secondary: true },
+    { id: 'credits', label: 'Credits', secondary: true }
+  ]
+  const rowsWhenFocusedOn = (menu, id) => {
+    menu.select(id)
+    return menu.items.map((_, i) => menu.rect(i))
+  }
+
+  it('keeps every row where it is when the focus moves', () => {
+    const menu = createMenu(items(), { style: 'console', x: 96, y: 300 })
+    const first = rowsWhenFocusedOn(menu, 'play')
+    for (const id of ['levels', 'settings', 'credits']) expect(rowsWhenFocusedOn(menu, id)).toEqual(first)
+  })
+
+  it('is the same height whichever row is focused', () => {
+    const menu = createMenu(items(), { style: 'console', x: 96, y: 300 })
+    menu.select('play')
+    const height = menu.height
+    for (const id of ['levels', 'settings', 'credits']) {
+      menu.select(id)
+      expect(menu.height).toBe(height)
+    }
+  })
+
+  it('keeps a place under the rows for the focused row to say more, and none when no row has more to say', () => {
+    const menu = createMenu(items(), { style: 'console', x: 96, y: 300 })
+    const last = menu.rect(menu.items.length - 1)
+    expect(menu.detailRect().y).toBeGreaterThanOrEqual(last.y + last.h)
+    expect(menu.detailRect().h).toBeGreaterThan(0)
+    const plain = createMenu([{ id: 'resume', label: 'Resume' }, { id: 'title', label: 'Quit to title' }], { style: 'console', quitToLibrary: false })
+    expect(plain.detailRect().h).toBe(0)
+  })
+})
+
 describe('save', async () => {
   const { createSave, createSettings, SETTINGS_DEFAULTS } = await load('save.js')
   beforeEach(() => localStorage.clear())
