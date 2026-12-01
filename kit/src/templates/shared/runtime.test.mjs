@@ -792,3 +792,17 @@ describe('fit', async () => {
     expect(canvas.style.width).toBe('1728px')
   })
 })
+
+describe('ui.js: the standard screens', () => {
+  it('tells the launcher, once, that the game draws its own pause button', async () => {
+    const calls = []
+    globalThis[brand.slug] = { ownPauseButton: () => calls.push('own') }
+    const { createUI } = await load('ui.js', 'own-pause')
+    const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
+    const ui = createUI({ fit: { w: 1280, h: 800, safe: { top: 0, right: 0, bottom: 0, left: 0 } }, input: { mode: 'mouse', label: (b) => b } })
+    ui.pauseButton(ctx, { x: 1192, y: 32, w: 56, h: 56 })
+    ui.pauseButton(ctx, { x: 1192, y: 32, w: 56, h: 56 })
+    expect(calls).toEqual(['own'])
+    delete globalThis[brand.slug]
+  })
+})
