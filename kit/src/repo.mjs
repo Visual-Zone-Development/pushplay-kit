@@ -328,15 +328,18 @@ export function validateManifest(game, manifest) {
   const inputs = Array.isArray(manifest.inputs) ? manifest.inputs : null
   const phonesHint = takesPhones ? ` This game takes phones: list "phones"${usesMotion(game.dir) ? ' and "motion"' : ''}.` : ''
   if (!inputs) {
-    needed(`${where}: add "inputs": the ways the whole game, menus included, plays, from "gamepad", "keyboard", "mouse", "touch", "phones" and "motion" (list only what works).${phonesHint}`)
+    needed(`${where}: add "inputs": the ways the whole game, menus included, plays, from "gamepad", "keyboard", "mouse", "touch", "phones", "motion" and "camera" (list only what works).${phonesHint}`)
   } else if (!inputs.length) {
-    needed(`${where}: "inputs" is empty, so nothing plays the game: list what it plays with, from "gamepad", "keyboard", "mouse", "touch", "phones" and "motion".${phonesHint}`)
+    needed(`${where}: "inputs" is empty, so nothing plays the game: list what it plays with, from "gamepad", "keyboard", "mouse", "touch", "phones", "motion" and "camera".${phonesHint}`)
   } else {
     if (inputs.includes('phones') && !takesPhones) {
       errors.push(`${where}: "inputs" lists "phones", but the game doesn't take them: make it a party game ("party": true) or add phones as controllers (phone-pads.js), or remove "phones"`)
     }
     if (inputs.includes('motion') && !(inputs.includes('phones') && usesMotion(game.dir))) {
       errors.push(`${where}: "inputs" lists "motion", which needs "phones" in "inputs" and the kit's motion.js (${CMD} new-game <id> --party --controller motion adds it), or remove "motion"`)
+    }
+    if (inputs.includes('camera') && inputs.length === 1) {
+      warnings.push(`${where}: "inputs" lists only "camera", so the game can't be played where there is no camera (a Steam Deck, most TVs) or when the player says no to it, and the check plays it without one. List the controls it also plays with`)
     }
     if (takesPhones && !inputs.includes('phones')) {
       warnings.push(`${where}: the game takes phones, so add "phones" to "inputs"${usesMotion(game.dir) ? ' (and "motion": it reads their motion)' : ''}`)

@@ -51,6 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v31: camera games
+
+- `inputs` may hold `"camera"` (the device's camera watches the player), copied from the launcher's schema. PushPlay lets only such a game use the camera, after asking the player once per game.
+- The check warns (⚠) about a game that lists only `"camera"`: it can't be played without a camera, and the check plays every game without one. Nothing else about a camera game is checked yet.
+- `ci.mjs` still writes only the classic four into the index's `inputs`.
+
 ## v29–v30: a game lists the ways to play that suit it
 
 - `inputs` may hold `"phones"` (a party game, or phones as controllers) and `"motion"` (the kit's `motion.js`, with `"phones"`) beside the classic four, and must hold at least one. The check errors on `"phones"` or `"motion"` the game doesn't take, and notes (⚠) a game that takes phones without listing `"phones"`.

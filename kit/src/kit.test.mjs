@@ -163,6 +163,10 @@ describe('build kit', () => {
 
   it('holds a game only to the inputs it lists, and fails an empty list or phones and motion it does not take', () => {
     const root = makeRepo((r) => {
+      write(join(r, 'games/eyes-only/index.html'), DRAW)
+      write(join(r, 'games/eyes-only', MANIFEST_FILE), manifest('eyes-only', { inputs: ['camera'] }))
+      write(join(r, 'games/watch-me/index.html'), NO_PAUSE)
+      write(join(r, 'games/watch-me', MANIFEST_FILE), manifest('watch-me', { inputs: ['camera', 'touch'] }))
       write(join(r, 'games/touchy/index.html'), NO_PAUSE)
       write(join(r, 'games/touchy', MANIFEST_FILE), manifest('touchy', { inputs: ['touch'] }))
       write(join(r, 'games/nothing/index.html'), DRAW)
@@ -183,6 +187,12 @@ describe('build kit', () => {
     expect(index.games.nothing.error.message).not.toMatch(/fewer than 1/)
     expect(index.games['no-phones'].error.message).toMatch(/lists "phones", but the game doesn't take them/)
     expect(index.games['no-motion'].error.message).toMatch(/lists "motion", which needs .* motion\.js/)
+    // A camera game builds; one that lists nothing but the camera is told it can't be played without one.
+    expect(index.games['eyes-only'].error).toBeNull()
+    expect(index.games['watch-me'].error).toBeNull()
+    expect(index.games['watch-me'].inputs).toEqual(['touch'])
+    expect(output.split('▶ eyes-only')[1]?.split('▶ ')[0]).toMatch(/⚠ .*"inputs" lists only "camera", so the game can't be played where there is no camera/)
+    expect(output.split('▶ watch-me')[1]?.split('▶ ')[0]).not.toMatch(/lists only "camera"/)
   }, 150_000)
 
   it('passes a motion party game that lists only "phones" and "motion", keeps them out of the index, and asks a party game to list "phones"', () => {
