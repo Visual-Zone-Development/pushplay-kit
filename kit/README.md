@@ -51,6 +51,10 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v34: one pause button
+
+- `ui.js`: `ui.pauseButton()` calls the launcher's `ownPauseButton()` the first time it draws, and the launcher stops showing its ≡ over that game: inside PushPlay a kit game had both its own pause button and the launcher's in the top-right corner. Launchers before pushplay's `ownPauseButton` ignore the call.
+
 ## v33: the standard screens
 
 - New runtime files `ui.js` and `fonts.js` (added to `RUNTIME_FILES`, so `update-runtime` brings them to existing games, which keep their look until they use them). `ui.js` draws a game's title, pause panel and results in PushPlay's own look, themed per game (`createTheme`, the title's key-art callback, pause and results stats); `fonts.js` embeds Chakra Petch and IBM Plex (Latin, OFL 1.1) as data URLs, so nothing is fetched.
