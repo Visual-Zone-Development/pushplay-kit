@@ -51,6 +51,17 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v35: phones as cameras
+
+- New runtime file `party-camera.js` (optional, like `motion.js`: `update-runtime` refreshes it where a game has the kit's copy). `createPartyCamera(party)` turns what each phone's join page sends (33 body points a reading, never a picture) into one camera per player, in the same shapes as a webcam tracker, timed on each phone's clock and smoothed.
+- `party.js`, `controller.js`, `controller-layouts.js` (v35): readings arrive as `party.on('cam')` (relay and direct link); `party.toCamera()` for the clock check; `controller.camera`; the shared `camera` layout (status, where the player stands in the picture, which parts are in view; no knocks).
+- The join page and the local relay (copies of pushplay#124): `relay-public/phone-camera.js`, `pose-wire.js`, `relay-pose.mjs` serving `/pose/v1/` from `~/.cache/pushplay/pose`. The phone screen under the camera preview is sized outright.
+- The check: a game whose camera is on the phones (`"camera"` and `"phones"`, or the manifest's `camera`) must be a party game with `party-camera.js`. `new-game --party --controller camera`. `update-runtime` gives every party game `net.js`.
+
+## v34: one pause button
+
+- `ui.js`: `ui.pauseButton()` calls the launcher's `ownPauseButton()` the first time it draws, and the launcher stops showing its ≡ over that game: inside PushPlay a kit game had both its own pause button and the launcher's in the top-right corner. Launchers before pushplay's `ownPauseButton` ignore the call.
+
 ## v33: the standard screens
 
 - New runtime files `ui.js` and `fonts.js` (added to `RUNTIME_FILES`, so `update-runtime` brings them to existing games, which keep their look until they use them). `ui.js` draws a game's title, pause panel and results in PushPlay's own look, themed per game (`createTheme`, the title's key-art callback, pause and results stats); `fonts.js` embeds Chakra Petch and IBM Plex (Latin, OFL 1.1) as data URLs, so nothing is fetched.
