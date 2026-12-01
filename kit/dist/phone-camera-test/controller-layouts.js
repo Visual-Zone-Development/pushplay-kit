@@ -1,4 +1,4 @@
-// pushplay runtime v24 — shared runtime file, replaced by update-runtime; don't edit
+// pushplay runtime v34 — shared runtime file, replaced by update-runtime; don't edit
 // The shared phone controllers. A game with no controller.html of its own gets this page on every
 // phone (party.js puts controller.js and this file together), so every game on this kit shows the
 // same, tested controllers, and a phone that played one game already has the page cached.
@@ -1304,8 +1304,8 @@
     root.dataset.layout = s.layout
     root.classList.toggle('pp-float', def.orient !== 'portrait')
     current = { name: s.layout, key, knocks: s.knocks, api: def.mount(s) ?? null }
-    // The motion layout reads the sensors its own way; every other layout can take knocks.
-    if (s.knocks && s.layout !== 'motion') knocks = startKnocks(s)
+    // The motion layout reads the sensors its own way, and a camera phone stands on its own: no knocks there.
+    if (s.knocks && s.layout !== 'motion' && s.layout !== 'camera') knocks = startKnocks(s)
     if (def.orient === 'landscape') stage.append(hint)
     orient()
   }

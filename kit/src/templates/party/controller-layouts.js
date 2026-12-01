@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v24 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v34 — shared runtime file, replaced by update-runtime; don't edit
 // The shared phone controllers. A game with no controller.html of its own gets this page on every
 // phone (party.js puts controller.js and this file together), so every game on this kit shows the
 // same, tested controllers, and a phone that played one game already has the page cached.

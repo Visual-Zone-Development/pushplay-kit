@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v1 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v34 — shared runtime file, replaced by update-runtime; don't edit
 // Phones as cameras, on the TV: each player stands their phone up facing them, the phone tracks
 // their body (on the phone: the join page runs the pose model) and sends only body points here,
 // never a picture. This turns them into one camera per player, in the same shapes as a webcam
