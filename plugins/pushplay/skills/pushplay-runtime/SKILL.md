@@ -19,8 +19,9 @@ The craft skills (`game-feel`, `game-ui`, `game-audio`, …) are written for any
 | which device the player is using | `input.mode`: `'gamepad' \| 'keyboard' \| 'mouse' \| 'touch'` |
 | a game-specific key | `input.extendKeys({ KeyR: 'y' })` in `game.js` |
 | the pause input, the pause button | `menu` (Start / Esc / P); the on-screen button calls `input.requestMenu()`; `input.onPause(cb)` for auto-pause |
-| the game's menu system | `createMenu(items, opts)` from `menu.js`: `menu.update(input, dt)` returns the chosen id, `'back'` or `null`; `menu.draw(ctx)`; `menu.value(id)`, `menu.select(id)`, `menu.selected`, `menu.items` |
-| the settings screen, a new setting | `createSettingsScreen({ settings, audio, extra })` from `settings.js`; a new option is a `menu.js` value item (`toggle`, `range`, `choice`) in `extra` |
+| the game's menu system | `createMenu(items, opts)` from `menu.js`: `menu.update(input, dt)` returns the chosen id, `'back'` or `null`; `menu.draw(ctx)`; `menu.value(id)`, `menu.select(id)`, `menu.selected`, `menu.items`. The standard look: `{ style: 'console' }`, drawn by `ui.js` |
+| the title, pause and results screens, the game's look | `ui.js`: `createTheme({ accent, … })`, `createUI({ fit, input, settings, theme, name, tagline })`, then `ui.title(ctx, { menu, art })`, `ui.pause(ctx, { menu, stats })`, `ui.results(ctx, { menu, score, badge, line, stats })` (*The standard screens* in the `pushplay-rules` skill's menus-and-exit.md) |
+| the settings screen, a new setting | `createSettingsScreen({ settings, audio, extra, style: 'console', name })` from `settings.js`; a new option is a `menu.js` value item (`toggle`, `range`, `choice`) in `extra`, with a `section` and a `description` |
 | the reduced shake / flash setting | `settings.data.reducedShake` |
 | the text-size setting | `settings.data.textScale` (multiply HUD and menu font sizes by it) |
 | the graphics setting, a low tier, a slow device | `settings.data.quality`: `'low' \| 'medium' \| 'high'`, the Graphics row the Settings screen already has. It starts on `low` where the launcher or the app calls the device slow (every TV), otherwise on `high`; the player's pick is saved and wins. Read it, never `window.pushplay.device` yourself. On such a device `fitCanvas` also renders at DPR 1. See *Quality* in [3d.md](references/3d.md) |

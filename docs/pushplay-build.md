@@ -779,11 +779,12 @@ It writes a working starter with title, pause and settings screens, the runtime 
 | File | What it does |
 |---|---|
 | `input.js` | One view of controller, keyboard, mouse and touch; button labels for the device in use; pause requests from the launcher |
-| `menu.js` | Menus that work with every input; adds "Quit to library" to the pause menu inside the launcher |
+| `menu.js` | Menus that work with every input; adds "Quit to library" to the pause menu inside the launcher. `style: 'console'` is the standard look: square rows, the focused one raised with a straight accent bar and opened up to show its description |
 | `fit.js` | Scales a 1280×800 space (or a phone space) to any window; with `fill` the space grows to the screen's shape so there are no bars; safe areas; fewer pixels on a slow device |
 | `audio.js` | Master, music and SFX buses; generated tones and noise; bundled files; unlocks on first input, mutes on pause |
 | `save.js` | Versioned saves and the player's settings in `localStorage` under the game's id; the graphics quality starts from the device (`settings.data.quality`) |
-| `settings.js` | The Settings screen: volumes, reduced shake and flash, text size, graphics, your own options |
+| `settings.js` | The Settings screen: volumes, reduced shake and flash, text size, graphics, your own options. `style: 'console'` puts them in sections with every choice shown and the focused one explained |
+| `ui.js`, `fonts.js` | The standard look of a game's screens, PushPlay's own (dark ground, Chakra Petch and IBM Plex, embedded): the title with the game's key art, the pause panel with its stats, the results. `createTheme()` gives it the game's colours. New games start on it |
 | `prompts.js` | Button-prompt icons for the device in use |
 | `touch.js` | An on-screen stick and buttons for touch play |
 | `net.js`, `lobby.js` | Online games (`--online`): rooms, synced state and a lobby through PushPlay's relay |

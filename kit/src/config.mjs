@@ -16,7 +16,7 @@ export const KIT_VERSION = 32
 export const RUNTIME_HEADER = `// ${brand.slug} runtime v`
 /** Matches the header whatever the product was called when the file was written. */
 export const RUNTIME_HEADER_RE = /^\/\/ \S+ runtime v/
-export const RUNTIME_FILES = ['input.js', 'menu.js', 'fit.js', 'audio.js', 'save.js', 'settings.js', 'prompts.js', 'touch.js']
+export const RUNTIME_FILES = ['input.js', 'menu.js', 'fit.js', 'audio.js', 'save.js', 'settings.js', 'prompts.js', 'touch.js', 'ui.js', 'fonts.js']
 /** Party games' runtime modules (templates/party), refreshed the same way in games that have party.js. */
 export const PARTY_RUNTIME_FILES = ['party.js', 'party-lobby.js', 'qr.js', 'controller.js', 'controller-layouts.js', 'phone-menus.js']
 /** Party runtime modules only some games have (templates/party-motion): refreshed where present, never added. */

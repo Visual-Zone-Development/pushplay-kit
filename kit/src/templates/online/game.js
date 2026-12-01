@@ -9,6 +9,7 @@ import { createAudio } from './audio.js'
 import { createSettings } from './save.js'
 import { createSettingsScreen } from './settings.js'
 import { drawPrompts } from './prompts.js'
+import { createTheme, createUI } from './ui.js'
 import { createLobby } from './lobby.js'
 import { createNet } from './net.js'
 import { createTouchControls } from './touch.js'
@@ -42,7 +43,9 @@ const TUNING = { speed: 420, radius: 24 }
 /** Text sizes: phone text stays at 32px or more (the check's phone pass measures every fillText). */
 const UI = PHONE ? 1.35 : 1
 const PROMPT_SIZE = PHONE ? 44 : 24
-const MENU_WIDTH = Math.min(PHONE ? 560 : 420, MIN_W - 120)
+// The game's look: the kit's theme with this game's colours over it. ui draws the title and pause.
+const theme = createTheme({ accent: '#ffb547', info: '#5cc8ff' })
+const ui = createUI({ fit, input, settings, theme, name: '{{NAME}}', minText: PHONE ? 32 : 0 })
 const COLORS = ['#ffb547', '#5ad1ff', '#ff6b8a', '#7dff8a', '#c18cff', '#ffe066', '#ff9f43', '#9aa3b5']
 
 const net = createNet({ minPlayers: {{MIN_PLAYERS}}, maxPlayers: {{MAX_PLAYERS}} })
@@ -58,13 +61,19 @@ const state = {
 window.__game = { state, TUNING, net, settings, get titleMenu() { return titleMenu }, get pauseMenu() { return pauseMenu }, get pauseButton() { return pauseButton() } }
 const debug = new URLSearchParams(location.search).has('debug')
 
-const menuOptions = { x: W / 2, width: MENU_WIDTH, height: PHONE ? 80 : 64, gap: PHONE ? 18 : 14 }
 const titleMenu = createMenu(
   [
-    { id: 'play', label: 'Play online' },
-    { id: 'settings', label: 'Settings' }
+    {
+      id: 'play',
+      label: 'Play online',
+      verb: 'Play',
+      get description() {
+        return `With ${net.maxPlayers > 2 ? `up to ${net.maxPlayers} players` : 'a friend'}: start a room, or join one with its code.`
+      }
+    },
+    { id: 'settings', label: 'Settings', secondary: true }
   ],
-  { ...menuOptions, y: H / 2 + 20 }
+  { style: 'console' }
 )
 // No Restart: the match belongs to everyone in the room. Quitting leaves it.
 const pauseMenu = createMenu(
@@ -73,17 +82,14 @@ const pauseMenu = createMenu(
     { id: 'settings', label: 'Settings' },
     { id: 'title', label: 'Quit to title' }
   ],
-  { ...menuOptions, y: H / 2 - 40 }
+  { style: 'console' }
 )
-const settingsScreen = createSettingsScreen({ settings, audio, x: W / 2, y: 190, width: Math.min(680, MIN_W - 80) })
+const settingsScreen = createSettingsScreen({ settings, audio, style: 'console', name: '{{NAME}}' })
 
-/** Centre the menus on the screen's current shape. */
+/** Follow the screen's shape (ui.js places the menus). */
 function layout() {
   W = fit.w
   H = fit.h
-  titleMenu.place({ x: W / 2, y: H / 2 + 20 })
-  pauseMenu.place({ x: W / 2, y: H / 2 - 40 })
-  settingsScreen.place({ x: W / 2, y: PHONE ? fit.safe.top + (H > W ? 190 : 150) : Math.max(190, H / 2 - 245) })
 }
 layout()
 fit.onResize(layout)
@@ -208,10 +214,8 @@ function play(dt) {
   net.setInput({ x: dx, y: dy })
 }
 
-const font = (weight, px) => `${weight} ${Math.round(px * UI * settings.data.textScale)}px system-ui, sans-serif`
+const font = (weight, px) => ui.font('display', weight, px * UI)
 const promptSize = () => PROMPT_SIZE * settings.data.textScale
-/** The title, sized to fit the width of the space. */
-const titleFont = () => `800 ${Math.min(84, Math.floor(W / 8))}px system-ui, sans-serif`
 
 function draw() {
   const safe = fit.safe
@@ -222,36 +226,20 @@ function draw() {
   ctx.textBaseline = 'middle'
 
   if (state.screen === 'title') {
-    ctx.fillStyle = '#eef0f5'
-    ctx.font = titleFont()
-    ctx.fillText('{{NAME}}', W / 2, H / 2 - 150)
-    ctx.font = font(500, 26)
-    ctx.fillStyle = '#9aa3b5'
-    ctx.fillText(`Play with ${net.maxPlayers > 2 ? `up to ${net.maxPlayers} players` : 'a friend'} online`, W / 2, H / 2 - 70)
-    titleMenu.draw(ctx, font(600, 30))
-    drawPrompts(ctx, input, [['a', 'Choose'], ['menu', 'Pause in game']], { x: W / 2, y: H - safe.bottom - 40, size: promptSize() })
+    ui.title(ctx, { menu: titleMenu, subtitle: `Play with ${net.maxPlayers > 2 ? `up to ${net.maxPlayers} players` : 'a friend'} online.` })
   } else if (state.screen === 'settings') {
-    settingsScreen.draw(ctx, { font: font(600, 28) })
-    drawPrompts(ctx, input, [['left', 'Change'], ['b', 'Back']], { x: W / 2, y: H - safe.bottom - 40, size: promptSize() })
+    settingsScreen.draw(ctx, { ui })
   } else {
     drawPlay()
     if (state.screen === 'lobby') lobby.draw(ctx, W, H)
     if (state.screen === 'paused') {
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'
-      ctx.fillRect(0, 0, W, H)
-      ctx.fillStyle = '#eef0f5'
-      ctx.font = font(700, 60)
-      ctx.fillText('Paused', W / 2, H / 2 - 150)
-      if (net.status === 'reconnecting') {
-        ctx.font = font(500, 26)
-        ctx.fillStyle = '#ffb547'
-        ctx.fillText('Reconnecting…', W / 2, H / 2 - 95)
-      } else if (net.status === 'playing') {
-        ctx.font = font(500, 26)
-        ctx.fillStyle = '#9aa3b5'
-        ctx.fillText('The match goes on without you until you resume', W / 2, H / 2 - 95)
-      }
-      pauseMenu.draw(ctx, font(600, 30))
+      const status =
+        net.status === 'reconnecting'
+          ? { tone: 'info', text: 'Reconnecting…' }
+          : net.status === 'playing'
+            ? { tone: 'muted', text: 'The match goes on', detail: 'without you until you resume' }
+            : null
+      ui.pause(ctx, { menu: pauseMenu, status })
     }
   }
   ctx.restore()
@@ -292,15 +280,7 @@ function drawPlay() {
     }
     touch.draw(ctx)
     // Pause button: two bars, top-right, clear of the outermost 32px.
-    const b = pauseButton()
-    ctx.fillStyle = 'rgba(255,255,255,0.12)'
-    ctx.beginPath()
-    ctx.roundRect(b.x, b.y, b.w, b.h, 12)
-    ctx.fill()
-    ctx.fillStyle = '#eef0f5'
-    ctx.fillRect(b.x + 18, b.y + 16, 7, 24)
-    ctx.fillRect(b.x + 31, b.y + 16, 7, 24)
-    if (!touch.visible) drawPrompts(ctx, input, [['menu', 'Pause']], { x: W / 2, y: H - safe.bottom - 40, size: promptSize() })
+    ui.pauseButton(ctx, pauseButton())
   }
 }
 
