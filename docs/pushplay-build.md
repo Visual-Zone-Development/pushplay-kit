@@ -468,8 +468,8 @@ Each folder holds the program and every file it needs beside it. With no web bui
 
 | Kind of game | What is checked |
 |---|---|
-| **Every game** | The manifest is valid; `inputs` is there; art files that are named exist; every `entry` exists. A missing `description` or `tags`, and art that is still the starter's placeholder, are ⚠ notes: the game still passes. |
-| **A web build** (your own engine, or an engine's export) | Must not crash, must not request the internet, must not open `alert` / `confirm` dialogs, must have no missing files, and must show a picture within 30 seconds (a loading screen counts). Pausing and menus are only reported (⚠), never failed. Nothing inside an exported folder is scanned. An `F10` binding in your own JavaScript is only pointed out. |
+| **Every game** | The manifest is valid; `inputs` is there; art files that are named exist; every `entry` exists. A missing `description` or `genres`, a tag on none of the lists, and art that is still the starter's placeholder are ⚠ notes: the game still passes. |
+| **A web build** (your own engine, or an engine's export) | Must not crash, must not request the internet, must not open `alert` / `confirm` dialogs, must have no missing files, and must show a picture within 30 seconds (a loading screen counts). Pausing and menus are only reported (⚠), never failed. Nothing inside an exported folder is scanned. An `F10` binding in your own JavaScript is only pointed out. What the phone app's content policy would block (inline scripts, `eval`, iframes; see [Phones](#phones)) is a ⚠. |
 | **A JavaScript game on the runtime files** | All of the above within 3 seconds, plus every play pass: a controller, keyboard only (Enter starts, Esc pauses), mouse only, touch, a 16:9 window at 2× pixels, and for a `phone` game a touch-only pass at phone size. A pass fails the game only for an input it lists in `inputs`; for one it leaves out, it is a ⚠ note. The 16:9 pass also notes (⚠) a game that shows bars there. See [The runtime files](#the-runtime-files-optional-javascript-only). |
 | **A native build** | The entry exists in its folder and is a real program for that platform. It is not played. |
 | **No web build** | `art.cover` and `art.hero` are required: there is no screenshot to make them from. |
@@ -486,7 +486,9 @@ The messages you are most likely to see:
 | `after 30s the screen is still one flat color. The game should show something (a loading screen counts) while it starts` | Draw a loading screen straight away. If the game never starts, look for `the game crashed: …` or `missing file: … (404)` above it. A threaded engine export needs `"web": { "isolated": true }`. |
 | `missing file: <path> (404)` | The page asks for a file that isn't in the build folder. Check the path and its upper and lower case. |
 | ⚠ `add a "description" of 1–3 sentences (at least 20 characters)` | Write it in `pushplay.json` before you share the game. |
-| `add "tags" (1–8 lowercase genre and style words, e.g. ["arcade", "space"]) so players can filter the library` (⚠) | Add them before you share the game. |
+| ⚠ `add "genres" (1–3 from the list in the build guide, the main one first, e.g. ["arcade"]) so players can find the game by genre` | Pick them from [Genres, modes and tags](#genres-modes-and-tags) before you share the game. |
+| ⚠ `"3d" isn’t on PushPlay's lists, so players never see it` | Use a genre or a tag from the lists. A word about how it's played together goes in `modes`, and a control in `inputs` (the check says which). |
+| ⚠ `on phones the PushPlay app blocks inline scripts …` (or `eval() and new Function()`, or `iframes`) | The game plays in the launcher but wouldn't start in the phone app. Move the code into a `.js` file the page loads, build without `eval`, and draw in the game instead of an iframe. See [Phones](#phones). |
 | `add "inputs": the ways the whole game, menus included, plays …` / `"inputs" is empty, so nothing plays the game` | Add the ones the game really plays with. A game played with phones alone lists `["phones"]`, or `["phones", "motion"]`. |
 | `"inputs" lists "phones", but the game doesn't take them` | Make it a party game (`"party": true`) or add phones as controllers, or remove `"phones"`. |
 | `"inputs" lists "motion", which needs "phones" in "inputs" and the kit's motion.js` | List `"phones"` too and use `motion.js` (`pushplay new-game <id> --party --controller motion`), or remove `"motion"`. |
@@ -594,6 +596,8 @@ From a PushPlay release the launcher installs the native build for the device wh
 ## Phones
 
 The phone app plays web builds: of games listed on Discover, and of any repo you link in it (Library → Add game → Connect GitHub, or a public repo by its address), exactly as the launcher does. A game marked `"web": { "isolated": true }` is served isolated there too, as in the launcher. Pre-compressed files (`.br`, `.gz`) are not supported in the phone app.
+
+**The phone app is stricter about what a page may run.** It serves every game with a content security policy: the game's own files only (plus PushPlay's relay for an online or party game), **no inline `<script>`** with code in it and no `onclick`-style attributes, **no `eval()` or `new Function()`**, and no iframes. WebAssembly is fine. The launcher doesn't enforce this, so a game can play there and not start on a phone. The check serves every web build with the same policy, reporting only, and adds a ⚠ for each kind of thing a phone would block. Most engines' web exports already follow it; for your own page, put the code in a `.js` file the page loads.
 
 A game earns the **Phone** label when it is laid out for a phone, plays with touch alone and says so in the manifest:
 

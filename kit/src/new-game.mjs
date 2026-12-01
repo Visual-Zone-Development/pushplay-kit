@@ -242,7 +242,7 @@ if (party) {
   if (controller === 'motion') log(`     Motion: const motion = createMotion(party) from motion.js; motion.update(dt) each frame, then motion.of(id).tilt / .wheel / .swings. See ${DOCS_URL}#party-games`)
 }
 const target = single ? '' : ` ${id}`
-log(`  2. Before you share it: fill in "description" and "tags" in ${at}${MANIFEST_FILE} (keep only the inputs that suit the game${party ? `; a game played with phones alone lists just ${controller === 'motion' ? '"phones" and "motion"' : '"phones"'}` : ''}),`)
+log(`  2. Before you share it: fill in "description" and "genres" (and "tags", if any fit) in ${at}${MANIFEST_FILE} (keep only the inputs that suit the game${party ? `; a game played with phones alone lists just ${controller === 'motion' ? '"phones" and "motion"' : '"phones"'}` : ''}),`)
 log(`     and replace ${at}art/cover.svg and hero.svg with real art. It plays without them.`)
 log(`  3. ${CMD} dev${target}   → play it in a browser (add ?debug to the URL for the state overlay)`)
 log(`  4. ${CMD} check${target} → must pass for the game to be published (it plays the game with each input it lists and says what is wrong)`)
