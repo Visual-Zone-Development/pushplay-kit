@@ -20,7 +20,7 @@ The end-to-end tests in `kit.test.mjs` leave the TV pass out (`KIT_SKIP_TV`), ex
 
 The runtime files start with `// <slug> runtime vN — shared runtime file, replaced by update-runtime; don't edit`, where N is the kit version that shipped them.
 
-**Copies of the launcher's files.** `src/manifest.schema.json`, `src/kit-index.schema.json` and `src/categories.json` are the launcher's published schemas and lists (it is what reads manifests and indexes, so it defines them; the check names dropped tags by `categories.json`); `src/relay-rooms.mjs`, `src/relay-shell.mjs` and `src/relay-public/` are the hosted relay's room logic and join page, used by the local relay in `dev` and the check. They come from the launcher's repo (`packages/shared/schema/`, `apps/relay/`). Copy them again when they change there, bump `KIT_VERSION` and rebuild.
+**Copies of the launcher's files.** `src/manifest.schema.json`, `src/kit-index.schema.json` and `src/categories.json` are the launcher's published schemas and lists (it is what reads manifests and indexes, so it defines them; the check names dropped tags by `categories.json`); `src/relay-rooms.mjs`, `src/relay-shell.mjs`, `src/relay-pose.mjs` and `src/relay-public/` are the hosted relay's room logic, join page and the join page's body-tracking files (`relay-pose.mjs` fetches the pose model and WebAssembly once into `~/.cache/pushplay/pose`, checked against pinned SHA-256s), used by the local relay in `dev` and the check. They come from the launcher's repo (`packages/shared/schema/`, `apps/relay/`). Copy them again when they change there, bump `KIT_VERSION` and rebuild.
 
 ## How games get it
 
@@ -50,6 +50,13 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 ## Headless browser
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
+
+## v35: phones as cameras
+
+- New runtime file `party-camera.js` (optional, like `motion.js`: `update-runtime` refreshes it where a game has the kit's copy). `createPartyCamera(party)` turns what each phone's join page sends (33 body points a reading, never a picture) into one camera per player, in the same shapes as a webcam tracker, timed on each phone's clock and smoothed.
+- `party.js`, `controller.js`, `controller-layouts.js` (v35): readings arrive as `party.on('cam')` (relay and direct link); `party.toCamera()` for the clock check; `controller.camera`; the shared `camera` layout (status, where the player stands in the picture, which parts are in view; no knocks).
+- The join page and the local relay (copies of pushplay#124): `relay-public/phone-camera.js`, `pose-wire.js`, `relay-pose.mjs` serving `/pose/v1/` from `~/.cache/pushplay/pose`. The phone screen under the camera preview is sized outright.
+- The check: a game whose camera is on the phones (`"camera"` and `"phones"`, or the manifest's `camera`) must be a party game with `party-camera.js`. `new-game --party --controller camera`. `update-runtime` gives every party game `net.js`.
 
 ## v34: one pause button
 
@@ -126,6 +133,7 @@ The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a
 - `motion.js` is now a runtime file, refreshed by `update-runtime` where a game has the kit's copy. `party-controllers/pad.html` and `motion.html` are gone: they are the `pad` and `motion` layouts.
 - `new-game`: `--controller <layout>|custom` (default `classic`; only `custom` writes a `controller.html`), and `--phones` for a plain game with a "Connect a phone" screen. `update-runtime` adds the phone files to a game that imports `./phone-pads.js`.
 - `controllers.mjs` (`pushplay controllers`): a gallery of every layout, running the real phone page, with what the game reads.
+- `party-camera.js` (`templates/party-camera/`), the `camera` layout and the join page's `phone-camera.js`: **phones as cameras**. Each phone's join page tracks its player's body and sends only body points; the TV reads one camera per phone. Unit-tested in `party-camera.test.mjs` with a simulated body; end to end in `phone-camera.test.mjs` with two headless phones on Chromium's fake webcam (it fetches the pose files and MediaPipe's sample photo once, and skips offline).
 - `party.js` and the join page (`relay-public/shell.js`, copied from the launcher repo's relay): the **direct link**. A phone's input also takes a WebRTC data channel to the game where both can open one, numbered so the first copy wins and the relay copy is a free fallback. `createParty({ direct, stun })`, `party.players[i].link`. Tested with two real browsers in `direct-link.test.mjs`.
 - `check.mjs`: a party game on a layout must get a phone's button press into `party.pad(id)`; a `phone-pads.js` game must let a headless phone join and move `input.pads`. Such games get a relay pass like party games.
 

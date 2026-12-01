@@ -10,5 +10,6 @@ kit/dist/phone-pads-test/
 kit/dist/direct-link-test/
 kit/dist/controller-fit-test/
 kit/dist/phone-handoff-test/
+kit/dist/phone-camera-test/
 
 __pycache__/
