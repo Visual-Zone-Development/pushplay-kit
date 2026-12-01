@@ -54,7 +54,11 @@ The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a
 ## v35: menu rows that keep still
 
 - `menu.js` (v35): in `style: 'console'`, a row keeps its height and label size whether it is focused or not, so nothing moves as the focus does. The focused item's `description` (up to two lines) and `chips` show in a fixed place under the rows, reserved whenever any item has them, so the menu's height doesn't change either. New `menu.detailRect()` (that place) and `menu.height`. Row menus (`direction: 'row'`) and the classic look are unchanged.
-- Games that update their runtime files: a menu with descriptions is now taller by that reserved place and its focused row shorter; nothing else needs changing. (v34 is the number an open change for phones as cameras holds.)
+- Games that update their runtime files: a menu with descriptions is now taller by that reserved place and its focused row shorter; nothing else needs changing. (v34 is the one-pause-button change below.)
+
+## v34: one pause button
+
+- `ui.js`: `ui.pauseButton()` calls the launcher's `ownPauseButton()` the first time it draws, and the launcher stops showing its ≡ over that game: inside PushPlay a kit game had both its own pause button and the launcher's in the top-right corner. Launchers before pushplay's `ownPauseButton` ignore the call.
 
 ## v33: the standard screens
 

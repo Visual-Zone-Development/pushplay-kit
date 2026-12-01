@@ -531,6 +531,7 @@ Inside the launcher a game must work offline and without dialogs. To keep analyt
 | `quit()` | Close the game and go back to the library |
 | `restart()` | Restart the game |
 | `onPause(cb)`, `onResume(cb)` | Called when the launcher pauses and resumes the game |
+| `ownPauseButton()` | The game draws its own on-screen pause button (with Quit to library in its pause menu): the launcher then hides its ≡ button for mouse and touch, so the two don't sit in the same corner. The kit's `ui.pauseButton()` calls it. Launchers before this ignore it |
 | `phonesWaiting` | How many phones were connected as the launcher's remote when the game started (a game that takes phones opens its room at once when this is above 0) |
 | `phoneRoom({ code } \| null)` | Tell the launcher the four-letter code of the game's phone room when it opens, and `null` when it closes: the launcher sends its remote phones in, and back when it closes or the game ends. Optional for a game on PushPlay's relay: the launcher also hears a party's room from the relay itself |
 | `device` | `{ kind, performance }`: what the game is running on, set before the game's scripts run. `kind` is `'tv'`, `'tablet'`, `'phone'`, `'handheld'` or `'desktop'`. `performance` is `'low'` or `'normal'`: see *Slow devices* below. The mobile app sets it too. Older launchers and apps don't |
