@@ -436,6 +436,29 @@
         "pattern": "^[a-z0-9][a-z0-9 &'-]{0,23}$"
       }
     },
+    "genres": {
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,32}$"
+      }
+    },
+    "modes": {
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "single",
+          "local-coop",
+          "online-coop",
+          "local-versus",
+          "online-versus",
+          "phones"
+        ]
+      }
+    },
     "players": {
       "type": "string",
       "maxLength": 16

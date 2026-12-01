@@ -90,7 +90,7 @@ Run `pushplay check` after each milestone and fix every ✗.
 - **Manifest:**
   - `description`: what you do and why it's fun, 1–3 sentences.
   - `players`, `version`.
-  - `tags` (the check notes their absence; never ship without them): 2–5 lowercase genre/style words, reusing tags other games already use; add `online multiplayer` for online games and `party` for party games.
+  - `genres` (the check notes their absence; never ship without them): 1–3 from the list in the build guide's *Genres, modes and tags*; `modes` for every way it's played together (`online-coop`, `local-versus`, `phones`…); and optionally `tags` from the curated list only (the check names any word that will be dropped).
   - `inputs` (required): the inputs the whole game is playable with; drop `"mouse"` or `"touch"` only when gameplay genuinely can't, and say so on the title screen.
   - `online` if the game is networked (the `--online` scaffold sets it), or `party` for a party game (`--party` sets it), or `phone: { orientation }` for a phone game (`--phone` sets it; it needs `"touch"` in `inputs`).
 - **Art** (use the `cover-art` skill):

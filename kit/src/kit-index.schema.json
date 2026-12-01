@@ -56,6 +56,18 @@
               "type": "string"
             }
           },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "inputs": {
             "anyOf": [
               {

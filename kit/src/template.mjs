@@ -13,7 +13,7 @@ export const TEMPLATE_GAME = {
   id: 'my-game',
   name: 'My Game',
   description: 'A starter game: a title screen, a pause menu and settings that work with every input. Make it yours.',
-  tags: ['starter']
+  genres: ['casual']
 }
 
 /** The command line as people without the kit installed run it. */
@@ -78,7 +78,7 @@ if (process.argv[1] && import.meta.filename === resolve(process.argv[1])) {
   // before anything is changed. Its art stays the placeholder new-game writes.
   const manifestPath = join(out, MANIFEST_FILE)
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  writeFileSync(manifestPath, JSON.stringify({ ...manifest, description: TEMPLATE_GAME.description, tags: TEMPLATE_GAME.tags }, null, 2) + '\n')
+  writeFileSync(manifestPath, JSON.stringify({ ...manifest, description: TEMPLATE_GAME.description, genres: TEMPLATE_GAME.genres }, null, 2) + '\n')
   writeFileSync(join(out, 'README.md'), templateReadme())
   log(`Wrote the template repo to ${out}`)
 }

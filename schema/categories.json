@@ -1,0 +1,384 @@
+{
+  "$comment": "Generated from packages/shared/src/categories.ts (npm run schema). ADR 0015 and 0025 in the website repo.",
+  "genres": [
+    {
+      "slug": "action",
+      "label": "Action"
+    },
+    {
+      "slug": "adventure",
+      "label": "Adventure"
+    },
+    {
+      "slug": "arcade",
+      "label": "Arcade"
+    },
+    {
+      "slug": "card-and-board",
+      "label": "Card & board"
+    },
+    {
+      "slug": "casual",
+      "label": "Casual"
+    },
+    {
+      "slug": "fighting",
+      "label": "Fighting"
+    },
+    {
+      "slug": "horror",
+      "label": "Horror"
+    },
+    {
+      "slug": "party",
+      "label": "Party"
+    },
+    {
+      "slug": "platformer",
+      "label": "Platformer"
+    },
+    {
+      "slug": "puzzle",
+      "label": "Puzzle"
+    },
+    {
+      "slug": "racing",
+      "label": "Racing"
+    },
+    {
+      "slug": "rhythm",
+      "label": "Rhythm"
+    },
+    {
+      "slug": "rpg",
+      "label": "RPG"
+    },
+    {
+      "slug": "shooter",
+      "label": "Shooter"
+    },
+    {
+      "slug": "simulation",
+      "label": "Simulation"
+    },
+    {
+      "slug": "sports",
+      "label": "Sports"
+    },
+    {
+      "slug": "strategy",
+      "label": "Strategy"
+    },
+    {
+      "slug": "survival",
+      "label": "Survival"
+    },
+    {
+      "slug": "trivia-and-word",
+      "label": "Trivia & word"
+    },
+    {
+      "slug": "educational",
+      "label": "Educational"
+    }
+  ],
+  "tagGroups": [
+    {
+      "group": "Mood",
+      "tags": [
+        {
+          "slug": "cozy",
+          "label": "Cozy"
+        },
+        {
+          "slug": "relaxing",
+          "label": "Relaxing"
+        },
+        {
+          "slug": "funny",
+          "label": "Funny"
+        },
+        {
+          "slug": "spooky",
+          "label": "Spooky"
+        },
+        {
+          "slug": "hard",
+          "label": "Hard"
+        },
+        {
+          "slug": "fast-paced",
+          "label": "Fast-paced"
+        },
+        {
+          "slug": "wholesome",
+          "label": "Wholesome"
+        }
+      ]
+    },
+    {
+      "group": "Look",
+      "tags": [
+        {
+          "slug": "pixel-art",
+          "label": "Pixel art"
+        },
+        {
+          "slug": "retro",
+          "label": "Retro"
+        },
+        {
+          "slug": "hand-drawn",
+          "label": "Hand-drawn"
+        },
+        {
+          "slug": "low-poly",
+          "label": "Low-poly"
+        },
+        {
+          "slug": "minimalist",
+          "label": "Minimalist"
+        },
+        {
+          "slug": "cute",
+          "label": "Cute"
+        },
+        {
+          "slug": "neon",
+          "label": "Neon"
+        }
+      ]
+    },
+    {
+      "group": "Setting",
+      "tags": [
+        {
+          "slug": "sci-fi",
+          "label": "Sci-fi"
+        },
+        {
+          "slug": "space",
+          "label": "Space"
+        },
+        {
+          "slug": "fantasy",
+          "label": "Fantasy"
+        },
+        {
+          "slug": "nature",
+          "label": "Nature"
+        },
+        {
+          "slug": "underwater",
+          "label": "Underwater"
+        },
+        {
+          "slug": "city",
+          "label": "City"
+        },
+        {
+          "slug": "medieval",
+          "label": "Medieval"
+        }
+      ]
+    },
+    {
+      "group": "Play",
+      "tags": [
+        {
+          "slug": "roguelike",
+          "label": "Roguelike"
+        },
+        {
+          "slug": "physics",
+          "label": "Physics"
+        },
+        {
+          "slug": "building",
+          "label": "Building"
+        },
+        {
+          "slug": "exploration",
+          "label": "Exploration"
+        },
+        {
+          "slug": "story-rich",
+          "label": "Story rich"
+        },
+        {
+          "slug": "turn-based",
+          "label": "Turn-based"
+        },
+        {
+          "slug": "short-sessions",
+          "label": "Short sessions"
+        },
+        {
+          "slug": "level-editor",
+          "label": "Level editor"
+        },
+        {
+          "slug": "procedural",
+          "label": "Procedural"
+        }
+      ]
+    }
+  ],
+  "modes": [
+    "single",
+    "local-coop",
+    "online-coop",
+    "local-versus",
+    "online-versus",
+    "phones"
+  ],
+  "words": {
+    "arena-shooter": {
+      "genre": "shooter"
+    },
+    "board": {
+      "genre": "card-and-board"
+    },
+    "board-game": {
+      "genre": "card-and-board"
+    },
+    "bullet-hell": {
+      "genre": "shooter"
+    },
+    "camera": {
+      "control": "camera"
+    },
+    "card": {
+      "genre": "card-and-board"
+    },
+    "card-game": {
+      "genre": "card-and-board"
+    },
+    "cards": {
+      "genre": "card-and-board"
+    },
+    "co-op": {
+      "mode": "coop"
+    },
+    "competitive": {
+      "mode": "versus"
+    },
+    "coop": {
+      "mode": "coop"
+    },
+    "cooperative": {
+      "mode": "coop"
+    },
+    "couch-co-op": {
+      "mode": "coop"
+    },
+    "driving": {
+      "genre": "racing"
+    },
+    "first-person-shooter": {
+      "genre": "shooter"
+    },
+    "football": {
+      "genre": "sports"
+    },
+    "fps": {
+      "genre": "shooter"
+    },
+    "golf": {
+      "genre": "sports"
+    },
+    "gyro": {
+      "control": "motion"
+    },
+    "kart": {
+      "genre": "racing"
+    },
+    "local-co-op": {
+      "mode": "coop"
+    },
+    "local-versus": {
+      "mode": "versus"
+    },
+    "motion": {
+      "control": "motion"
+    },
+    "motion-controls": {
+      "control": "motion"
+    },
+    "music": {
+      "genre": "rhythm"
+    },
+    "online-co-op": {
+      "mode": "coop"
+    },
+    "online-versus": {
+      "mode": "versus"
+    },
+    "party-game": {
+      "genre": "party"
+    },
+    "pixel": {
+      "tag": "pixel-art"
+    },
+    "platforming": {
+      "genre": "platformer"
+    },
+    "puzzles": {
+      "genre": "puzzle"
+    },
+    "pvp": {
+      "mode": "versus"
+    },
+    "quiz": {
+      "genre": "trivia-and-word"
+    },
+    "racer": {
+      "genre": "racing"
+    },
+    "roguelite": {
+      "tag": "roguelike"
+    },
+    "shmup": {
+      "genre": "shooter"
+    },
+    "shoot-em-up": {
+      "genre": "shooter"
+    },
+    "sim": {
+      "genre": "simulation"
+    },
+    "soccer": {
+      "genre": "sports"
+    },
+    "tilt": {
+      "control": "motion"
+    },
+    "tower-defense": {
+      "genre": "strategy"
+    },
+    "trivia": {
+      "genre": "trivia-and-word"
+    },
+    "twin-stick": {
+      "genre": "shooter"
+    },
+    "twin-stick-shooter": {
+      "genre": "shooter"
+    },
+    "versus": {
+      "mode": "versus"
+    },
+    "vs": {
+      "mode": "versus"
+    },
+    "webcam": {
+      "control": "camera"
+    },
+    "word": {
+      "genre": "trivia-and-word"
+    },
+    "words": {
+      "genre": "trivia-and-word"
+    }
+  }
+}
