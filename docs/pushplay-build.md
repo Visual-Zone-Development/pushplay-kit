@@ -2,6 +2,8 @@
 
 PushPlay is a launcher for a Steam Deck, a Legion Go, a PC and a phone. It follows a game's GitHub repo and plays its builds. This page is everything PushPlay needs from a game, whatever the game is made with: Godot, Unity, GameMaker, Rust, Love2D, Ren'Py, plain JavaScript or anything else that produces a web page or a program.
 
+The same rules, laid out as developer docs with the field, genre, tag and art tables generated from this repo's schema files, are at [pushplay.gg/docs](https://pushplay.gg/docs). This page stays the complete reference.
+
 ## Start here: what do you have?
 
 PushPlay needs a build it can use. Nothing else: no particular engine, no library, and no files of ours in your repo beyond a manifest, two pictures and (only if you want checked builds) one small workflow file. Your normal release stays exactly as it is.
