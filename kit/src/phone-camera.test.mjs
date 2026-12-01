@@ -186,6 +186,16 @@ describe('phones as cameras', () => {
       // The phone screen hears how it's going, and shows the preview's skeleton.
       await expect.poll(() => p.frame().evaluate(() => [window.controller.camera.state, window.controller.camera.seen]), { timeout: 5000 }).toEqual(['on', true])
       expect(await p.page.locator('#cam').isVisible()).toBe(true)
+      // The phone screen fills the space under the preview (an iframe keeps 150px unless sized outright).
+      const fit = await p.page.evaluate(() => {
+        const stage = document.getElementById('stage').getBoundingClientRect()
+        const cam = document.getElementById('cam').getBoundingClientRect()
+        const frame = document.querySelector('#stage iframe').getBoundingClientRect()
+        return { gap: Math.round(stage.bottom - frame.bottom), top: Math.round(frame.top - cam.bottom), height: Math.round(frame.height) }
+      })
+      expect(fit.gap).toBe(0)
+      expect(Math.abs(fit.top)).toBeLessThanOrEqual(1)
+      expect(fit.height).toBeGreaterThan(300)
       // Everything the phone fetched came from the relay: no model or WebAssembly from another host.
       expect([...p.hosts].filter((h) => h !== relay.joinBase && !h.startsWith('data:') && !h.startsWith('blob:') && h !== 'null')).toEqual([])
       expect([...p.hosts]).toContain(relay.joinBase)

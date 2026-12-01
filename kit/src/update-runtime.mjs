@@ -27,7 +27,7 @@ for (const game of listGames()) {
   const has = (f) => existsSync(join(codeDir, f))
   const phones = has('phone-pads.js') || /from\s+['"]\.\/phone-pads\.js['"]/.test(has('game.js') ? readFileSync(join(codeDir, 'game.js'), 'utf8') : '')
   const party = has('party-lobby.js') || (has('party.js') && !phones)
-  const online = has('net.js') || phones
+  const online = has('net.js') || phones || party // party.js builds on net.js
   const onlineFiles = online ? ONLINE_RUNTIME_FILES.filter((f) => f === 'net.js' || existsSync(join(codeDir, f))) : []
   // Optional party files (motion.js, party-camera.js) are refreshed when the game has them and they carry the header.
   const optional = party ? PARTY_OPTIONAL_FILES.filter((f) => existsSync(join(codeDir, f)) && RUNTIME_HEADER_RE.test(readFileSync(join(codeDir, f), 'utf8'))) : []

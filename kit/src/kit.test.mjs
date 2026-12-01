@@ -629,6 +629,8 @@ describe('build kit', () => {
     expect(readFileSync(join(root, 'games/kit-motion/motion.js'), 'utf8')).toBe(tree['templates/party-motion/motion.js'])
     expect(readFileSync(join(root, 'games/kit-motion/party-camera.js'), 'utf8')).toBe(tree['templates/party-camera/party-camera.js'])
     expect(existsSync(join(root, 'games/old-party/party-camera.js'))).toBe(false)
+    // party.js builds on net.js, so a party game always gets it.
+    expect(readFileSync(join(root, 'games/old-party/net.js'), 'utf8')).toBe(tree['templates/online/net.js'])
   })
 
   it('promote makes the new repo from the game and the one workflow file, with no template', () => {
