@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v32 — replaced by `update-runtime`; don't edit, extend from game.js.
+// {{SLUG}} runtime v33 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // The kit's standard look for a game's screens: the title, the pause panel and the results,
 // drawn the way PushPlay's own launcher looks (dark ground, Chakra Petch titles, IBM Plex text,

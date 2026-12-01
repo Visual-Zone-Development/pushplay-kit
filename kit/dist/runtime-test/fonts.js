@@ -1,4 +1,4 @@
-// pushplay runtime v32 — replaced by `update-runtime`; don't edit.
+// pushplay runtime v33 — replaced by `update-runtime`; don't edit.
 //
 // The fonts of the kit's standard screens (ui.js), embedded so a game never fetches them:
 // Chakra Petch 600 and 700, IBM Plex Sans 400, 500 and 600, IBM Plex Mono 600, Latin subset,

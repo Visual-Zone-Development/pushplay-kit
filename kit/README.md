@@ -51,11 +51,11 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
-## v32: the standard screens
+## v33: the standard screens
 
 - New runtime files `ui.js` and `fonts.js` (added to `RUNTIME_FILES`, so `update-runtime` brings them to existing games, which keep their look until they use them). `ui.js` draws a game's title, pause panel and results in PushPlay's own look, themed per game (`createTheme`, the title's key-art callback, pause and results stats); `fonts.js` embeds Chakra Petch and IBM Plex (Latin, OFL 1.1) as data URLs, so nothing is fetched.
-- `menu.js` (v32): `style: 'console'` rows (description, chips, verb, secondary items under a rule) and `direction: 'row'` buttons with the launcher's focus ring, stacking when they don't fit. `rect(i)` follows the layout, so the check still finds the first item. The classic look is unchanged and still the default for `createMenu`.
-- `settings.js` (v32): `style: 'console'`, settings in sections (Sound, Display, Accessibility, the game's own) with every choice shown and the focused one explained; tall screens get tabs. Nothing runs off the screen any more: rows scroll inside the panel.
+- `menu.js` (v33): `style: 'console'` rows (description, chips, verb, secondary items under a rule) and `direction: 'row'` buttons with the launcher's focus ring, stacking when they don't fit. `rect(i)` follows the layout, so the check still finds the first item. The classic look is unchanged and still the default for `createMenu`.
+- `settings.js` (v33): `style: 'console'`, settings in sections (Sound, Display, Accessibility, the game's own) with every choice shown and the focused one explained; tall screens get tabs. Nothing runs off the screen any more: rows scroll inside the panel.
 - The three starters (`static`, `online`, `party`) use them, with no prompt row along the bottom. Every size respects the TV pass's 15 px and a phone game's 32 px.
 
 ## v31: camera games

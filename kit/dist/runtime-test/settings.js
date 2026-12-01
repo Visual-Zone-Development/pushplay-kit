@@ -1,4 +1,4 @@
-// pushplay runtime v32 — replaced by `update-runtime`; don't edit, extend from game.js.
+// pushplay runtime v33 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // A ready-made settings screen (master / music / SFX volume, reduced screen shake, text size,
 // graphics) built on menu.js, so it works with every input. Reachable from the title and the
