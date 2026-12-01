@@ -503,6 +503,14 @@
         ]
       },
       "uniqueItems": true
+    },
+    "camera": {
+      "type": "string",
+      "enum": [
+        "device",
+        "phones",
+        "both"
+      ]
     }
   },
   "required": [

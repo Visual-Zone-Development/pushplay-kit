@@ -4,7 +4,7 @@
 // join a party game in development.
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { networkInterfaces } from 'node:os'
+import { homedir, networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
@@ -13,6 +13,7 @@ import { WebSocketServer } from 'ws'
 const here = (file) => join(import.meta.dirname, file)
 const { Relay } = await import(pathToFileURL(here('relay-rooms.mjs')).href)
 const { shellHandler } = await import(pathToFileURL(here('relay-shell.mjs')).href)
+const { poseFiles } = await import(pathToFileURL(here('relay-pose.mjs')).href)
 const SHELL_DIR = here('relay-public')
 const BRAND = JSON.parse(readFileSync(here('brand.json', 'brand.json'), 'utf8'))
 
@@ -35,6 +36,12 @@ export function devRelay(manifest, { phonePads = false } = {}, port = 5174) {
   return null
 }
 
+/**
+ * Where the join page's body-tracking files (phone cameras) are kept on this machine: fetched there
+ * the first time a phone asks, about 21 MB, then reused by every game (relay-pose.mjs).
+ */
+export const POSE_DIR = process.env.PUSHPLAY_POSE_DIR || join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'pushplay', 'pose')
+
 /** This machine's address on the local network, for phones on the same Wi-Fi. */
 export function lanAddress() {
   for (const list of Object.values(networkInterfaces())) for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal) return a.address
@@ -51,8 +58,9 @@ export async function startLocalRelay(port = 0, { lan = false } = {}) {
   let base = ''
   const relay = new Relay({ onTraffic: (n) => (stats.bytes += n), joinUrl: (code) => `${base}/j/${code}` })
   const shell = shellHandler(SHELL_DIR, BRAND)
+  const pose = poseFiles(POSE_DIR, { log: { info: (m) => console.log(m), warn: (m) => console.warn(m) } })
   const server = createServer(async (req, res) => {
-    if (!(await shell(req, res))) res.writeHead(404).end()
+    if (!(await shell(req, res)) && !(await pose.handle(req, res))) res.writeHead(404).end()
   })
   const wss = new WebSocketServer({ server })
   wss.on('connection', (ws, req) => {

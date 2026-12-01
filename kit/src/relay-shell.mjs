@@ -42,8 +42,11 @@ export function shellHandler(dir, brand) {
       headers['content-security-policy'] =
         "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: data:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'"
     } else if (ext === '.html') {
-      headers['content-security-policy'] = `default-src 'self'; connect-src 'self' ws://${host} wss://${host}; frame-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'`
+      // 'wasm-unsafe-eval': body tracking's WebAssembly (phone-camera.js, served from /pose/ here).
+      headers['content-security-policy'] = `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' ws://${host} wss://${host}; frame-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'`
       headers['x-frame-options'] = 'DENY'
+      // The camera is for this page alone (phone-camera.js), never a game's controller frame.
+      headers['permissions-policy'] = 'camera=(self), microphone=()'
     }
     res.writeHead(200, headers).end(req.method === 'HEAD' ? undefined : body)
     return true
