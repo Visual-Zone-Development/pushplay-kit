@@ -18,6 +18,7 @@ import { createAudio } from './audio.js'
 import { createSettings } from './save.js'
 import { createSettingsScreen } from './settings.js'
 import { drawPrompts } from './prompts.js'
+import { createTheme, createUI } from './ui.js'
 import { createParty } from './party.js'
 import { createPartyLobby, drawJoinBadge } from './party-lobby.js'
 import { createPhoneMenus } from './phone-menus.js'
@@ -67,12 +68,23 @@ const state = {
 window.__game = { state, TUNING, party, settings, get titleMenu() { return titleMenu }, get pauseMenu() { return pauseMenu }, get pauseButton() { return pauseButton() } }
 const debug = new URLSearchParams(location.search).has('debug')
 
+// The game's look: the kit's theme with this game's colours over it. ui draws the title and pause.
+const theme = createTheme({ accent: '#ffb547', info: '#5cc8ff' })
+const ui = createUI({ fit, input, settings, theme, name: '{{NAME}}' })
+
 const titleMenu = createMenu(
   [
-    { id: 'play', label: 'Start a party' },
-    { id: 'settings', label: 'Settings' }
+    {
+      id: 'play',
+      label: 'Start a party',
+      verb: 'Start',
+      get description() {
+        return `${party.minPlayers}–${party.maxPlayers} players join with their phones.`
+      }
+    },
+    { id: 'settings', label: 'Settings', secondary: true }
   ],
-  { y: H / 2 + 20 }
+  { style: 'console' }
 )
 const pauseMenu = createMenu(
   [
@@ -80,17 +92,14 @@ const pauseMenu = createMenu(
     { id: 'settings', label: 'Settings' },
     { id: 'title', label: 'End party' }
   ],
-  { y: H / 2 - 40 }
+  { style: 'console' }
 )
-const settingsScreen = createSettingsScreen({ settings, audio })
+const settingsScreen = createSettingsScreen({ settings, audio, style: 'console', name: '{{NAME}}' })
 
-/** Centre the menus on the screen's current shape. */
+/** Follow the screen's shape (ui.js places the menus). */
 function layout() {
   W = fit.w
   H = fit.h
-  titleMenu.place({ x: W / 2, y: H / 2 + 20 })
-  pauseMenu.place({ x: W / 2, y: H / 2 - 40 })
-  settingsScreen.place({ x: W / 2, y: Math.max(190, H / 2 - 245) })
 }
 layout()
 fit.onResize(layout)
@@ -252,7 +261,7 @@ function playUpdate(dt) {
   }
 }
 
-const font = (weight, px) => `${weight} ${Math.round(px * settings.data.textScale)}px system-ui, sans-serif`
+const font = (weight, px) => ui.font('display', weight, px)
 
 function draw() {
   ctx.save()
@@ -262,29 +271,14 @@ function draw() {
   ctx.textBaseline = 'middle'
 
   if (state.screen === 'title') {
-    ctx.fillStyle = '#eef0f5'
-    ctx.font = font(800, 84)
-    ctx.fillText('{{NAME}}', W / 2, H / 2 - 150)
-    ctx.font = font(500, 26)
-    ctx.fillStyle = '#9aa3b5'
-    ctx.fillText(`A party game for ${party.minPlayers}–${party.maxPlayers} players: join with your phone`, W / 2, H / 2 - 70)
-    titleMenu.draw(ctx, font(600, 30))
-    drawPrompts(ctx, input, [['a', 'Choose'], ['menu', 'Pause in game']], { size: 24 * settings.data.textScale })
+    ui.title(ctx, { menu: titleMenu, subtitle: `A party game for ${party.minPlayers}–${party.maxPlayers} players. Join with your phone.` })
   } else if (state.screen === 'settings') {
-    settingsScreen.draw(ctx, { font: font(600, 28) })
-    drawPrompts(ctx, input, [['left', 'Change'], ['b', 'Back']], { size: 24 * settings.data.textScale })
+    settingsScreen.draw(ctx, { ui })
   } else if (state.screen === 'lobby') {
     lobby.draw(ctx, W, H)
   } else {
     drawPlay()
-    if (state.screen === 'paused') {
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'
-      ctx.fillRect(0, 0, W, H)
-      ctx.fillStyle = '#eef0f5'
-      ctx.font = font(700, 60)
-      ctx.fillText('Paused', W / 2, H / 2 - 150)
-      pauseMenu.draw(ctx, font(600, 30))
-    }
+    if (state.screen === 'paused') ui.pause(ctx, { menu: pauseMenu, stats: [{ label: 'Players', value: party.players.length }] })
   }
   ctx.restore()
   if (debug) drawDebug()
@@ -322,15 +316,7 @@ function drawPlay() {
   ctx.restore()
 
   drawJoinBadge(ctx, party, 32, H - 90)
-  const b = pauseButton()
-  ctx.fillStyle = 'rgba(255,255,255,0.12)'
-  ctx.beginPath()
-  ctx.roundRect(b.x, b.y, b.w, b.h, 12)
-  ctx.fill()
-  ctx.fillStyle = '#eef0f5'
-  ctx.fillRect(b.x + 18, b.y + 16, 7, 24)
-  ctx.fillRect(b.x + 31, b.y + 16, 7, 24)
-  drawPrompts(ctx, input, [['menu', 'Pause']], { size: 22 * settings.data.textScale })
+  ui.pauseButton(ctx, pauseButton())
 }
 
 /** ?debug: live state in the corner. Add whatever helps while tuning. */

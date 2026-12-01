@@ -432,7 +432,8 @@ describe('build kit', () => {
     expect(small.status, small.output).toBe(0)
     const tinyDir = join(root, 'games/tiny')
     expect(readFileSync(join(tinyDir, 'game.js'), 'utf8')).toContain('const MIN_W = 1280')
-    write(join(tinyDir, 'game.js'), readFileSync(join(tinyDir, 'game.js'), 'utf8').replace('const UI = PHONE ? 1.35 : 1', 'const UI = 0.9'))
+    // Deck-sized text: no phone minimum for the standard screens, and a smaller HUD.
+    write(join(tinyDir, 'game.js'), readFileSync(join(tinyDir, 'game.js'), 'utf8').replace('const UI = PHONE ? 1.35 : 1', 'const UI = 0.9').replace('minText: PHONE ? 32 : 0', 'minText: 0'))
     const tm = JSON.parse(readFileSync(join(tinyDir, MANIFEST_FILE), 'utf8'))
     write(join(tinyDir, MANIFEST_FILE), { ...tm, description: 'A phone game with text that is too small to read.', tags: ['arcade'] })
     write(join(tinyDir, 'art/cover.svg'), SVG)

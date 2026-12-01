@@ -10,6 +10,17 @@ For a JavaScript game built on the runtime files.
 - Use it for **every** menu: title, pause, settings, game over, level select. A custom menu must do all of the above, including touch.
 - Inside the launcher, a menu with a `resume` item (the pause menu) gets **Quit to library** added at the end by itself (see below). Don't add your own.
 
+## The standard screens (`ui.js`)
+
+New games start on the kit's standard look, PushPlay's own: use it unless the game's design asks for its own look. The structure is the same in every game; the game gives it its theme.
+
+- `const theme = createTheme({ accent, info, … })` (colours over PushPlay's; `display`, `body`, `mono` name other fonts if the game bundles its own) and `const ui = createUI({ fit, input, settings, theme, name, tagline, minText: PHONE ? 32 : 0 })`.
+- Menus are `createMenu(items, { style: 'console' })`. Items can carry `description` (one line), `chips` (`['60 sec', { text: 'Best 340', accent: true }]`), `verb` (the word beside the button, default Select) and `secondary: true` (Settings and the like, smaller, under a rule). Use getters for text that changes (a best score, `input.label('a')`).
+- Each frame, by screen: `ui.title(ctx, { menu, art: drawKeyArt, status })`, where `drawKeyArt(ctx, rect)` draws the game's key art (what the game is about, large, in its colours) into the right side, or the top on a tall screen; `ui.pause(ctx, { menu, title, stats: [{ label, value, accent }], status })` after drawing the game; `ui.results(ctx, { menu, score, badge: 'New best', line, stats, aside })`, with the results menu `createMenu(items, { style: 'console', direction: 'row' })` and an item `{ button: 'b' }` for the one B does. `aside(ctx, rect)` draws something of the game's on the right (a chart, the map).
+- Settings: `createSettingsScreen({ settings, audio, style: 'console', name, extra })`; give each extra item a `section` (default 'Game') and a `description`, and draw it with `settingsScreen.draw(ctx, { ui })`.
+- The screens place their menus and follow the screen's shape (side by side on a wide screen, stacked on a tall one), so the game needs no menu layout code. The on-screen pause button: `ui.pauseButton(ctx, rect)`.
+- No prompt row along the bottom: the button that does the focused thing is drawn beside it, for a controller or a keyboard only.
+
 ## Leaving your game
 
 Players must always be able to get back to their library, including people who never read a hint. There are two ways out, and a game on the runtime files has both without writing any code:

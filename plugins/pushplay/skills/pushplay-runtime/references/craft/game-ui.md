@@ -14,6 +14,7 @@ The general `game-ui` skill covers the audit questions, HUD rules, onboarding by
 ## Menus
 
 - Every menu is `createMenu()` from `menu.js`: title, pause, settings, game over, level select, shop. That gives controller, keyboard, mouse and touch for free.
+- The standard look is `ui.js` with `createMenu(items, { style: 'console' })` (*The standard screens* in the `pushplay-rules` skill's [menus-and-exit.md](../../../pushplay-rules/references/menus-and-exit.md)). Polish a game's screens through its theme and its key art rather than by drawing new menus: the title's `art` callback, the pause `stats`, the results `stats`, `line` and `aside`.
 - The pause menu stays exactly **Resume, Restart, Settings, Quit to title**.
 - Menus that end at the bottom leave room for the launcher's extra "Quit to library" row.
 - Use `menu.selected` and `menu.items` for custom drawing: a panel shape, a highlight bar, a small easing on selection change.
