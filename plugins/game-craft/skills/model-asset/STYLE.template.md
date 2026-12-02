@@ -57,7 +57,7 @@ Read before every build. Add a row whenever the user or the critic catches a mis
 
 | What went wrong | Rule now | Why |
 |---|---|---|
-| <e.g. a rowing boat built as one brown box> | <boats have a hull with a sheer line, seats and oars> | <a boxy boat reads as a crate at play size> |
+| <e.g. a tree built as a ball on a stick> | <trees have a flared trunk, branches and foliage in clusters> | <a ball on a stick reads as a lollipop at play size> |
 
 ## Animation
 Motion follows the game's physics and rules (see DESIGN.md). Timing tokens every asset uses:

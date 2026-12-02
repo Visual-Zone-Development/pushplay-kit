@@ -20,7 +20,7 @@ Before designing, look at 2–3 games that already nail the feel you're after. T
    |---|---|---|---|
    | Vampire Survivors | auto-attack + pick-1-of-3 upgrades; screen fills with chaos by minute 8 | a choice every few seconds, and power you can watch grow on screen | runs are 30 min, ours are 8; screen clutter, so cap particles for a handheld |
 
-   The *why* column matters most. Asked for "naval combat like Black Flag", an agent builds cannons; asked for "the anticipation and commitment of manoeuvring a whole ship to line up a broadside", it builds the fun.
+   The *why* column matters most. Asked for "jumping like Celeste", an agent adds a jump; asked for "a jump that forgives you, still working a moment after you leave the ledge, so hard levels feel fair rather than cruel", it builds the fun.
 
 4. **Add your twist.** State what makes this game *not* a clone: the theme, one new mechanic, or a new combination.
 

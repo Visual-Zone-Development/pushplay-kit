@@ -62,11 +62,11 @@ Write an **Environment style** block in STYLE.md, one per area or biome if they 
   pickups and hazards highest contrast and most saturated. Run the squint test (section 5).
 - **Landmarks:** every area has one thing you can navigate by (a tower, a giant tree, a coloured door, a
   planet). Vary the silhouette, not just the colour.
-- **A place worth going to** (a game with several areas, islands, worlds or tracks): each one has its own
+- **A place worth going to** (a game with several areas, levels, worlds or tracks): each one has its own
   silhouette from a distance, a reason to go there (something only it has: a shop, a route, a secret, a
-  view), and one memorable way in (through an arch, behind a waterfall, between giant bones). Eight
+  view), and one memorable way in (through a gate, across a bridge, down a lift). Eight
   variations of one shape read as one place. Brief the feeling on arrival, not only the parts: a build that
-  matches the words can still be dull (a dome of sand with some huts on it is technically an island).
+  matches the words can still be dull (a flat field with a few trees on it is technically a forest).
 - **Distance as time:** space areas by how long the trip takes, not by units. It should be long enough to
   enjoy the journey and short enough that it never feels like a commute; in an open world that is often a
   minute or a few. If travel becomes a chore, shorten it or give it something to do.

@@ -57,7 +57,7 @@ The short version; [props.md](references/props.md) has the detail.
    Fix its top problems until the prop reaches its target score.
 6. **Buildings, fences and anything in bulk come from a generator script** with parameters and a seed, as
    `buildings.py` shows. Never send them to an image-to-3D generator. Tune the generator on one building until
-   it reaches its target score, then generate the street. Many variants of a set (ships, islands) can share
+   it reaches its target score, then generate the street. Many variants of a set (vehicles, houses, trees) can share
    one generator, with a table of sizes and features for each, so that each still has its own silhouette.
 
 ## 3. Characters from a generator

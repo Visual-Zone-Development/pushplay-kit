@@ -69,7 +69,7 @@ section 0, then go to *Changing one existing asset*. **animate-asset** (motion) 
 6. **Gameplay reads**: what it must communicate (team, danger, hitbox size, facing, state) and how.
 7. **Feeling and identity**: one line on what the player should feel when they see it, and the one thing that
    makes it this asset and not one of its siblings. A build that matches every word of a brief can still be
-   dull: a dome of sand with some huts on it is technically an island.
+   dull: a box with a roof on it is technically a house.
 
 ## 3. Block out, check the silhouette
 
@@ -131,7 +131,7 @@ still be recognisable and say what it is for).
 
 Captures go to the scratchpad or a temp folder, never into the repo.
 
-**A set of similar assets** (islands, ships, enemies, buildings, set pieces): build **one** to its
+**A set of similar assets** (enemies, buildings, trees, vehicles, set pieces): build **one** to its
 target score first and get the user's yes. Write what it taught into STYLE.md (shared parts, proportions,
 mistakes), then build the rest from it, each with its own silhouette and reason to exist. Building them all at
 once copies every early mistake across the whole set, and eight variations of one shape read as one asset.
@@ -173,8 +173,8 @@ finds neither.
 - Update STYLE.md: the catalogue row (file, reference in words, status, score) and any new shared rule, with
   the reason for it.
 - Add every mistake the user or the critic caught that could happen again to STYLE.md's *Mistakes to avoid*,
-  with the rule that prevents it: a rowing boat built as one brown box becomes "boats have a hull with a
-  sheer line, seats and oars". Every session reads that list before it builds.
+  with the rule that prevents it: a tree built as a ball on a stick becomes "trees have a flared trunk,
+  branches and foliage in clusters". Every session reads that list before it builds.
 - Check motion if it moves (animate-asset).
 - Add a line to DESIGN.md's changelog.
 - Keep the old version reachable while the user decides (e.g. `<id>Old`), then remove it.
@@ -212,4 +212,4 @@ STYLE.md change with the user).
 - Painted detail reads better at small sizes than tiny shapes.
 - Domes and spheres read as pillows; flatter plates with a rim read as armour.
 - An agent keeps a size rule even when following it makes the asset worse. Write each rule with its reason
-  ("islands small, so they're a minute's sail apart"), so the critic and the user can see when to change it.
+  ("doors 1.5× the player's height, so every character fits through"), so the critic and the user can see when to change it.

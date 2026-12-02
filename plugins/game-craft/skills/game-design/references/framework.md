@@ -114,19 +114,20 @@ Before adding goals, enemies or menus, the **core verb alone** should feel good.
 ## Turning a feature into fun
 
 An agent can follow a brief to the letter and still make something boring. A feature says what the game has;
-fun comes from why it feels good. For each borrowed idea, write down the feeling it creates ("the
-anticipation of lining up a broadside", not "cannons") and design toward that feeling. These patterns show up
-again and again in games people love:
+the fun is in how it feels to use. For each borrowed idea, write down the feeling it creates ("the tension of a
+jump you only just make", not "jumping"; "the panic of the last ten seconds", not "a timer") and design toward
+that feeling. These patterns turn up in well-loved games of every genre. Use the ones that serve the game's fun
+targets:
 
-| Pattern | How it works | Fun |
-|---|---|---|
-| **The weapon is the body** | The player aims by moving: broadside cannons fire from the sides, a ram hits with the bow, a dash attack goes where you dash. Show where the attack will land (a band on the water, an arc, a ghost of the dash) so the skill is in getting there, not in guessing. | Challenge |
-| **Reward holding it right** | When the player holds a good state for a few seconds (full sail on a good wind, a perfect racing line, a long combo), the game says so with feel instead of a number: the camera eases back, the field of view widens, controls get heavier, the music swells. Easing back when they lose it is part of the reward. | Sensation |
-| **Variants that play differently** | Ships, characters, weapons and cars each change how you play, not only how big their numbers are: quick and nimble against heavy and slow to turn. A small one can beat a big one by using its weakness, for example by getting inside its turning circle. | Challenge, Expression |
-| **A reason to pick a fight** | Targets carry something the player can see before the fight (cargo, a key, a rare part), and some are not worth it. Fights become choices, not chores. | Challenge, Fantasy |
-| **Places worth going to** | Each place has its own silhouette on the horizon, a reason to visit (the only shop that sells guns, the charts the lighthouse keepers sell) and one memorable way in (sailing behind a waterfall into a sea cave). Seeing it should make the player want to go there. | Discovery |
-| **Distance as time** | Space places by how long the trip takes: long enough to enjoy the journey, short enough that it never becomes a commute. | Submission, Discovery |
-| **One rule-breaker** | One thing ignores the rules everything else follows (a ghost ship that sails against the wind with nobody at the wheel). Show it early and let the player leave it alone. It becomes a goal and a story. | Discovery, Narrative |
+| Pattern | How it works | For example | Fun |
+|---|---|---|---|
+| **Position is the skill** | The main action depends on where the player is and which way they face, so moving well *is* playing well. Show where the action will land before it happens (an aim line, a landing shadow, a range ring, a drop preview), so the skill is in getting there, not in guessing. | a dash attack that goes where you dash; a shot that only fires sideways; a falling block's preview; a golf shot's arc | Challenge |
+| **Reward a good state held** | When the player keeps something going for a few seconds (top speed, a clean streak, a combo), the game says so with feel rather than a number: the camera eases back, the view widens, the music adds a layer, the controls feel weightier. Losing it eases everything back, and that contrast is part of the reward. | a racing line held into a straight; a combo that changes the music; a rhythm streak that brightens the screen | Sensation |
+| **Variants that play differently** | Characters, vehicles, weapons, units or tools change how you play, not only how big their numbers are. Each has a strength and a weakness, so a small or cheap one can beat a big one by playing to its weakness. | a fast, fragile character against a slow, tough one; a short-range weapon that wins up close; a nimble car that wins on twisty tracks | Challenge, Expression |
+| **A reason to choose** | Optional fights, risks and detours show what they're worth before the player commits, and some aren't worth it. Choices replace chores. | an enemy carrying a visible key; a risky shortcut along a trail of coins; a chest behind a hard room | Challenge, Fantasy |
+| **Places worth going to** | Each area or level has a look you can recognise from a distance, something only it has (a shop, a route, a secret, a view) and one memorable way in. Seeing it should make the player want to go there. | a tower visible from the start; the only shop that sells a certain item; a level entered across a collapsing bridge | Discovery |
+| **Distance as time** | Space places, checkpoints and events by how long they take to reach, not by distance: long enough to enjoy the trip, short enough never to feel like a commute. | a checkpoint every 30–60 s in a platformer; a minute or two between towns in an open world | Submission, Discovery |
+| **One rule-breaker** | One thing ignores the rules everything else follows. Show it early and let the player leave it alone. It becomes a goal and a story. | an enemy nothing can hurt that roams the map; a door no key opens; a ship that sails against the wind | Discovery, Narrative |
 
-**Write the reason next to every limit.** "Islands are small" is a rule an agent will keep even when it makes
-the game feel wrong; "islands are small, so the next one is always in sight" lets anyone see when to change it.
+**Write the reason next to every limit.** "Levels are short" is a rule an agent will keep even when it makes
+the game feel wrong; "levels are short, so a failed attempt costs under a minute" lets anyone see when to change it.

@@ -48,8 +48,8 @@ You have: <the captures>, <the reference>, the game's STYLE.md, and these lines 
 Do not suggest code. Do not soften.
 ```
 
-The one-line description is often the most useful part. "A tidy round cake with a village on top" tells the
-builder more about what's wrong with an island than a list of parts does.
+The one-line description is often the most useful part. "A toy robot in a cape" tells the builder more about
+what's wrong with a hero than a list of parts does.
 
 ## The rubric
 
