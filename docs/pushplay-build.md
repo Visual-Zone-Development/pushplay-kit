@@ -800,7 +800,7 @@ It writes a working starter with title, pause and settings screens, the runtime 
 | File | What it does |
 |---|---|
 | `input.js` | One view of controller, keyboard, mouse and touch; button labels for the device in use; pause requests from the launcher |
-| `menu.js` | Menus that work with every input; adds "Quit to library" to the pause menu inside the launcher. `style: 'console'` is the standard look: square rows, the focused one raised with a straight accent bar and opened up to show its description |
+| `menu.js` | Menus that work with every input; adds "Quit to library" to the pause menu inside the launcher. `style: 'console'` is the standard look: square rows that keep their size and place, the focused one raised with a straight accent bar and its description shown under the rows |
 | `fit.js` | Scales a 1280×800 space (or a phone space) to any window; with `fill` the space grows to the screen's shape so there are no bars; safe areas; fewer pixels on a slow device |
 | `audio.js` | Master, music and SFX buses; generated tones and noise; bundled files; unlocks on first input, mutes on pause |
 | `save.js` | Versioned saves and the player's settings in `localStorage` under the game's id; the graphics quality starts from the device (`settings.data.quality`) |
