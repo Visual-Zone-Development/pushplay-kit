@@ -62,6 +62,14 @@ Write an **Environment style** block in STYLE.md, one per area or biome if they 
   pickups and hazards highest contrast and most saturated. Run the squint test (section 5).
 - **Landmarks:** every area has one thing you can navigate by (a tower, a giant tree, a coloured door, a
   planet). Vary the silhouette, not just the colour.
+- **A place worth going to** (a game with several areas, islands, worlds or tracks): each one has its own
+  silhouette from a distance, a reason to go there (something only it has: a shop, a route, a secret, a
+  view), and one memorable way in (through an arch, behind a waterfall, between giant bones). Eight
+  variations of one shape read as one place. Brief the feeling on arrival, not only the parts: a build that
+  matches the words can still be dull (a dome of sand with some huts on it is technically an island).
+- **Distance as time:** space areas by how long the trip takes, not by units. It should be long enough to
+  enjoy the journey and short enough that it never feels like a commute; in an open world that is often a
+  minute or a few. If travel becomes a chore, shorten it or give it something to do.
 - **Lead the eye:** paths, light, contrast and lines of props point toward the goal. Dead ends look like dead ends.
 - **Scale:** doors, steps, furniture and vehicles are sized to the characters (record the ratios in STYLE.md)
   and stay consistent across areas.
@@ -128,6 +136,10 @@ Recipes by camera, as starting points to adapt to the measured style:
    screen sits in 3 or fewer value bands, it is flat: push darks and lights apart.
 3. List the top 5 differences from the reference, biggest first: value structure > readability of walkable
    and blocked areas > palette > texture density and edges > detail. Fix, re-capture, repeat.
+   For a whole area or a landmark, also hand the captures to a critic who didn't build it (model-asset's
+   [critic.md](../model-asset/references/critic.md)) and stop at the target score in STYLE.md. **Finish one
+   area first:** get it to its target and the user's yes before building the others, because it sets the
+   standard the rest are built and judged against.
 4. Check scale against a character, every camera position the game uses, the largest and smallest
    areas, and frame time (performance-pass).
 5. Update STYLE.md and add a Changelog line to DESIGN.md.

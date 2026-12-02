@@ -52,8 +52,13 @@ The short version; [props.md](references/props.md) has the detail.
 4. **Check the assembly by numbers,** not only by eye:
    `check_assembly.py` prints the gap between each part and the part it attaches to (it must be 0), each part's
    size against the list, and the triangle count against the budget.
-5. **Buildings, fences and anything in bulk come from a generator script** with parameters and a seed, as
-   `buildings.py` shows. Never send them to an image-to-3D generator.
+5. **Have a critic score the assembled prop:** a reviewer that didn't build it gets the renders, the
+   reference and the game's `STYLE.md`, and nothing else (model-asset's [critic.md](../model-asset/references/critic.md)).
+   Fix its top problems until the prop reaches its target score.
+6. **Buildings, fences and anything in bulk come from a generator script** with parameters and a seed, as
+   `buildings.py` shows. Never send them to an image-to-3D generator. Tune the generator on one building until
+   it reaches its target score, then generate the street. Many variants of a set (ships, islands) can share
+   one generator, with a table of sizes and features for each, so that each still has its own silhouette.
 
 ## 3. Characters from a generator
 
@@ -74,7 +79,8 @@ The short version; [characters.md](references/characters.md), [rigging.md](refer
 7. **Pose and measure:** `pose_test.py` prints the longest stretched edge and how far each part moves per pose.
    Fix the tags and rules, run again, at most three rounds, then show what is left.
 8. **Write clips as code on this rig** and check them by numbers: `check_clips.py` (foot slide, the floor,
-   whether loops close).
+   whether loops close). Then have a critic score renders of the character and a strip of frames from
+   each clip (model-asset's critic.md).
 9. **Export and read it back:** `export_game.py`.
 
 ## The scripts

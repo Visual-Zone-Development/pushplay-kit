@@ -110,3 +110,23 @@ Many small games stop at the round loop. A meta loop (unlocks, upgrades, collect
 ### The 30-second fun test
 
 Before adding goals, enemies or menus, the **core verb alone** should feel good. Spend 30 seconds just moving, jumping or shooting in an empty room. If that isn't enjoyable, fix the feel first: acceleration, friction, response time, sound, animation. No amount of content fixes a dull verb.
+
+## Turning a feature into fun
+
+An agent can follow a brief to the letter and still make something boring. A feature says what the game has;
+fun comes from why it feels good. For each borrowed idea, write down the feeling it creates ("the
+anticipation of lining up a broadside", not "cannons") and design toward that feeling. These patterns show up
+again and again in games people love:
+
+| Pattern | How it works | Fun |
+|---|---|---|
+| **The weapon is the body** | The player aims by moving: broadside cannons fire from the sides, a ram hits with the bow, a dash attack goes where you dash. Show where the attack will land (a band on the water, an arc, a ghost of the dash) so the skill is in getting there, not in guessing. | Challenge |
+| **Reward holding it right** | When the player holds a good state for a few seconds (full sail on a good wind, a perfect racing line, a long combo), the game says so with feel instead of a number: the camera eases back, the field of view widens, controls get heavier, the music swells. Easing back when they lose it is part of the reward. | Sensation |
+| **Variants that play differently** | Ships, characters, weapons and cars each change how you play, not only how big their numbers are: quick and nimble against heavy and slow to turn. A small one can beat a big one by using its weakness, for example by getting inside its turning circle. | Challenge, Expression |
+| **A reason to pick a fight** | Targets carry something the player can see before the fight (cargo, a key, a rare part), and some are not worth it. Fights become choices, not chores. | Challenge, Fantasy |
+| **Places worth going to** | Each place has its own silhouette on the horizon, a reason to visit (the only shop that sells guns, the charts the lighthouse keepers sell) and one memorable way in (sailing behind a waterfall into a sea cave). Seeing it should make the player want to go there. | Discovery |
+| **Distance as time** | Space places by how long the trip takes: long enough to enjoy the journey, short enough that it never becomes a commute. | Submission, Discovery |
+| **One rule-breaker** | One thing ignores the rules everything else follows (a ghost ship that sails against the wind with nobody at the wheel). Show it early and let the player leave it alone. It becomes a goal and a story. | Discovery, Narrative |
+
+**Write the reason next to every limit.** "Islands are small" is a rule an agent will keep even when it makes
+the game feel wrong; "islands are small, so the next one is always in sight" lets anyone see when to change it.

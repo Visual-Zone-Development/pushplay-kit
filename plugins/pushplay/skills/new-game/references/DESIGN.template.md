@@ -65,9 +65,9 @@ Keyboard, mouse and touch equivalents come from `input.js` (see the controls tab
 - **Players:** <1 / 2–4 local via `input.pads[i]`, join by press>
 
 ## Inspirations
-| Game | Borrow | Change / avoid |
-|---|---|---|
-| | | |
+| Game | Borrow | Why it's fun (the feeling, not the feature) | Change / avoid |
+|---|---|---|---|
+| | | | |
 
 ## Art direction
 - **Style:** <a sheet from the `art-styles` skill, a variant of one, or the game's own>
@@ -121,7 +121,7 @@ Tailored from [complete-game.md](complete-game.md). Keep the fixed items; add th
 - [ ] Phone games only: manifest `phone.orientation`; HUD and tap targets inside `fit.safe` and out of the thumb zones; text ≥ 32px; on-screen controls hidden with a controller; `visibilitychange` pauses; phone pass green
 
 **Under the hood**
-- [ ] `TUNING`, clamped `dt`, `?debug` overlay, runtime files unedited, 60fps, no `tools/` / `mockups/` / `*.py` shipped, `pushplay check` green
+- [ ] `TUNING`, rules apart from drawing (bigger games), clamped `dt`, `?debug` overlay, runtime files unedited, 60fps, no `tools/` / `mockups/` / `*.py` shipped, `pushplay check` green
 
 ## Open questions / assumptions
 - …

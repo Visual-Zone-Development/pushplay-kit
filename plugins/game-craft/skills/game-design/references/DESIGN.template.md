@@ -66,9 +66,9 @@ List the game's actions by input. Keyboard, mouse and touch equivalents follow t
 - **Players:** <1 / 2–4 local, one controller each, join by press>
 
 ## Inspirations
-| Game | Borrow | Change / avoid |
-|---|---|---|
-| | | |
+| Game | Borrow | Why it's fun (the feeling, not the feature) | Change / avoid |
+|---|---|---|---|
+| | | | |
 
 ## Art direction
 - **Style:** <a sheet from the art-styles skill, a variant of one, or the game's own>
@@ -121,7 +121,7 @@ Tailored from definition-of-done.md in the `game-design` skill. Keep the fixed i
 - [ ] Phone games only: HUD and tap targets inside the safe area and out of the thumb zones; text ≥ 32px; on-screen controls hidden with a controller; going to the background pauses
 
 **Under the hood**
-- [ ] `TUNING`, clamped `dt`, a debug overlay behind the game's debug mode, 60fps, nothing shipped but the game, the project's checks green
+- [ ] `TUNING`, rules apart from drawing (bigger games), clamped `dt`, a debug overlay behind the game's debug mode, 60fps, nothing shipped but the game, the project's checks green
 
 ## Open questions / assumptions
 - …
