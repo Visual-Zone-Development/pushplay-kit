@@ -844,4 +844,25 @@ describe('ui.js: the standard screens', () => {
     expect(calls).toEqual(['own'])
     delete globalThis[brand.slug]
   })
+
+  it('lifts a tall title menu clear of the status line, and leaves a short one where it was', async () => {
+    const { createUI } = await load('ui.js', 'title-fit')
+    const { createMenu } = await load('menu.js')
+    // A canvas that draws nothing: every call answers, and text measures 10 px a letter.
+    const stub = new Proxy(function () {}, { get: (t, k) => (k === 'width' ? 100 : stub), apply: () => stub })
+    const ctx = new Proxy({ measureText: (s) => ({ width: String(s).length * 10 }) }, { get: (t, k) => (k in t ? t[k] : stub), set: (t, k, v) => ((t[k] = v), true) })
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} })
+    const ui = createUI({ fit: { w: 1280, h: 800, safe: { top: 0, right: 0, bottom: 0, left: 0 } }, input: { mode: 'mouse', label: (b) => b }, name: 'Game', tagline: 'A tagline.' })
+    const status = { text: 'Camera off' }
+    const statusY = 800 - 48
+    const row = (id) => ({ id, label: id, description: 'Two lines of what this does, long enough to wrap.', chips: ['60 SEC'] })
+    const tall = createMenu([row('a'), row('b'), row('c'), { id: 'd', label: 'd', secondary: true }, { id: 'e', label: 'e', secondary: true }], { style: 'console' })
+    ui.title(ctx, { menu: tall, status })
+    expect(tall.detailRect().y + tall.detailRect().h).toBeLessThan(statusY - 17)
+    const short = createMenu([{ id: 'play', label: 'Play' }, { id: 'settings', label: 'Settings', secondary: true }], { style: 'console' })
+    ui.title(ctx, { menu: short, status })
+    expect(short.rect(0).y).toBe(800 * 0.46)
+    HTMLCanvasElement.prototype.getContext = getContext
+  })
 })
