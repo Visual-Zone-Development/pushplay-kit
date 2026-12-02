@@ -51,6 +51,11 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v39: a title menu that fits
+
+- `ui.js` (v39): `ui.title` lifts the menu (never into the tagline) when its rows and the place for the focused row's description (v38's `menu.height`) would reach the status line or the screen's bottom edge. Since v38 a title menu with descriptions, chips and a `status` could run under the status line.
+- Games that update their runtime files: nothing to change.
+
 ## v38: menu rows that keep still
 
 - `menu.js` (v38): in `style: 'console'`, a row keeps its height and label size whether it is focused or not, so nothing moves as the focus does. The focused item's `description` (up to two lines) and `chips` show in a fixed place under the rows, reserved whenever any item has them, so the menu's height doesn't change either. New `menu.detailRect()` (that place) and `menu.height`. Row menus (`direction: 'row'`) and the classic look are unchanged.
