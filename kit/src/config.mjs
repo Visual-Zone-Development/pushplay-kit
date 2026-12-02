@@ -156,6 +156,31 @@ export const TV_PLAY_MS = 20_000
 export const TV_SETTLE_MS = 2000
 export const TV_SLOW_FPS = 24
 
+/**
+ * The content security policy the phone app serves every game with: a copy of gameCsp() in the
+ * launcher repo's apps/mobile/src/game-host/serve.ts (Visual-Zone-Development/pushplay), which is
+ * the source; change both together. No inline <script>, no eval or new Function, no iframes; only
+ * the game's own files, plus the relay for an online or party game (`relays`: the relay's
+ * addresses, wss:// and https://). The check serves a web build with it as report-only, so a
+ * game that breaks it still runs here and in the launcher, and gets a ⚠ for what phones would block.
+ */
+export function phonePolicy(relays = []) {
+  return [
+    `default-src 'self'`,
+    `script-src 'self' 'wasm-unsafe-eval'`,
+    `style-src 'self' 'unsafe-inline'`,
+    `img-src 'self' data: blob:`,
+    `media-src 'self' data: blob:`,
+    `font-src 'self' data:`,
+    `connect-src ${["'self'", ...relays].join(' ')}`,
+    `worker-src 'self' blob:`,
+    `frame-src 'none'`,
+    `object-src 'none'`,
+    `base-uri 'self'`,
+    `form-action 'none'`
+  ].join('; ')
+}
+
 /** Online games: the hosted relay (wss://), and the port of the local one `npm run dev` starts. */
 export const RELAY_URL = brand.relayUrl ?? ''
 export const LOCAL_RELAY_PORT = 5174

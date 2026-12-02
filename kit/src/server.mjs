@@ -49,9 +49,12 @@ export const ISOLATION_HEADERS = { 'cross-origin-opener-policy': 'same-origin', 
  * which mirrors how the launcher serves a game at the root of its own origin.
  * `files` serves fixed contents at exact paths (e.g. /__net.json), ahead of the mounts.
  * `isolated` adds the cross-origin isolation headers (a game with "web": { "isolated": true }).
+ * `policy` is sent as a report-only content security policy on the game's own HTML pages (the '/'
+ * mount): the phone app's policy (phonePolicy in config.mjs), so the browser reports what phones
+ * would block without blocking it here.
  * Returns { url, close, missing } where `missing` lists 404'd paths.
  */
-export async function serve(mounts, files = {}, { isolated = false } = {}) {
+export async function serve(mounts, files = {}, { isolated = false, policy = null } = {}) {
   const missing = []
   const prefixes = Object.keys(mounts).sort((a, b) => b.length - a.length)
   const server = createServer((req, res) => {
@@ -71,7 +74,13 @@ export async function serve(mounts, files = {}, { isolated = false } = {}) {
       return res.writeHead(404).end('Not found')
     }
     // CORS so art pages (rendered from about:blank) can load fonts from here.
-    res.writeHead(200, { ...fileHeaders(file), 'access-control-allow-origin': '*', ...(isolated ? ISOLATION_HEADERS : {}) })
+    const page = policy && prefix === '/' && /\.html?$/i.test(file)
+    res.writeHead(200, {
+      ...fileHeaders(file),
+      'access-control-allow-origin': '*',
+      ...(isolated ? ISOLATION_HEADERS : {}),
+      ...(page ? { 'content-security-policy-report-only': policy } : {})
+    })
     createReadStream(file).pipe(res)
   })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))

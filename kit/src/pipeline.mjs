@@ -4,7 +4,7 @@ import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, open
 import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
 import { chromium } from 'playwright'
-import { ART, ART_FONTS, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, RUNTIME_FILES, RUNTIME_HEADER_RE, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { ART, ART_FONTS, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
 import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesMotion, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
@@ -154,7 +154,9 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
   const motion = Boolean(webEntry && usesMotion(game.dir))
   let tv = tvSkipped('only web builds are played')
   const relay = webEntry && (net || manifest.party || phonePads) ? await startLocalRelay() : null
-  const server = await serve({ '/': out, '/__src/': game.dir, '/__fonts/': FONTSOURCE }, relay ? { '/__net.json': JSON.stringify({ url: relay.url }) } : {}, { isolated: manifest.web?.isolated })
+  // The game's pages carry the phone app's policy as report-only: what phones would block is a ⚠.
+  const policy = phonePolicy(relay ? [relay.url, relay.url.replace(/^ws/, 'http')] : [])
+  const server = await serve({ '/': out, '/__src/': game.dir, '/__fonts/': FONTSOURCE }, relay ? { '/__net.json': JSON.stringify({ url: relay.url }) } : {}, { isolated: manifest.web?.isolated, policy })
   try {
     if (webEntry) {
       const play = await playCheck(browser, server, out, webEntry, manifest, { kit, hints: kit || !prebuilt })
@@ -365,6 +367,25 @@ function runCommand(game, command) {
 const tail = (result) => `${result.stdout}\n${result.stderr}`.trim().split('\n').slice(-25).join('\n')
 
 /**
+ * What the phone app's policy (phonePolicy, sent report-only) would block, from a
+ * securitypolicyviolation event ({ directive, blocked }), as the game's ⚠. The same words for
+ * every report of one kind, so each is said once.
+ */
+export function phoneBlocks({ directive = '', blocked = '' }) {
+  const [what, fix] =
+    directive.startsWith('script-src') && blocked === 'eval'
+      ? ['eval() and new Function()', 'build without them (most bundlers and engine exports have a setting)']
+      : directive.startsWith('script-src') && blocked === 'inline'
+        ? ['inline scripts (a <script> with code in it, or an onclick-style attribute)', 'move the code into a .js file the page loads']
+        : directive === 'frame-src' || directive === 'child-src'
+          ? ['iframes', 'draw the content in the game instead']
+          : directive === 'connect-src'
+            ? ['connections to other addresses', `load only the game's own files (an online or party game may also reach ${brand.name}'s relay)`]
+            : [`${blocked || 'what this page loads'} (${directive || 'its content policy'})`, "load only the game's own files"]
+  return `on phones the ${brand.name} app blocks ${what}, so the game won't work there: ${fix}. It still plays in the launcher`
+}
+
+/**
  * Load the game like the launcher would and watch for crashes, missing files and internet use,
  * then make sure it can be played and paused with a controller, a keyboard and touch, and that
  * it fits a denser screen. Games exposing window.__game.state.screen get the strict version.
@@ -381,6 +402,21 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
   const reportFor = (input) => (text) => (promised(input) ? errors : warnings).push(text)
   const url = `${server.url}/${entry}`
   const offline = async (context) => {
+    // The game's pages carry the phone app's policy as report-only (serve's `policy`): each
+    // violation the browser reports becomes one ⚠, and the game runs on as it does in the launcher.
+    await context.exposeBinding('__kitPolicyReport', (_source, report) => {
+      const text = phoneBlocks(report)
+      if (!warnings.includes(text)) warnings.push(text)
+    })
+    await context.addInitScript(() => {
+      document.addEventListener(
+        'securitypolicyviolation',
+        (e) => {
+          if (e.disposition === 'report') void window.__kitPolicyReport?.({ directive: e.effectiveDirective, blocked: e.blockedURI })
+        },
+        true
+      )
+    })
     // A frame clock, so the passes time their input from the game's first frame rather than
     // from page load: on a slow CI runner the software renderer's first frame can take a second.
     // The game is judged as it runs inside the launcher, so the launcher's object is there: code
@@ -416,7 +452,8 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
   const watch = (page) => {
     page.on('pageerror', (err) => errors.push(`the game crashed: ${err.message}`))
     page.on('console', (msg) => {
-      if (msg.type() === 'error') warnings.push(`console error: ${msg.text().slice(0, 200)}`)
+      // The browser also logs each report-only violation; the policy's own ⚠ (above) says it.
+      if (msg.type() === 'error' && !/Content Security Policy/.test(msg.text())) warnings.push(`console error: ${msg.text().slice(0, 200)}`)
     })
     page.on('dialog', (dialog) => {
       errors.push(`the game opened a ${dialog.type()}() dialog, which blocks controller input; draw UI in the game instead`)
