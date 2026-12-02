@@ -51,6 +51,11 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v37: a camera that's turned off stays off
+
+- `party-camera.js` (v37): a phone's camera readings take the direct link, which doesn't keep order with the relay, so a reading sent just before the player turned the camera off could land after the "off" and show the camera as on again. The join page (`relay-public/phone-camera.js`, from pushplay) now numbers its state messages in the same sequence as its readings, and the TV drops any reading older than the latest state change.
+- `phone-camera.test.mjs` waits for a reading that has the body rather than reading once: a slow build box misses the body for a moment, and the TV drops it after 0.3 s.
+
 ## v35: phones as cameras
 
 - New runtime file `party-camera.js` (optional, like `motion.js`: `update-runtime` refreshes it where a game has the kit's copy). `createPartyCamera(party)` turns what each phone's join page sends (33 body points a reading, never a picture) into one camera per player, in the same shapes as a webcam tracker, timed on each phone's clock and smoothed.
