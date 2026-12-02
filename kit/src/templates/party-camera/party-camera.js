@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v35 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v37 — shared runtime file, replaced by update-runtime; don't edit
 // Phones as cameras, on the TV: each player stands their phone up facing them, the phone tracks
 // their body (on the phone: the join page runs the pose model) and sends only body points here,
 // never a picture. This turns them into one camera per player, in the same shapes as a webcam
@@ -280,6 +280,9 @@ export function createPartyCamera(party, options = {}) {
       return
     }
     if (typeof d.st === 'string') {
+      // Readings take the direct link, which doesn't keep order with this message (it comes
+      // through the relay): drop any reading sent before the change that arrives after it.
+      if (typeof d.q === 'number') c._q = Math.max(c._q, d.q)
       c.status = STATUS[d.st] ?? 'error'
       if (d.f === 'user' || d.f === 'environment') c.facing = d.f
       if (c.status !== 'ready') clearPerson(c)

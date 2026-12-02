@@ -168,6 +168,30 @@ describe('createPartyCamera', () => {
     expect(cameraMessage({ status: 'insecure' }, 'Ben')).toBe('Ben: the camera needs the https join page')
   })
 
+  it('stays off when a reading sent before the camera went off arrives after it (direct link vs relay)', () => {
+    const { cams, step, deliver, clock } = setup(['p1'])
+    const pt = () => (clock() + 123.456) * 1000 // now, on the phone's clock
+    step(30)
+    deliver('p1', { k: 'cam', st: 'on', q: 0 })
+    deliver('p1', { k: 'cam', q: 1, pt: pt(), a: 0.75, l: packPose(body()) })
+    step(5)
+    expect(cams.of('p1').ready).toBe(true)
+    // The phone sends reading 2 on the direct link, then turns off (through the relay, after reading 2)…
+    deliver('p1', { k: 'cam', st: 'off', q: 2 })
+    step(5)
+    // …and reading 2 lands late.
+    deliver('p1', { k: 'cam', q: 2, pt: pt(), a: 0.75, l: packPose(body()) })
+    step(5)
+    expect(cams.of('p1').status).toBe('off')
+    expect(cams.of('p1').person.seen).toBe(false)
+    // A reading after the next "on" counts again.
+    deliver('p1', { k: 'cam', st: 'on', q: 2 })
+    deliver('p1', { k: 'cam', q: 3, pt: pt(), a: 0.75, l: packPose(body()) })
+    step(5)
+    expect(cams.of('p1').ready).toBe(true)
+    expect(cams.of('p1').person.seen).toBe(true)
+  })
+
   it('counts nobody in the picture as not seen, and ignores anything that isn’t a reading', () => {
     const { cams, step, reading, deliver } = setup(['p1'])
     step(30)
