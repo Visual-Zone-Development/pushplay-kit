@@ -12,7 +12,7 @@ The project's own rules (its `AGENTS.md` or platform guide) decide the APIs, the
 - [ ] **Difficulty curve.** Early wins in the first minute, then a steady ramp. Something new (enemy type, hazard, mechanic, music layer) appears roughly every 30–60 seconds of play. No sudden spikes.
 - [ ] **Fair failure.** Threats are telegraphed and readable at the smallest target screen. When the player loses, it's clear why.
 - [ ] **Retry hook.** After game over, play again in **one press**, in under a second. Show the score, the best, "new best!", and near-miss feedback ("2 away from your best").
-- [ ] **Progression or variety.** At least one of: levels, unlocks, upgrades between runs, random runs (procedural layouts or seeds), a collection.
+- [ ] **Progression or variety.** At least one of: levels, unlocks, upgrades between runs, random runs (procedural layouts or seeds), a collection. Variants (characters, vehicles, weapons) differ in how they play, not only in their numbers.
 
 ## Feel
 
@@ -55,6 +55,7 @@ The project's own rules (its `AGENTS.md` or platform guide) decide the APIs, the
 ## Under the hood
 
 - [ ] **`TUNING` object** at the top of the game's code holds every gameplay number (speeds, timings, spawn rates, ramp). Later changes are then one-line edits.
+- [ ] **Rules apart from drawing** (any game bigger than one screen of arcade action: a world, physics, combat, trade): movement, collisions, combat and scoring run without the renderer and give the same result from the same seed, so tests and playtest bots check them in seconds. A test fails if the rules code imports drawing code. The same map data drives what is drawn and what collides, so the two can't drift apart.
 - [ ] **Delta-time movement**, clamped (one frame never counts for more than 1/20 s), so it plays the same at 60, 90 or 120 Hz.
 - [ ] **Debug overlay** behind a debug mode (a launch flag or build setting; in a web game, a `?debug` URL flag), and a debug hook that exposes the game's state and `TUNING` for tests and playtests.
 - [ ] **Steady 60fps** on the target device at its full resolution: no per-frame allocations in hot loops, capped particles.

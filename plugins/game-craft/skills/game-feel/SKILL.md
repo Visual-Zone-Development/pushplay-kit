@@ -36,6 +36,9 @@ Build a small helper set in the game's own code and use it everywhere:
 Rules:
 - One impact = several layers at once (stop + shake + flash + particles + sound). That's what makes it feel heavy.
 - Scale effects by importance: a pickup gets a sparkle and a chime; a boss kill gets everything.
+- Reward a good state **held**, not only single events: after a few seconds of full speed, a clean line or a
+  long combo, ease the camera back and widen the view (see `camera`), make the controls a little heavier and
+  let the music swell. Ease it all back when the player loses it.
 - Hit-stop, shake and particles all freeze while paused and reset on Restart.
 - Keep 60 fps at the target's full resolution: no per-frame blur or glow passes that cost a full-screen draw, pre-rendered glow sprites, reused particle objects.
 

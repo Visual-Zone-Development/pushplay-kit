@@ -1,6 +1,6 @@
 ---
 name: model-asset
-description: Create, rebuild or change a visual asset for a game in any engine or language, whether a character, creature, vehicle, building, prop, pickup, effect, tile or UI element, to match a reference or art direction, in any rendering style (shapes drawn in code, pixel-art sprites, vector art, 3D models, engine scenes, or the user's own files). Covers the game's STYLE.md, reference breakdown, silhouette and proportions, block-out, detail, render-and-compare rounds, and one focused change to an existing asset with before/after renders and nothing else touched. Use for "make a <thing>", "redo the <thing>", "match this reference", and edits such as "tweak", "recolour", "make the X bigger", "fix the Y on the Z". For motion use animate-asset; a canvas 2D game also loads canvas2d-assets, a three.js game threejs-models.
+description: Create, rebuild or change a visual asset for a game in any engine or language, whether a character, creature, vehicle, building, prop, pickup, effect, tile or UI element, to match a reference or art direction, in any rendering style (shapes drawn in code, pixel-art sprites, vector art, 3D models, engine scenes, or the user's own files). Covers the game's STYLE.md, rough concepts, reference breakdown, silhouette and proportions, block-out, detail, render-and-compare rounds scored by a critic who didn't build it, a set of similar assets built one first, and one focused change to an existing asset with before/after renders and nothing else touched. Use for "make a <thing>", "redo the <thing>", "match this reference", and edits such as "tweak", "recolour", "make the X bigger", "fix the Y on the Z". For motion use animate-asset; a canvas 2D game also loads canvas2d-assets, a three.js game threejs-models.
 ---
 
 # Model an asset
@@ -28,12 +28,13 @@ section 0, then go to *Changing one existing asset*. **animate-asset** (motion) 
 - `DESIGN.md`: what the game is, its camera and scale, what the player must read at a glance (hazards,
   pickups, enemies). An asset that looks great but reads wrong in play is wrong.
 - `STYLE.md` (create it from `STYLE.template.md` next to this file if the game has none): palette, shape
-  language, proportions, shared materials, animation timing, and the asset catalogue. Every choice you make
-  follows it; every new rule you establish goes into it.
+  language, proportions, shared materials, animation timing, target scores, the mistakes to avoid and the
+  asset catalogue. Every choice you make follows it; every new rule you establish goes into it. Read its
+  *Mistakes to avoid* before building anything.
 - How the game makes assets now (code, sprite files, engine scenes, model files): reuse its conventions (one
   function, file or scene per asset, shared palette and materials, existing helpers). Don't introduce a second way.
 
-## 1. Get the reference (user-provided only)
+## 1. Get the reference
 
 - **Pick the route by the object** before asking for anything: build what you could measure with a ruler
   (props, vehicles, buildings) in code or a modelling script; start what you would sculpt (characters,
@@ -43,8 +44,14 @@ section 0, then go to *Changing one existing asset*. **animate-asset** (motion) 
   top) at one scale, with no perspective and no shadows. A perspective sheet can only be guessed at, and every
   guessed number becomes a gap between parts.
 - Ask for screenshots, concept art or a sketch, ideally several angles/poses and one at play size. If there is
-  none, describe the target in words and get a yes before building (or, if the user said to go ahead, state the
-  description as an assumption and record it in STYLE.md).
+  none, make concepts (next point) or describe the target in words and get a yes before building (or, if the
+  user said to go ahead, state the description as an assumption and record it in STYLE.md).
+- **No reference for something big or important** (the player, a landmark, an area): make **2–3 rough
+  concepts** first, as different from each other as the brief allows. They can be block-outs at play size,
+  quick sketches drawn in code, or images from an image generator if the project uses one (say what it costs
+  and get a yes before any paid call). The user picks one and says what they like in the others. A choice made
+  at the concept stage takes minutes; the same choice after the detail is built costs a rebuild. Concepts stay
+  in the scratchpad, like references.
 - **Never commit reference images** (they are usually someone else's art). Look at them in the conversation; copy a
   file to the scratchpad only if you need it for a side-by-side. What the reference shows is recorded **in words** in
   STYLE.md's catalogue and in your breakdown.
@@ -60,6 +67,9 @@ section 0, then go to *Changing one existing asset*. **animate-asset** (motion) 
    and show the list to the user. A wrong number costs one line now and a rebuild later.
 5. **Detail split**: what is shape (geometry, outline) and what is painted/texture (lines, highlights, emblems).
 6. **Gameplay reads**: what it must communicate (team, danger, hitbox size, facing, state) and how.
+7. **Feeling and identity**: one line on what the player should feel when they see it, and the one thing that
+   makes it this asset and not one of its siblings. A build that matches every word of a brief can still be
+   dull: a box with a roof on it is technically a house.
 
 ## 3. Block out, check the silhouette
 
@@ -99,7 +109,7 @@ the eyes and the accessory. The game's art style decides how those forms are the
   handheld shows it physically smaller than a desktop window; a TV across the room loses fine detail the same way).
 - **Several views or frames where it matters:** the reference's angle plus a straight-on view; front, three-quarter,
   side and the game camera for 3D; every facing for directional sprites; each state (idle, damaged, selected); a
-  strip of frames if it moves.
+  strip of frames if it moves (stills hide motion: a flier can look right in every still and hang lifeless in play).
 
 **What to judge it against:** the reference, side by side at the same size; `STYLE.md` (palette, outline, light
 direction, proportions table); and the **silhouette at play size** (fill it with one colour, or squint: it must
@@ -112,9 +122,19 @@ still be recognisable and say what it is for).
    larger asset, stop after three rounds and show the user what is left. Build an asset with many parts one
    part per session, with small captures: redoing every picture on every fix fills the context before the
    asset is done.
-4. Show the user before/after (and the reference side by side) with the remaining gaps stated honestly.
+4. **Hand it to a critic who didn't build it** ([critic.md](references/critic.md)): a reviewer with a fresh
+   context that gets only the captures, the reference, STYLE.md and a brief that tells it to be harsh. It
+   describes the asset in one line, scores it out of 10 and lists the five biggest problems. Fix those, capture
+   again and send the new captures back. Stop at the target score in STYLE.md's *Review* table, or when two
+   rounds in a row gain less than a point: the last rounds cost the most and gain the least.
+5. Show the user before/after (and the reference side by side), the scores, and the remaining gaps stated honestly.
 
 Captures go to the scratchpad or a temp folder, never into the repo.
+
+**A set of similar assets** (enemies, buildings, trees, vehicles, set pieces): build **one** to its
+target score first and get the user's yes. Write what it taught into STYLE.md (shared parts, proportions,
+mistakes), then build the rest from it, each with its own silhouette and reason to exist. Building them all at
+once copies every early mistake across the whole set, and eight variations of one shape read as one asset.
 
 **How to get the capture,** best first:
 1. **A viewer in the project:** a small scene or page that shows one asset by id on a neutral background, with
@@ -150,7 +170,11 @@ finds neither.
 
 ## 6. Finish
 
-- Update STYLE.md: the catalogue row (file, reference in words, status) and any new shared rule.
+- Update STYLE.md: the catalogue row (file, reference in words, status, score) and any new shared rule, with
+  the reason for it.
+- Add every mistake the user or the critic caught that could happen again to STYLE.md's *Mistakes to avoid*,
+  with the rule that prevents it: a tree built as a ball on a stick becomes "trees have a flared trunk,
+  branches and foliage in clusters". Every session reads that list before it builds.
 - Check motion if it moves (animate-asset).
 - Add a line to DESIGN.md's changelog.
 - Keep the old version reachable while the user decides (e.g. `<id>Old`), then remove it.
@@ -187,3 +211,5 @@ STYLE.md change with the user).
 - Judge sizes at play zoom; things that read up close (faces, rivets) vanish in play, silhouettes and colour blocks don't.
 - Painted detail reads better at small sizes than tiny shapes.
 - Domes and spheres read as pillows; flatter plates with a rim read as armour.
+- An agent keeps a size rule even when following it makes the asset worse. Write each rule with its reason
+  ("doors 1.5× the player's height, so every character fits through"), so the critic and the user can see when to change it.

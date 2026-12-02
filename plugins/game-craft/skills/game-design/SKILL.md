@@ -24,8 +24,11 @@ Read [framework.md](references/framework.md) and work through it with the answer
 - **Fun targets:** one primary and up to two secondary kinds of fun, mapped from the user's own words ("tense, one more try" → Challenge). Every target needs a mechanic or a piece of feedback behind it, or it isn't a target.
 - **The 8 formal elements:** players, objectives, procedures, rules, resources, conflict, boundaries, outcome. Decide each on purpose; a blank one is where the game will feel vague.
 - **The core loop** at three timescales (seconds, minutes, across sessions), each as *verb → challenge → reward → growth*. Start from the genre's loop, controls and v1 in [genres.md](references/genres.md): a great small game is often a familiar genre + one twist + a theme.
-- **Inspirations:** look at the 2–3 games it should feel like ([inspiration.md](references/inspiration.md)) and write what to borrow and what to change or avoid. Mechanics and feel are fair game; names, art, levels and text are not.
+- **Inspirations:** look at the 2–3 games it should feel like ([inspiration.md](references/inspiration.md)) and write what to borrow, **why it's fun** (the feeling, not the feature) and what to change or avoid. Mechanics and feel are fair game; names, art, levels and text are not.
+- **From feature to fun:** check the design against the patterns in framework.md's *Turning a feature into fun* (position is the skill, reward a good state held, variants that play differently, a reason to choose, places worth going to, distance as time, one rule-breaker) and use the ones that serve the fun targets.
 - **Scope:** v1 is the core loop, the definition of done and about ten minutes of fun. More than about three distinct systems means cutting. Everything else is listed as stretch.
+- **Several of one kind** (levels, areas, characters, vehicles): plan to build **one** to finished quality first, with the user's yes, then the rest from it. Building them all at once copies every early mistake across the set.
+- **Limits with reasons:** write the reason beside every size, count or distance in DESIGN.md ("levels short, so a failed attempt costs under a minute"). A bare limit gets followed even when it makes the game worse.
 - **Assets:** drawn in code, the user's own files or free CC0 packs ([assets.md](references/assets.md) for licences, credits and sizes).
 
 The **30-second fun test** decides the order of building: the core verb alone, in an empty room, has to feel good before goals, enemies or menus go in.

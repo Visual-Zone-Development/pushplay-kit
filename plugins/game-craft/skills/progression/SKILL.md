@@ -20,7 +20,7 @@ Pick **one main loop** and at most one small extra. More systems dilute each oth
 
 ## 2. Design rules
 - **First unlock within the first run or two** (2–5 minutes). Then steady: roughly one new thing every 1–3 runs early, slowing later.
-- **Sidegrades over raw power:** unlocks that change how you play (a ship that's faster but fragile) stay interesting; +10% damage forever makes the base game trivial. If upgrades add power, raise the ramp to match.
+- **Sidegrades over raw power:** unlocks that change how you play (a ship that's faster but fragile) stay interesting, especially when a small one can beat a big one by using its weakness (a light fighter that wins by staying behind a heavy one); +10% damage forever makes the base game trivial. If upgrades add power, raise the ramp to match.
 - **Show what's next:** locked items visible as silhouettes with their condition ("Reach wave 10").
 - **Every run earns something**, even a bad one (currency, progress toward a goal), so a loss still moves the player forward.
 - **Daily challenge:** seed the RNG from the local date (`YYYYMMDD`), one attempt counted per day (more allowed for practice), today's best saved.

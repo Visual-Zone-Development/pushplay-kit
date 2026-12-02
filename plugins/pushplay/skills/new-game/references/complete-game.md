@@ -10,7 +10,7 @@ What separates a complete game from a toy. Copy the items that apply into the ga
 - [ ] **Difficulty curve.** Early wins in the first minute, then a steady ramp. Something new (enemy type, hazard, mechanic, music layer) appears roughly every 30–60 seconds of play. No sudden spikes.
 - [ ] **Fair failure.** Threats are telegraphed and readable at handheld size. When the player loses, it's clear why.
 - [ ] **Retry hook.** After game over, play again in **one press**, in under a second. Show the score, the best, "new best!", and near-miss feedback ("2 away from your best").
-- [ ] **Progression or variety.** At least one of: levels, unlocks, upgrades between runs, random runs (procedural layouts or seeds), a collection.
+- [ ] **Progression or variety.** At least one of: levels, unlocks, upgrades between runs, random runs (procedural layouts or seeds), a collection. Variants (characters, vehicles, weapons) differ in how they play, not only in their numbers.
 
 ## Feel
 
@@ -56,6 +56,7 @@ What separates a complete game from a toy. Copy the items that apply into the ga
 ## Under the hood
 
 - [ ] **`TUNING` object** at the top of `game.js` holds every gameplay number (speeds, timings, spawn rates, ramp). Later changes are then one-line edits.
+- [ ] **Rules apart from drawing** (any game bigger than one screen of arcade action: a world, physics, combat, trade): movement, collisions, combat and scoring live in their own modules that never import three.js or touch the canvas, and give the same result from the same seed, so tests and `playtest` bots check them in seconds. A test fails if a rules module imports drawing code. The same map data drives what is drawn and what collides.
 - [ ] **Delta-time movement**, clamped (`dt = Math.min(1/20, …)`), so it plays the same at 60, 90 or 120 Hz.
 - [ ] **Debug overlay** behind `?debug` (see [`debugging.md`](../../pushplay-runtime/references/debugging.md)).
 - [ ] **Runtime files unedited** (`input.js`, `menu.js`, `fit.js`, `audio.js`, `save.js`, `settings.js`, `prompts.js` keep their header); game keys added with `input.extendKeys`.

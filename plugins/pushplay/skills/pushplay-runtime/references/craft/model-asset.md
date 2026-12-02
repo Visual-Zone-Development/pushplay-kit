@@ -21,5 +21,5 @@ The general `model-asset` skill covers creating or rebuilding a visual asset to 
 
 - **Cover and hero art (SVG):** edit the SVG. `pushplay check` renders it, or use `scripts/shot.mjs` as above.
 - **The gallery page** isn't part of the build. Vite only bundles `index.html`; in a plain game, list the gallery in `.pushplayignore`.
-- Update STYLE.md: the catalogue row (file, reference in words, status) and any new shared rule.
+- Update STYLE.md: the catalogue row (file, reference in words, status, score), any new shared rule and any mistake the critic caught (*Mistakes to avoid*).
 - Commit an edit to one asset on its own, as `<game>: <asset> — <change>`, so it is easy to revert.

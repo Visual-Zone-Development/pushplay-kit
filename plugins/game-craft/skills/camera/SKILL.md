@@ -28,6 +28,10 @@ Keep a camera with a position and a zoom (`x`, `y`, `zoom`); draw the world tran
 - **Wall avoidance:** raycast from the target to the desired camera position; if it hits, move the camera in front of the hit point. Fade or hide objects between camera and player instead if raycasts are too costly.
 - **Top-down / isometric:** fixed angle, follow with damping, optional slight look-ahead; usually the most readable choice on a small screen.
 - **Field of view:** 50–65° for third-person; a small FOV kick (+3–5°) on boosts reads as speed.
+- **Reward held speed:** when the player holds top speed or a good line for 2–3 s, ease the camera back by
+  10–20% and widen the FOV by 5–8° over about a second, and ease both back when they lose it. Together with
+  heavier steering it says "flying" without a number on screen. Keep the change slow; under the game's reduced
+  shake / flash setting, halve it.
 - **Motion comfort:** avoid camera roll, constant bobbing and fast automatic spins; keep the horizon level.
 
 ## 4. Shake and effects
