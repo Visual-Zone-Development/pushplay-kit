@@ -820,6 +820,49 @@ describe('any kind of build', () => {
     expect(index.games.always.error.message).toMatch(/opened a alert\(\) dialog/)
   }, 150_000)
 
+  it("warns that the phone app blocks a web build's inline script and eval, and still passes it", () => {
+    const root = makeRepo((r) => {
+      write(join(r, 'games/inline/index.html'), `${DRAW}<script>eval('1 + 1')</script>`)
+      write(join(r, 'games/inline', MANIFEST_FILE), manifest('inline'))
+    })
+    const { status, output } = runKit('check.mjs', root)
+    expect(output).toMatch(/All 1 game\(s\) passed/)
+    expect(status).toBe(0)
+    expect(output).toMatch(/⚠ .*on phones the \w+ app blocks inline scripts .*move the code into a \.js file the page loads/)
+    expect(output).toMatch(/⚠ .*on phones the \w+ app blocks eval\(\) and new Function\(\)/)
+    // Said once per kind, however many times the game breaks it.
+    expect(output.match(/blocks inline scripts/g)).toHaveLength(1)
+  }, 150_000)
+
+  it('says nothing about the phone app when the game loads its code from its own files', () => {
+    const root = makeRepo((r) => {
+      write(join(r, 'games/clean/index.html'), `<canvas id=c width=320 height=200></canvas><script src="game.js"></script>`)
+      write(join(r, 'games/clean/game.js'), `const x = c.getContext('2d'); x.fillStyle = '#f80'; x.fillRect(20, 20, 120, 80)`)
+      write(join(r, 'games/clean', MANIFEST_FILE), manifest('clean'))
+    })
+    const { status, output } = runKit('check.mjs', root)
+    expect(status).toBe(0)
+    expect(output).not.toMatch(/on phones the \w+ app blocks/)
+  }, 150_000)
+
+  it('serves the phone policy as report-only, on the game’s own pages only', async () => {
+    const { serve } = await import('./server.mjs')
+    const { phonePolicy } = await import('./config.mjs')
+    const dir = mkdtempSync(join(tmpdir(), 'kit-serve-'))
+    write(join(dir, 'index.html'), DRAW)
+    write(join(dir, 'game.js'), '')
+    const server = await serve({ '/': dir, '/__src/': dir }, {}, { policy: phonePolicy(['wss://relay.example']) })
+    try {
+      const page = await fetch(`${server.url}/index.html`)
+      expect(page.headers.get('content-security-policy')).toBeNull()
+      expect(page.headers.get('content-security-policy-report-only')).toMatch(/script-src 'self' 'wasm-unsafe-eval'; .*connect-src 'self' wss:\/\/relay\.example/)
+      expect((await fetch(`${server.url}/game.js`)).headers.get('content-security-policy-report-only')).toBeNull()
+      expect((await fetch(`${server.url}/__src/index.html`)).headers.get('content-security-policy-report-only')).toBeNull()
+    } finally {
+      await server.close()
+    }
+  })
+
   it('serves engine files with the types and encodings browsers need, isolated when the game asks', async () => {
     const { serve } = await import('./server.mjs')
     const dir = mkdtempSync(join(tmpdir(), 'kit-serve-'))
