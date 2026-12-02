@@ -23,7 +23,8 @@
 //     {k:'cam', q, pt, a, l}   one reading: q numbers it, pt is when the frame was taken (ms on the
 //                              join page's clock), a the picture's width / height, l the 33 body
 //                              points packed by pose-wire.js ('' when nobody is in the picture)
-//     {k:'cam', st, f}         the camera's state changed (as above), f 'user' | 'environment'
+//     {k:'cam', st, f, q}      the camera's state changed (as above), f 'user' | 'environment',
+//                              q the number of the last reading sent before it
 //     {k:'cam', pong, pt}      answers the TV's {k:'cam', ping} (shell.js), for clock sync
 import { packPose } from './pose-wire.js'
 
@@ -106,7 +107,9 @@ export function createPhoneCamera({ stage }) {
     state = s
     stage.classList.toggle('cam', ['starting', 'loading', 'on'].includes(s) && showPreview)
     panel.hidden = !stage.classList.contains('cam')
-    owner?.tell({ k: 'cam', st: s, f: facing })
+    // q: the last reading's number, so the TV drops any reading sent before this change that
+    // arrives after it (readings take the direct link, which doesn't keep order with the relay).
+    owner?.tell({ k: 'cam', st: s, f: facing, q: seq })
     status()
   }
 
