@@ -177,7 +177,14 @@ describe('phones as cameras', () => {
     // Loading the model on the processor takes a few seconds here.
     for (const id of [ids.Ana, ids.Ben]) await expect.poll(() => cam(id, 'c && c.person.seen'), { timeout: 60_000, intervals: [500] }).toBe(true)
     /** What the TV has from one phone, read at once. */
-    const seen = (id) => cam(id, '({ status: c.status, seen: c.person.seen, points: c.person.landmarks?.length, hands: c.hands.every((h) => h.seen), aspect: c.aspect, nose: c.person.landmarks?.[0].x, clock: c.clockOff !== null })')
+    const read = (id) => cam(id, '({ status: c.status, seen: c.person.seen, points: c.person.landmarks?.length, hands: c.hands.every((h) => h.seen), aspect: c.aspect, nose: c.person.landmarks?.[0].x, clock: c.clockOff !== null })')
+    // A slow build box sometimes misses the body for a moment, and the TV rightly drops it after
+    // 0.3 s without one: wait for a reading that has the body, rather than reading once.
+    const seen = async (id) => {
+      let got
+      await expect.poll(async () => (got = await read(id)).seen && got.points === 33, { timeout: 30_000, intervals: [250] }).toBe(true)
+      return got
+    }
 
     for (const [p, id] of [[ana, ids.Ana], [ben, ids.Ben]]) {
       const got = await seen(id)
