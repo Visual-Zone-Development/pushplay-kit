@@ -51,6 +51,11 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v38: menu rows that keep still
+
+- `menu.js` (v38): in `style: 'console'`, a row keeps its height and label size whether it is focused or not, so nothing moves as the focus does. The focused item's `description` (up to two lines) and `chips` show in a fixed place under the rows, reserved whenever any item has them, so the menu's height doesn't change either. New `menu.detailRect()` (that place) and `menu.height`. Row menus (`direction: 'row'`) and the classic look are unchanged.
+- Games that update their runtime files: a menu with descriptions is now taller by that reserved place and its focused row shorter; nothing else needs changing.
+
 ## v37: a camera that's turned off stays off
 
 - `party-camera.js` (v37): a phone's camera readings take the direct link, which doesn't keep order with the relay, so a reading sent just before the player turned the camera off could land after the "off" and show the camera as on again. The join page (`relay-public/phone-camera.js`, from pushplay) now numbers its state messages in the same sequence as its readings, and the TV drops any reading older than the latest state change.
