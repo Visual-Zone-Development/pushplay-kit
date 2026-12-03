@@ -43,5 +43,5 @@ The general `art-styles` skill has one style sheet per look (lit vector, storybo
 ## Art and tools
 
 - **Library art** (the `cover-art` skill) is drawn in the same style from the same art module: an `art/cover.html` that imports the game's own drawing code, or for a 3D style renders the game's scene. A papercraft game gets a papercraft cover.
-- **Fonts:** the bundled art fonts are `Chakra Petch`, `Rubik`, `Bungee`, `Lilita One` and `Press Start 2P`; see the [art-direction page](art-direction.md) for using them in the game and on the cover.
+- **Fonts:** library art can use the bundled art fonts (a list by genre, from `Bangers` to `VT323`) or the game's own font file; see the [art-direction page](art-direction.md) for the list and for using them in the game and on the cover.
 - **Record the style** in DESIGN.md (*Art direction → Style*) and write the sheet's block into STYLE.md. Nothing else goes into the repo for the style's sake.

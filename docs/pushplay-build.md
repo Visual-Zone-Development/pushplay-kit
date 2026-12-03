@@ -156,11 +156,46 @@ How each kind of file fills a shape:
 More rules:
 
 - Show what the game is: its hero, ship or key object, in the game's own colours. Bold shapes, 2–4 main colours, one focal point. The cover must read at thumbnail size.
-- Text in SVG or HTML art must use one of the bundled fonts, which look the same everywhere: `Chakra Petch` (600, 700), `Rubik` (400, 700, 900), `Bungee`, `Lilita One`, `Press Start 2P`. Other fonts aren't available when the art is rendered.
+- Text in SVG or HTML art must be in a font the build can load: a bundled font or a font file in the game's own repo (see [Fonts in art](#fonts-in-art)). Text that names any other font fails the check (✗), because it would be drawn in whatever font the build machine has.
 - No external images or links inside an SVG. An embedded `<image href="data:...">` is fine.
 - **Size**: every shape is published as a PNG. The build warns (⚠) about one over 6 MB, because phones skip art over 8 MB. Noise, grain and very fine detail make big files; flatter areas of colour keep them small.
 
 A game with a web build and no `art` field gets its art made from a screenshot. A game with no web build needs `art.cover` and `art.hero`. `pushplay art-shots` renders every shape as the build will, so you can look.
+
+### Fonts in art
+
+Art is drawn on a build machine with no fonts of its own, so every font it uses has to come from one of two places. Both are drawn into the PNGs the build publishes, so the launcher, the phone app and `pushplay art-shots` all show exactly what the build drew.
+
+**1. The bundled fonts.** Name one in `font-family` and it is there; nothing to add to the repo. A font with no weights listed has one weight (400).
+
+| Mood | Fonts (weights) |
+|---|---|
+| Plain and friendly | `Rubik` (400, 700, 900), `Fredoka` (500, 700) |
+| Sporty and cartoon | `Bungee`, `Lilita One`, `Bangers`, `Russo One` |
+| Sci-fi and tech | `Chakra Petch` (600, 700), `Orbitron` (700, 900), `Audiowide` |
+| Military and gritty | `Black Ops One` |
+| Horror | `Creepster`, `Metal Mania` |
+| Fantasy and storybook | `Cinzel` (700, 900), `Pirata One` |
+| Retro arcade | `Press Start 2P`, `Silkscreen` (400, 700), `VT323` |
+| Elegant serif | `Playfair Display` (700, 900) |
+| Handwritten and brush | `Kaushan Script`, `Caveat Brush` |
+| Condensed | `Bebas Neue`, `Anton`, `Oswald` (500, 700) |
+
+Pick the title font for the game's genre and look. A library where every tile uses the same face looks like one game repeated.
+
+**2. A font file of your own.** Put the file in the game's repo (`.woff2` is smallest; `.woff`, `.ttf` and `.otf` also work) and declare it in the art file itself, with a path relative to that file:
+
+```html
+<style>
+  @font-face { font-family: 'My Title Font'; src: url(../fonts/my-title-font.woff2) format('woff2'); }
+</style>
+```
+
+The same `<style>` block works inside an SVG. Only use a font whose licence lets you ship it, and say so in the game's credits. Don't link to a font on another site: the file must be in the repo.
+
+**What the check does.** For each piece of text in SVG or HTML art it looks at the first font the text names. If that font is neither bundled nor loaded from an `@font-face` in the file, or its file isn't where the `@font-face` says, the check fails with the name of the art file and of the font. Text that names no font, or only a generic one such as `sans-serif`, is not judged, but it is drawn in the build machine's default font, so name one. Text an HTML page draws on a `<canvas>` can't be seen by the check: wait for `document.fonts.ready` before drawing it.
+
+The bundled fonts are all under the SIL Open Font License; the kit lists each one's copyright in [`kit/src/art/FONT-LICENSES.md`](../kit/src/art/FONT-LICENSES.md).
 
 ## Play from your normal releases
 
