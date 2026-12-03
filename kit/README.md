@@ -51,6 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v41: `update-runtime` for a TypeScript game
+
+- `update-runtime` finds a game whose code is in `src/` by the runtime files there, not only by `src/game.js`, so a game with a TypeScript entry (`src/main.ts`) gets its files refreshed where they are. A game with runtime files in its own folder is treated as before.
+- It gives a game phones when any source file under the code folder imports `phone-pads.js` (`.js`, `.mjs`, `.jsx`, `.ts` or `.tsx`, at any depth, as `./phone-pads.js` or `../phone-pads.js`), not only `game.js`.
+- No runtime file changed.
+
 ## v40: the phone camera, held sideways, fits and shows the whole picture
 
 - The join page (`relay-public/phone-camera.js` and `shell.css`, copies from pushplay): on a phone held sideways, the camera preview is as wide as the whole picture at the screen's height (about 57% of a phone's width, from 38%), so it no longer crops the sides of the picture, and the game's phone screen beside it keeps at least 260px. Held upright it is unchanged.

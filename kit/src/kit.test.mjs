@@ -447,6 +447,29 @@ describe('build kit', () => {
     expect(existsSync(join(root, 'games/takes-phones/party-lobby.js'))).toBe(false)
   })
 
+  it('update-runtime finds a TypeScript game in src/ and gives it phones when a .ts file imports phone-pads.js', () => {
+    const root = makeRepo((r) => {
+      write(join(r, 'games/typed/index.html'), '<script type="module" src="/src/main.ts"></script>')
+      write(join(r, 'games/typed/src/main.ts'), "import { Game } from './core/Game'")
+      write(join(r, 'games/typed/src/core/Game.ts'), "import { input } from '../input.js'\nimport { connectPhones } from '../phone-pads.js'")
+      write(join(r, 'games/typed/src/input.js'), `${RUNTIME_HEADER}1 — old\nexport const input = {}`)
+      write(join(r, 'games/typed', MANIFEST_FILE), manifest('typed'))
+      // The same game without the import gets its runtime files refreshed in src/, and no phone files.
+      write(join(r, 'games/typed-no-phones/src/main.ts'), "import { input } from './input.js'")
+      write(join(r, 'games/typed-no-phones/src/input.js'), `${RUNTIME_HEADER}1 — old\nexport const input = {}`)
+      write(join(r, 'games/typed-no-phones', MANIFEST_FILE), manifest('typed-no-phones'))
+    })
+    const { status, output } = runKit('update-runtime.mjs', root)
+    expect(status, output).toBe(0)
+    const tree = kitTree()
+    expect(readFileSync(join(root, 'games/typed/src/input.js'), 'utf8')).toBe(tree['templates/shared/input.js'])
+    for (const file of ['phone-pads.js', 'party.js', 'qr.js', 'controller.js', 'controller-layouts.js', 'net.js']) expect(existsSync(join(root, 'games/typed/src', file)), file).toBe(true)
+    expect(existsSync(join(root, 'games/typed/input.js'))).toBe(false)
+    expect(output).toMatch(/added: .*games\/typed\/src\/phone-pads\.js/)
+    expect(readFileSync(join(root, 'games/typed-no-phones/src/input.js'), 'utf8')).toBe(tree['templates/shared/input.js'])
+    expect(existsSync(join(root, 'games/typed-no-phones/src/phone-pads.js'))).toBe(false)
+  })
+
   it('scaffolds a phone game that passes the touch-only phone pass, and fails one whose text is too small', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))
     const bare = runKit('new-game.mjs', root, ['tap-tap', '--phone'])
