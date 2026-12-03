@@ -20,7 +20,7 @@ A WebRTC data channel between a phone's join page and the game, opened through t
 The page a phone opens from the QR code or the address and room code (`/j/<CODE>` on the relay). It joins the room and runs the controller layout in a sandboxed frame with no network. Avoid: "lobby" (the lobby is the TV's screen).
 
 **Knock**
-A sharp fingertip tap on the phone's edge, read from its motion sensors, that a shared layout with `knocks` on turns into one press of a button (by default LT/RT on `twin`, LB/RB elsewhere). A press only, never held. Avoid: "side tap" in code, "squeeze" (phones can't sense one).
+A sharp fingertip tap on the phone's edge, read from its motion sensors, that a shared layout with `knocks` on turns into one press of a button (by default LT/RT on `twin` and `gamepad`, LB/RB elsewhere). A press only, never held. Avoid: "side tap" in code, "squeeze" (phones can't sense one).
 
 **Party game**
 A game that runs on the machine plugged into a TV while everyone plays from a phone or a plugged-in controller (`--party`, `"party": true`, `party.js`). Avoid: "TV game", "Jackbox game".
@@ -35,7 +35,7 @@ How a layout sends presses: a running count per button (`c: { a: 3 }`), so a pre
 The four letters (no I or O) a phone types on the join page to reach a game. The QR code holds the same room in a link. Avoid: "PIN", "party code".
 
 **Shared layout**
-One of the kit's controller layouts (`classic`, `pad`, `twin`, `dpad`, `tap`, `swipe`, `slider`, `trackpad`, `choices`, `motion`) in `controller-layouts.js`. A runtime file: the same in every game on a kit version, kept current by `update-runtime`, never edited or forked in a game. Avoid: "stock pad", "default controller".
+One of the kit's controller layouts (`classic`, `pad`, `twin`, `gamepad`, `dpad`, `tap`, `swipe`, `slider`, `trackpad`, `choices`, `motion`, `camera`) in `controller-layouts.js`. A runtime file: the same in every game on a kit version, kept current by `update-runtime`, never edited or forked in a game. Avoid: "stock pad", "default controller".
 
 ## Devices
 

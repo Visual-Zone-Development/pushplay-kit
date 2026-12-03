@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v35 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v41 — shared runtime file, replaced by update-runtime; don't edit
 // Party games: the game runs on the TV (a handheld or PC plugged into it), and players join from
 // their phones or any browser: scan the QR code or type the room code on the join page. Local
 // controllers can join too, so a party game works with phones, pads, or both.
@@ -60,7 +60,7 @@ const PAD_BUTTONS = ['a', 'b', 'lb', 'rb', 'lt', 'rt', 'select', 'start', 'up', 
 const WIRE_KEYS = new Set(['n', 'x', 'y', 'ax', 'ay', 'h', 'c', 'p', 'v'])
 /** A direct link not open by then isn't coming (the relay carries input meanwhile anyway). */
 const DIRECT_WAIT_MS = 8000
-const LAYOUT_NAMES = ['classic', 'pad', 'twin', 'dpad', 'tap', 'swipe', 'slider', 'trackpad', 'choices', 'motion', 'camera']
+const LAYOUT_NAMES = ['classic', 'pad', 'twin', 'dpad', 'tap', 'swipe', 'slider', 'trackpad', 'choices', 'motion', 'camera', 'gamepad']
 
 const CLOSE_REASONS = {
   4003: "This build can't go online. Rebuild it to get a fresh online pass.",
@@ -163,7 +163,7 @@ export function createParty({ input = null, minPlayers = 2, maxPlayers = 8, loca
      * A player's controls as a gamepad, whether they hold a phone or a controller plugged into the
      * TV: x, y (left stick or d-pad), aimX, aimY (right stick), value (slider, 0..1, or null),
      * pointer ({ x, y, dx, dy, down } from the trackpad, x and y 0..1 across the screen, or null),
-     * held(b), pressed(b), released(b). Buttons: a b x y lb rb lt rt up down left right menu.
+     * held(b), pressed(b), released(b). Buttons: a b x y lb rb lt rt select up down left right menu.
      */
     pad(id) {
       const p = party.player(id)

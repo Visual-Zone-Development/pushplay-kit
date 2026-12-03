@@ -13,7 +13,7 @@
 //   --party:   a party game: it runs on the TV and players join from their phones (QR code or
 //              room code) or with local controllers. Phones show one of the kit's shared layouts
 //              (--controller classic, the default: a stick and A B X Y; pad, twin, dpad, tap,
-//              swipe, slider, trackpad, choices, motion, camera; see controller-layouts.js), which
+//              swipe, slider, trackpad, choices, motion, camera, gamepad; see controller-layouts.js), which
 //              the kit keeps up to date, or with --controller custom a phone screen of the game's
 //              own (controller.html). motion also adds motion.js, which reads the phone on the TV;
 //              camera adds party-camera.js, which reads each phone's camera (body points) on the TV.

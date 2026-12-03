@@ -157,6 +157,56 @@ describe('shared layouts: what they send', () => {
     expect(last()).toMatchObject({ h: ['rt'], c: { rt: 1 } })
   })
 
+  it('gamepad: both sticks, A B X Y, the four shoulders and Back, each read like a gamepad’s', () => {
+    update({ controls: 'gamepad' })
+    expect($('#pp').dataset.layout).toBe('gamepad')
+    const [left, right] = $$('.pp-zone')
+    fire(left, 'pointerdown', 100, 150, 1)
+    fire(left, 'pointermove', 100, 150 + 60, 1)
+    fire(right, 'pointerdown', 300, 150, 2)
+    fire(right, 'pointermove', 360, 150, 2)
+    expect(last()).toMatchObject({ x: 0, y: 1, ax: 1, ay: 0 })
+    const all = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'select']
+    const control = (b) => $(`#pp [data-b="${b}"]`)
+    expect(all.filter((b) => !control(b))).toEqual([])
+    all.forEach((b, i) => fire(control(b), 'pointerdown', 0, 0, 10 + i))
+    expect(last().h).toEqual(all)
+    expect(last().c).toEqual(Object.fromEntries(all.map((b) => [b, 1])))
+    fire(control('y'), 'pointerup', 0, 0, 13)
+    expect(last().h).not.toContain('y')
+    // The sticks kept their thumbs through all of it.
+    expect(last()).toMatchObject({ x: 0, y: 1, ax: 1, ay: 0 })
+  })
+
+  it('gamepad: the pause button is Start, and Back sits beside it', () => {
+    update({ controls: 'gamepad' })
+    expect($('.pp-pause').hidden).toBe(false)
+    expect($('.pp-back').textContent).toBe('Back')
+    expect($('#pp').classList.contains('pp-hasback')).toBe(true)
+    fire($('.pp-pause'), 'pointerdown')
+    expect(last().c).toEqual({ menu: 1 })
+    update({ controls: { layout: 'gamepad', hide: ['select'], pause: false } })
+    expect($('.pp-back')).toBeNull()
+    expect($('.pp-pause').hidden).toBe(true)
+    update({ controls: 'classic' })
+    expect($('#pp').classList.contains('pp-hasback')).toBe(false)
+  })
+
+  it('gamepad: hidden buttons leave no empty place, and a group with nothing shown is gone', () => {
+    update({ controls: { layout: 'gamepad', labels: { rt: 'Fire' }, hide: ['x', 'y', 'lb', 'lt'] } })
+    // Two face buttons are the large pair, not a diamond with holes.
+    expect($$('.pp-gface .pp-pair .pp-btn').map((e) => e.dataset.b)).toEqual(['b', 'a'])
+    expect($('.pp-diamond')).toBeNull()
+    expect($('.pp-shoulders.left')).toBeNull()
+    expect($$('.pp-shoulders.right .pp-trig').map((e) => e.textContent)).toEqual(['RB', 'Fire'])
+    update({ controls: { layout: 'gamepad', hide: ['rb'] } })
+    expect($$('.pp-shoulders.right .pp-trig').map((e) => e.dataset.b)).toEqual(['rt'])
+    // No face buttons at all: the right stick has the whole side.
+    update({ controls: { layout: 'gamepad', hide: ['a', 'b', 'x', 'y'] } })
+    expect($('.pp-gface')).toBeNull()
+    expect($('.pp-gright').children.length).toBe(1)
+  })
+
   it('dpad: a thumb up and to the right holds up and right; rolling to the left lets them go', () => {
     update({ controls: 'dpad' })
     const cross = $('.pp-cross')
@@ -335,6 +385,13 @@ describe('knocks: the phone’s edges as buttons', () => {
     update({ controls: { layout: 'dpad', knocks: { left: 'b', right: 'a' } } })
     knock(9, 0)
     expect(presses()).toEqual({ rt: 1, b: 1 })
+  })
+
+  it('presses the triggers on gamepad too', () => {
+    update({ controls: { layout: 'gamepad', knocks: true } })
+    knock(-9, 0)
+    knock(9, 0)
+    expect(presses()).toEqual({ rt: 1, lt: 1 })
   })
 
   it('tells which end of the top edge was knocked from the way the phone turns', () => {

@@ -18,6 +18,7 @@ watch what the game reads (`--host` opens it on a phone on your Wi-Fi). Write a 
 | `classic` | landscape: floating stick, A B X Y | `x`, `y`; `a` `b` `x` `y` | most action games |
 | `pad` | landscape: stick, A, B (`classic` with X and Y hidden) | `x`, `y`; `a` `b` | the simplest gamepad |
 | `twin` | landscape: two floating sticks, LT and RT along the top | `x`, `y`, `aimX`, `aimY`; `lt` `rt` | twin-stick shooters |
+| `gamepad` | landscape: a whole controller. Two floating sticks, A B X Y at the right edge beside the right stick, LT LB and RB RT along the top, Back and the pause button (Start) in the middle | `x`, `y`, `aimX`, `aimY`; `a` `b` `x` `y` `lb` `rb` `lt` `rt` `select` | games that need both sticks and the face buttons: a twin-stick game with an upgrade button and menus |
 | `dpad` | landscape: 8-way d-pad, A, B | `up` `down` `left` `right`; `x`, `y` in -1/0/1 | retro, puzzle, grid games |
 | `tap` | portrait: the whole screen is A | `a`; every finger that lands is a press | rhythm, one-button, reaction |
 | `swipe` | portrait: swipe surface | one frame of `up`/`down`/`left`/`right` per swipe (a turn mid-drag is another); a quick tap is `a` | snake, sliding blocks, lanes |
@@ -32,6 +33,16 @@ layouts it floats in a spot the layout keeps clear (top centre; on the trackpad,
 so the sticks and buttons get the whole height under the join page's slim header; the upright
 layouts have room for it in a top bar. A layout that wants the phone sideways says so on the
 phone, and still works upright.
+
+**`gamepad` or `twin`?** `twin` gives the two sticks the whole screen, so pick it when the game
+is played on the sticks and triggers alone. Pick `gamepad` when play also needs face buttons
+(an upgrade on Y, A and B in menus), so the player never leaves the play layout. It is laid out
+for the smallest sideways phone: hide what the game doesn't use (`hide: ['x', 'lb', 'select']`)
+and the buttons left grow into the room (two face buttons become the large pair, a lone
+shoulder takes its whole corner, and with no face buttons the right stick has the side). On
+this layout the pause button is the pad's Start, still read as `pressed('menu')`, and Back is
+`select`. `party.pad(id).held('x')` and `held('y')` are the X and Y buttons; in `party.inputs`
+the names `x` and `y` stay the left stick.
 
 ## Picking and adjusting a layout
 
@@ -76,7 +87,7 @@ phones working the same and getting fixes.
 ## Knocks: the phone's edges as buttons
 
 With `knocks: true`, a sharp fingertip knock on the phone's left or right edge (or on the top edge
-near that end, as a shoulder button would be) is one press: `lt`/`rt` on `twin`, `lb`/`rb` on
+near that end, as a shoulder button would be) is one press: `lt`/`rt` on `twin` and `gamepad`, `lb`/`rb` on
 every other layout, or the buttons named in `{ left: 'b', right: 'a' }`. It's read from the motion
 sensors: the sideways jolt gives the side, and for a knock on the top edge the gyro's turn does.
 The jolt of a screen tap (within about 0.1 s of a touch), gentle movement and the phone being
@@ -85,7 +96,7 @@ swung are ignored; `thr` (m/s², default 6) sets how hard a knock must be. The k
 - **Presses only.** A knock is `pressed()` for one frame, never `held()`: right for a dodge, a
   reload or a bomb, wrong for a trigger held to keep firing.
 - **Never the only way.** Every knock action also needs an on-screen button or a controller button
-  (on `twin`, knocks are a second way to press the triggers). Some phones have no sensors, iPhones
+  (on `twin` and `gamepad`, knocks are a second way to press the triggers). Some phones have no sensors, iPhones
   ask permission first (the join page shows an "Allow motion controls" button) and only on the
   published https build, and some players won't want to knock.
 - **Tune it on real phones.** How hard a knock is varies with the phone, its case and the grip;

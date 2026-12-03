@@ -101,6 +101,41 @@ describe('party.pad: a phone on a shared layout', () => {
     expect(pad.held('rt')).toBe(false)
   })
 
+  it('reads a phone on the gamepad layout like a whole gamepad: both sticks, X and Y as buttons, Back and Start', async () => {
+    const { party, phone } = await partyWithPhone({ controls: 'gamepad' })
+    const buttons = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'select']
+    phone({ n: 'g1', x: -0.25, y: 1, ax: 0.5, ay: -1, h: buttons, c: { ...Object.fromEntries(buttons.map((b) => [b, 1])), menu: 1 } })
+    frame(party)
+    const pad = party.pad('p1')
+    expect(pad).toMatchObject({ kind: 'phone', x: -0.25, y: 1, aimX: 0.5, aimY: -1 })
+    expect(buttons.filter((b) => !pad.held(b) || !pad.pressed(b))).toEqual([])
+    // Start is a press of menu, the same as the pause button everywhere else.
+    expect(pad.pressed('menu')).toBe(true)
+    expect(pad.held('menu')).toBe(false)
+    // party.inputs keeps x and y for the stick; the X and Y buttons are read from the pad.
+    expect(party.inputs.p1).toMatchObject({ x: -0.25, y: 1, aimX: 0.5, aimY: -1, a: true, select: true })
+    phone({ n: 'g1', x: 0, y: 0, h: ['a'], c: Object.fromEntries(buttons.map((b) => [b, 1])) })
+    frame(party)
+    expect(pad.released('x')).toBe(true)
+    expect(pad.held('x')).toBe(false)
+    expect(pad.held('a')).toBe(true)
+  })
+
+  it('knows gamepad as a layout name', async () => {
+    const { party } = await partyWithPhone({ controls: 'classic' })
+    const warned = []
+    const warn = console.warn
+    console.warn = (m) => warned.push(m)
+    try {
+      party.controls({ layout: 'gamepad' })
+      party.controls({ layout: 'gamepadd' })
+    } finally {
+      console.warn = warn
+    }
+    expect(warned).toHaveLength(1)
+    expect(warned[0]).toContain('gamepadd')
+  })
+
   it('counts a press the network squeezed between two messages (down and up already over)', async () => {
     const { party, phone } = await partyWithPhone({ controls: 'classic' })
     phone({ n: 'a1', x: 0, y: 0, c: { a: 1 } })

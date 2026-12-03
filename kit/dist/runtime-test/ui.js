@@ -1,4 +1,4 @@
-// pushplay runtime v34 — replaced by `update-runtime`; don't edit, extend from game.js.
+// pushplay runtime v39 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // The kit's standard look for a game's screens: the title, the pause panel and the results,
 // drawn the way PushPlay's own launcher looks (dark ground, Chakra Petch titles, IBM Plex text,
@@ -282,9 +282,19 @@ export function createUI({ fit, input, settings, theme = createTheme(), name = '
         ctx.fillStyle = t.text2
         y = wrapText(ctx, subtitle, m, y + px(22), Math.min(maxW, 470), px(22) * 1.4)
       }
-      menu?.place({ x: m, y: Math.max(y + 40, tall() ? h * 0.52 : h * 0.46), width: tall() ? w - m * 2 : Math.min(470, w * 0.42) })
+      // The menu sits under the tagline, and rises (never into the tagline) when its rows and the
+      // place for the focused row's description would reach the status line or the screen's edge.
+      const statusY = h - Math.max(s.bottom + 40, 48)
+      const menuFloor = status ? statusY - px(17) - 24 : h - Math.max(s.bottom + 24, 32)
+      const menuX = { x: m, width: tall() ? w - m * 2 : Math.min(470, w * 0.42) }
+      let menuY = Math.max(y + 40, tall() ? h * 0.52 : h * 0.46)
+      menu?.place({ ...menuX, y: menuY })
+      if (menu?.height && menuY + menu.height > menuFloor) {
+        menuY = Math.max(y + 24, menuFloor - menu.height)
+        menu.place({ ...menuX, y: menuY })
+      }
       menu?.draw(ctx, { ui })
-      if (status) ui.status(ctx, m, h - Math.max(s.bottom + 40, 48), status)
+      if (status) ui.status(ctx, m, statusY, status)
       ctx.restore()
     },
 
