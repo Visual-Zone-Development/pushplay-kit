@@ -51,6 +51,13 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v41: a phone layout shaped like a whole controller
+
+- `controller-layouts.js` (v41), a new shared layout, `gamepad`: two sticks (the right reads as `aimX`, `aimY`), A B X Y at the right edge beside the right stick, LT LB and RB RT along the top, Back (`select`) in the middle beside the pause button, which is its Start (`pressed('menu')`, as everywhere). For a game that needs both sticks and the face buttons, where `twin` has no face buttons and `classic` one stick. Hidden buttons leave no gap: the ones left in a group grow, two face buttons become the large pair, and with none the right stick has the side. Knocks press LT and RT, as on `twin`. Laid out for the smallest sideways phone and tested there in a real browser (`controller-fit.test.mjs`: no two controls touch, each at least 44px, the face buttons within a thumb of the right edge).
+- `party.js` (v41) knows the name, so `party.controls('gamepad')` doesn't warn. It reads nothing new: `party.pad(id)` already had every button.
+- In the gallery (`pushplay controllers`) and `new-game --party --controller gamepad`.
+- Games that update their runtime files: nothing to change; `gamepad` is there to switch to.
+
 ## v40: the phone camera, held sideways, fits and shows the whole picture
 
 - The join page (`relay-public/phone-camera.js` and `shell.css`, copies from pushplay): on a phone held sideways, the camera preview is as wide as the whole picture at the screen's height (about 57% of a phone's width, from 38%), so it no longer crops the sides of the picture, and the game's phone screen beside it keeps at least 260px. Held upright it is unchanged.

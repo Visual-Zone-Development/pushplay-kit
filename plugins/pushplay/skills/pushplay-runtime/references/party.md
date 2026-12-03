@@ -6,8 +6,8 @@ browser and type the four-letter room code. Controllers plugged into the machine
 so the same game plays with phones, pads, or a mix.
 
 Scaffold one with `pushplay new-game <id> --party`. Phones show one of the kit's shared layouts
-(`--controller classic`, the default, or `pad`, `twin`, `dpad`, `tap`, `swipe`, `slider`,
-`trackpad`, `choices`, `motion`, `camera`): see [controllers.md](controllers.md), and try them with
+(`--controller classic`, the default, or `pad`, `twin`, `gamepad`, `dpad`, `tap`, `swipe`,
+`slider`, `trackpad`, `choices`, `motion`, `camera`): see [controllers.md](controllers.md), and try them with
 `pushplay controllers`. Use `--controller custom` only when phones need a screen no layout gives
 (a hand of cards, a drawing pad, a typed answer). `motion` is for when the phone's motion sensors
 are the controller (tilt, a steering wheel, swings; see [motion.md](motion.md)). `camera` is for when
@@ -89,7 +89,7 @@ sends `{ play: cardId }`; check it's really in their hand on the TV.
 lists (`{ strokes: [[x, y, x, y, …], …] }`, numbers rounded, coordinates 0–1000). Messages over
 about 12 KB are refused, so send a long drawing in a few parts. The TV redraws them.
 
-**Phones as gamepads (brawlers, racers, shooters).** Use a shared layout (`classic`, `twin`, `dpad`)
+**Phones as gamepads (brawlers, racers, shooters).** Use a shared layout (`classic`, `twin`, `gamepad`, `dpad`)
 and read `party.pad(id)`, which reads local controllers the same way. Phone input takes 50–150 ms to reach the TV, which
 is fine for party brawlers and bumper games and wrong for precise aiming. Keep the action on
 the TV, where everyone's looking.

@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 40
+export const KIT_VERSION = 41
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -27,7 +27,7 @@ export const PARTY_OPTIONAL_GROUPS = { 'motion.js': 'party-motion', 'party-camer
  * The phone layouts a game can give its players (controller-layouts.js), for new-game --controller.
  * custom: the game's own controller.html instead.
  */
-export const CONTROLLER_LAYOUTS = ['classic', 'pad', 'twin', 'dpad', 'tap', 'swipe', 'slider', 'trackpad', 'choices', 'motion', 'camera']
+export const CONTROLLER_LAYOUTS = ['classic', 'pad', 'twin', 'dpad', 'tap', 'swipe', 'slider', 'trackpad', 'choices', 'motion', 'camera', 'gamepad']
 /** Phones as controllers in any game (templates/party): phone-pads.js and what it builds on (net.js too). */
 export const PHONE_RUNTIME_FILES = ['phone-pads.js', 'party.js', 'qr.js', 'controller.js', 'controller-layouts.js']
 /** Online games' runtime modules (templates/online), refreshed in games that have net.js (party games too: party.js builds on net.js). */

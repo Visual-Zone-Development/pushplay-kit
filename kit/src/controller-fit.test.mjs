@@ -37,7 +37,7 @@ const UPRIGHT = [
   { width: 390, height: 844 }
 ]
 const PORTRAIT_LAYOUTS = ['tap', 'swipe', 'choices', 'motion', 'camera']
-const CONTROLS = '.pp-btn, .pp-trig, .pp-cross, .pp-full, .pp-surface, .pp-track, .pp-choice, .pp-mpad, .pp-center'
+const CONTROLS = '.pp-btn, .pp-trig, .pp-back, .pp-cross, .pp-full, .pp-surface, .pp-track, .pp-choice, .pp-mpad, .pp-center'
 
 let relay
 let server
@@ -95,6 +95,27 @@ function problems(controls) {
   return out
 }
 
+/** gamepad packs the most onto the screen: no two controls touch, and each is big enough for a thumb. */
+function crowding() {
+  const els = [...document.querySelectorAll('.pp-btn, .pp-trig, .pp-back, .pp-pause')].filter((e) => !e.hidden && e.offsetParent !== null)
+  const out = []
+  const boxes = els.map((e) => [e.dataset.b ?? 'pause', e.getBoundingClientRect()])
+  for (const [n, r] of boxes) if (r.width < 44 || r.height < 44) out.push(`${n} is only ${Math.round(r.width)}×${Math.round(r.height)}px`)
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, ra] = boxes[i]
+      const [b, rb] = boxes[j]
+      if (ra.left < rb.right && ra.right > rb.left && ra.top < rb.bottom && ra.bottom > rb.top) out.push(`${a} and ${b} overlap`)
+    }
+  }
+  // Each stick's zone is wide enough to land a thumb in without looking.
+  for (const z of document.querySelectorAll('.pp-zone')) if (z.getBoundingClientRect().width < 130) out.push(`a stick has only ${Math.round(z.getBoundingClientRect().width)}px`)
+  // The face buttons sit at the right edge, the right stick beside them: one thumb reaches both.
+  const face = document.querySelector('.pp-gface')
+  if (face && innerWidth - face.getBoundingClientRect().left > 280) out.push('the face buttons reach too far in from the right edge')
+  return out
+}
+
 describe('the shared layouts on phone screens', () => {
   for (const [sizes, layouts] of [
     [SIDEWAYS, CONTROLLER_LAYOUTS.filter((l) => !PORTRAIT_LAYOUTS.includes(l))],
@@ -109,6 +130,18 @@ describe('the shared layouts on phone screens', () => {
           await expect.poll(() => frame().evaluate(() => document.querySelector('#pp').dataset.layout), { timeout: 5000 }).toBe(layout === 'pad' ? 'classic' : layout)
           await frame().evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
           for (const p of await frame().evaluate(problems, CONTROLS)) found.push(`${layout}: ${p}`)
+          if (layout === 'gamepad') {
+            for (const p of await frame().evaluate(crowding)) found.push(`${layout}: ${p}`)
+            // With buttons hidden, the ones left take the room.
+            const widths = () => frame().evaluate(() => Object.fromEntries([...document.querySelectorAll('.pp-trig, .pp-gface .pp-btn')].map((e) => [e.dataset.b, e.getBoundingClientRect().width])))
+            const full = await widths()
+            await tv.evaluate(() => window.__kitParty.controls({ layout: 'gamepad', hide: ['x', 'y', 'lb'] }))
+            await expect.poll(async () => Object.keys(await widths()).length, { timeout: 5000 }).toBe(5)
+            const fewer = await widths()
+            for (const b of ['a', 'b', 'lt']) if (!(fewer[b] > full[b])) found.push(`${layout}: ${b} didn't grow when its neighbours were hidden (${Math.round(full[b])} → ${Math.round(fewer[b])}px)`)
+            for (const p of await frame().evaluate(problems, CONTROLS)) found.push(`${layout} with buttons hidden: ${p}`)
+            for (const p of await frame().evaluate(crowding)) found.push(`${layout} with buttons hidden: ${p}`)
+          }
           if (!PORTRAIT_LAYOUTS.includes(layout)) {
             // No bar: the stage is the whole frame, and the frame is most of the screen.
             const { stage, frameH } = await frame().evaluate(() => ({ stage: document.querySelector('.pp-stage').getBoundingClientRect().height, frameH: innerHeight }))

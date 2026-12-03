@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v40 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v41 — shared runtime file, replaced by update-runtime; don't edit
 // The shared phone controllers. A game with no controller.html of its own gets this page on every
 // phone (party.js puts controller.js and this file together), so every game on this kit shows the
 // same, tested controllers, and a phone that played one game already has the page cached.
@@ -7,8 +7,9 @@
 // party.controls(settings, id) (one player). They arrive here as controller.public.controls and
 // controller.mine.controls (the player's own wins):
 //
-//   layout   classic | twin | dpad | tap | swipe | slider | trackpad | choices | motion | camera
-//            (pad = classic with only A and B)
+//   layout   classic | twin | gamepad | dpad | tap | swipe | slider | trackpad | choices | motion | camera
+//            (pad = classic with only A and B; gamepad = a whole controller: two sticks, A B X Y,
+//            LB RB LT RT, Back, and the pause button as Start)
 //   labels   { a: 'Jump', b: 'Dash' }       text on the buttons (short: 1-6 characters reads best)
 //   hide     ['x', 'y']                     buttons to leave out
 //   pause    false                          no pause button in the top bar
@@ -20,7 +21,7 @@
 //                                           hands; add hips, knees, feet for a whole-body game), the
 //                                           game's name for the card that asks for the camera
 //   knocks   true, or { left: 'lb', right: 'rb', thr }: a sharp knock on the phone's left or right
-//            edge (or the top edge near that end) is one press of that button: lt/rt on twin, lb/rb
+//            edge (or the top edge near that end) is one press of that button: lt/rt on twin and gamepad, lb/rb
 //            elsewhere. Presses only, never held; uses the motion sensors (iPhones ask first) and
 //            ignores the jolt of a screen tap. Never the only way to do something: keep a button.
 //   theme    { accent, bg, fg, button, font, radius, icons: { a: '<svg…>' } }
@@ -29,7 +30,7 @@
 // What a layout sends (controller.input), and party.pad(id) on the TV turns back into a gamepad:
 //   { n, x, y, ax, ay, h: ['a', 'lb'], c: { a: 3, left: 1 }, p: { x, y, d }, v }
 //   n   this page's id, so the TV notices a reload and starts counting again
-//   x y the left stick or d-pad, -1..1        ax ay  the right stick (twin)
+//   x y the left stick or d-pad, -1..1        ax ay  the right stick (twin, gamepad)
 //   h   buttons held now                      c      presses so far, per button: a press the network
 //                                                     squeezed between two messages still counts
 //   p   trackpad totals (surface widths) and whether a finger is down
@@ -48,7 +49,7 @@
     mono: 'ui-monospace, Menlo, Consolas, monospace',
     condensed: '"Arial Narrow", "Roboto Condensed", system-ui, sans-serif'
   }
-  const LABELS = { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT' }
+  const LABELS = { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', select: 'Back' }
   const ALIASES = { pad: { layout: 'classic', hide: ['x', 'y'] } }
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
   const r2 = (v) => Math.round(v * 100) / 100
@@ -176,6 +177,22 @@
     .pp-trig { position: absolute; top: 0; height: 52px; width: 30%; border-radius: 0 0 18px 18px; background: var(--pp-button); font-size: 18px; font-weight: 800; }
     #pp .pp-trig.down { background: var(--pp-accent); color: #0d0f14; }
     #pp[data-layout="twin"] .pp-base, #pp[data-layout="twin"] .pp-knob { top: 58%; }
+    /* gamepad: a whole controller on the smallest sideways phone. Shoulders along the top (the
+       trigger at the corner, the bumper inside it), Back beside the pause button (Start) in the
+       middle, the face buttons at the right edge and the right stick just inside them, both under
+       the right thumb. A group with a button hidden shares its room among the rest. */
+    .pp-shoulders { position: absolute; top: 0; height: 50px; width: 34%; display: flex; gap: 6px; z-index: 2; }
+    .pp-shoulders.left { left: 12px; } .pp-shoulders.right { right: 12px; }
+    .pp-shoulders .pp-trig { position: static; flex: 1; min-width: 0; width: auto; height: auto; }
+    #pp .pp-back { position: absolute; top: 6px; right: calc(50% + 4px); width: 56px; height: 44px; padding: 0; border-radius: 12px; background: color-mix(in srgb, var(--pp-button) 85%, transparent); font-size: 14px; font-weight: 800; z-index: 2; overflow: hidden; }
+    #pp .pp-back.down { background: var(--pp-accent); color: #0d0f14; }
+    #pp.pp-float.pp-hasback .pp-pause { margin-left: 4px; }
+    .pp-gright { position: absolute; left: 42%; right: 0; top: 0; bottom: 0; display: flex; }
+    .pp-gright .pp-zone { position: relative; flex: 1; min-width: 0; }
+    .pp-gface { flex: none; display: grid; place-content: center; padding: 50px 12px 0 4px;
+      --cell: min(68px, 9.6vw, calc((100vh - 72px) / 3.1)); --big: min(88px, 13vw, calc((100vh - 72px) / 2.4)); }
+    #pp[data-layout="gamepad"] .pp-base, #pp[data-layout="gamepad"] .pp-knob { top: 60%; }
+    #pp[data-layout="gamepad"] .pp-base { width: 124px; height: 124px; margin: -62px; }
     .pp-cross { position: absolute; width: 210px; height: 210px; left: 25%; top: 50%; margin: -105px; touch-action: none; }
     .pp-cross i { position: absolute; background: var(--pp-button); border-radius: 12px; display: grid; place-items: center; font-style: normal; font-size: 24px; }
     .pp-cross { width: min(210px, calc(100vh - var(--pp-top) - 32px)); height: min(210px, calc(100vh - var(--pp-top) - 32px)); margin: calc(min(210px, calc(100vh - var(--pp-top) - 32px)) / -2); }
@@ -420,6 +437,46 @@
           t.style[side] = '12px'
           stage.append(t)
         }
+      }
+    },
+
+    gamepad: {
+      orient: 'landscape',
+      mount(s) {
+        const left = halves()
+        left.style.width = '42%'
+        const right = el('div', 'pp-zone')
+        stick(left, (x, y) => ((st.x = x), (st.y = y), push()))
+        stick(right, (x, y) => ((st.ax = x), (st.ay = y), push()))
+        const side = el('div', 'pp-gright')
+        side.append(right)
+        // The face buttons at the edge, the stick inside them. With none shown the stick has the side.
+        if (['a', 'b', 'x', 'y'].some((b) => shown(s, b))) {
+          const buttons = face(s)
+          buttons.className = 'pp-gface'
+          side.append(buttons)
+        }
+        stage.append(left, side)
+        for (const [name, group] of [['left', ['lt', 'lb']], ['right', ['rb', 'rt']]]) {
+          const on = group.filter((b) => shown(s, b))
+          if (!on.length) continue
+          const row = el('div', `pp-shoulders ${name}`)
+          for (const b of on) {
+            const t = button(s, b)
+            t.className = 'pp-trig'
+            row.append(t)
+          }
+          stage.append(row)
+        }
+        // Start is the pause button, where a pad has it; Back sits beside it.
+        const back = shown(s, 'select')
+        if (back) {
+          const e = button(s, 'select')
+          e.className = 'pp-back'
+          stage.append(e)
+        }
+        root.classList.toggle('pp-hasback', back)
+        return { destroy: () => root.classList.remove('pp-hasback') }
       }
     },
 
@@ -1305,8 +1362,9 @@
   let knocks = null // { feed, stop() } while the layout has knocks on
   function startKnocks(s) {
     const opts = typeof s.knocks === 'object' && s.knocks ? s.knocks : {}
-    const twin = s.layout === 'twin'
-    const buttons = { left: opts.left ?? (twin ? 'lt' : 'lb'), right: opts.right ?? (twin ? 'rt' : 'rb') }
+    // Layouts with triggers on screen: a knock is a second way to pull one.
+    const triggers = s.layout === 'twin' || s.layout === 'gamepad'
+    const buttons = { left: opts.left ?? (triggers ? 'lt' : 'lb'), right: opts.right ?? (triggers ? 'rt' : 'rb') }
     const cfg = { ...KNOCK, ...(typeof opts.thr === 'number' ? { thr: opts.thr } : {}) }
     const flash = { left: el('div', 'pp-knock left'), right: el('div', 'pp-knock right') }
     stage.append(flash.left, flash.right)
