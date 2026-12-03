@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { basename, dirname, join } from 'node:path'
+import { basename, join } from 'node:path'
 import { chromium } from 'playwright'
-import { ART, ART_FONTS, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { fontFaces, fontProblems, FONTSOURCE, missingFonts } from './art/fonts.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
 import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesMotion, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
@@ -13,8 +13,6 @@ import { tvCheck, tvSkipped } from './tv-pass.mjs'
 
 /** Generated art lives here inside each build, away from the game's own asset folders. */
 export const ART_DIR = '__art'
-/** Folder holding the @fontsource packages, wherever npm put them. */
-const FONTSOURCE = dirname(dirname(createRequire(import.meta.url).resolve('@fontsource/rubik/package.json')))
 /** Never shipped: tooling, dependencies, VCS, and the kit itself (dot-folders are skipped too). */
 const SKIP = new Set(['node_modules', 'dist', 'package.json', 'package-lock.json', 'README.md', 'LICENSE', MANIFEST_FILE])
 
@@ -183,7 +181,10 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
       // KIT_SKIP_TV leaves it out (the kit's own tests, or a quick local check): skipped never earns the label.
       tv = process.env.KIT_SKIP_TV ? tvSkipped('KIT_SKIP_TV is set') : await tvCheck(browser, { url: `${server.url}/${webEntry}`, manifest, dir: game.dir, phonePads, partyBack })
     }
-    for (const kind of ART_SHAPES) await renderArt(browser, server, manifest, kind, join(out, ART_DIR, `${kind}.png`))
+    const artProblems = []
+    for (const kind of ART_SHAPES) artProblems.push(...(await renderArt(browser, server, manifest, kind, join(out, ART_DIR, `${kind}.png`))))
+    // The hero's file also draws the banner and the landscape: say each thing once.
+    if (artProblems.length) throw new GameError(id, [...new Set(artProblems)].join('\n'))
   } finally {
     await server.close()
     await relay?.close()
@@ -1312,17 +1313,6 @@ async function looksBlank(page, png) {
   }, `data:image/png;base64,${png.toString('base64')}`)
 }
 
-/** @font-face rules for ART_FONTS, served by the local server. */
-function fontFaces(base) {
-  return Object.entries(ART_FONTS)
-    .flatMap(([family, [pkg, weights]]) =>
-      weights.map(
-        (w) => `@font-face{font-family:'${family}';font-weight:${w};src:url(${base}/__fonts/${pkg}/files/${pkg}-latin-${w}-normal.woff2) format('woff2')}`
-      )
-    )
-    .join('\n')
-}
-
 /** The file a shape is drawn from: its own, else (banner and landscape) the hero's, else none (made from the screenshot). */
 export const artSource = (manifest, kind) => manifest.art?.[kind] ?? (ART_FROM_HERO.includes(kind) ? manifest.art?.hero : undefined)
 
@@ -1332,7 +1322,8 @@ export const artSource = (manifest, kind) => manifest.art?.[kind] ?? (ART_FROM_H
  * root is sized to the viewport and, unless it sets its own preserveAspectRatio, cropped like a
  * picture. Pictures fill the shape (object-fit: cover), anchored at the centre and 30% down.
  * With no source, the shape is made from the screenshot (the cover with the title).
- * `errors` collects the page's errors, for art-shots.
+ * `errors` collects the page's errors, for art-shots. Returns a line for each font the art names
+ * that it can't have (fontProblems): the build fails on them, art-shots prints them.
  */
 export async function renderArt(browser, server, manifest, kind, target, { errors } = {}) {
   const size = ART[kind]
@@ -1341,6 +1332,7 @@ export async function renderArt(browser, server, manifest, kind, target, { error
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   }
+  let problems = []
   try {
     const source = artSource(manifest, kind)
     if (source && /\.(svg|html)$/i.test(source)) {
@@ -1374,6 +1366,7 @@ export async function renderArt(browser, server, manifest, kind, target, { error
           root.setAttribute('viewBox', `${x + (w - cw) * 0.5} ${y + (h - ch) * 0.3} ${cw} ${ch}`)
         }
       }, { css: fontFaces(server.url), size })
+      problems = fontProblems(source, await missingFonts(page), DOCS_URL)
     } else if (source) {
       await page.setContent(
         `<style>html,body{margin:0;background:#000}img{display:block;width:${size.width}px;height:${size.height}px;object-fit:cover;object-position:center 30%}</style>` +
@@ -1390,6 +1383,7 @@ export async function renderArt(browser, server, manifest, kind, target, { error
   } finally {
     await page.close()
   }
+  return problems
 }
 
 /** A warning for each rendered art PNG over ART_WARN_BYTES. */

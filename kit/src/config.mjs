@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 41
+export const KIT_VERSION = 42
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -195,14 +195,44 @@ export const MIN_DESCRIPTION = 20
 
 /**
  * Fonts available to art files by name (injected when art is rendered, so text looks the same
- * on every machine). family → [fontsource package, weights].
+ * on every machine). family → [fontsource package, weights]. Only the Latin woff2 files load.
+ * Every one is under the SIL Open Font License (art/FONT-LICENSES.md lists them; a test checks).
+ * Art may also bring its own font file with an @font-face (art/fonts.mjs).
  */
 export const ART_FONTS = {
-  'Chakra Petch': ['chakra-petch', [600, 700]],
+  // Plain and friendly
   Rubik: ['rubik', [400, 700, 900]],
+  Fredoka: ['fredoka', [500, 700]],
+  // Sporty and cartoon
   Bungee: ['bungee', [400]],
   'Lilita One': ['lilita-one', [400]],
-  'Press Start 2P': ['press-start-2p', [400]]
+  Bangers: ['bangers', [400]],
+  'Russo One': ['russo-one', [400]],
+  // Sci-fi and tech
+  'Chakra Petch': ['chakra-petch', [600, 700]],
+  Orbitron: ['orbitron', [700, 900]],
+  Audiowide: ['audiowide', [400]],
+  // Military and gritty
+  'Black Ops One': ['black-ops-one', [400]],
+  // Horror
+  Creepster: ['creepster', [400]],
+  'Metal Mania': ['metal-mania', [400]],
+  // Fantasy and storybook
+  Cinzel: ['cinzel', [700, 900]],
+  'Pirata One': ['pirata-one', [400]],
+  // Retro arcade
+  'Press Start 2P': ['press-start-2p', [400]],
+  Silkscreen: ['silkscreen', [400, 700]],
+  VT323: ['vt323', [400]],
+  // Elegant serif
+  'Playfair Display': ['playfair-display', [700, 900]],
+  // Handwritten and brush
+  'Kaushan Script': ['kaushan-script', [400]],
+  'Caveat Brush': ['caveat-brush', [400]],
+  // Condensed
+  'Bebas Neue': ['bebas-neue', [400]],
+  Anton: ['anton', [400]],
+  Oswald: ['oswald', [500, 700]]
 }
 
 /**

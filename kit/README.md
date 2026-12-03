@@ -51,6 +51,14 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v42: more fonts for covers, a game's own font, and an error for a font that isn't there
+
+- `ART_FONTS` (`src/config.mjs`) goes from 5 families to 23, grouped by the kind of game they suit (cartoon, sci-fi, military, horror, fantasy, retro, serif, brush, condensed). Each is a pinned `@fontsource` package under the SIL Open Font License; `src/art/FONT-LICENSES.md` lists every copyright, and a test fails for a font added without a line there or under another licence. Only the Latin woff2 files of the listed weights are served (about 0.6 MB in all).
+- Art may bring its own font: an `@font-face` in the SVG or HTML file that points at a font file in the game's repo. It always loaded; it is now documented and checked.
+- New check, `src/art/fonts.mjs`: after the art's fonts load, each piece of text is judged by the first family it names. One that is neither bundled nor loaded from the file's own `@font-face` fails the build (✗) with the art file, the font and the bundled list; before, it was silently drawn in a fallback font. Text that names no font or a generic one is left alone. `art-shots` prints the same lines.
+- `pipeline.mjs` and `art/shots.mjs` share one `fontFaces()`, so the build and `art-shots` can't drift.
+- Games: a cover or hero that names a font the kit never had (`Impact`, `Arial`) now fails its next build. Switch to a bundled font or add the font file.
+
 ## v41: a phone layout shaped like a whole controller
 
 - `controller-layouts.js` (v41), a new shared layout, `gamepad`: two sticks (the right reads as `aimX`, `aimY`), A B X Y at the right edge beside the right stick, LT LB and RB RT along the top, Back (`select`) in the middle beside the pause button, which is its Start (`pressed('menu')`, as everywhere). For a game that needs both sticks and the face buttons, where `twin` has no face buttons and `classic` one stick. Hidden buttons leave no gap: the ones left in a group grow, two face buttons become the large pair, and with none the right stick has the side. Knocks press LT and RT, as on `twin`. Laid out for the smallest sideways phone and tested there in a real browser (`controller-fit.test.mjs`: no two controls touch, each at least 44px, the face buttons within a thumb of the right edge).
