@@ -51,6 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v40: the phone camera, held sideways, fits and shows the whole picture
+
+- The join page (`relay-public/phone-camera.js` and `shell.css`, copies from pushplay): on a phone held sideways, the camera preview is as wide as the whole picture at the screen's height (about 57% of a phone's width, from 38%), so it no longer crops the sides of the picture, and the game's phone screen beside it keeps at least 260px. Held upright it is unchanged.
+- `controller-layouts.js` (v40), the shared `camera` layout: it fits on every phone, sideways or upright, where its Start button and camera buttons used to run off the bottom. While the join page shows the preview, the layout leaves the picture to it: no dashed frame and no second Switch camera (the preview has one), with the advice ("Step back: …", in amber, or "All set" in green) under the prompt and the buttons at the bottom. The body-part chips show only while something is missing, and not at all on a very narrow screen, since the advice names what's missing. On a short screen the big button is a wide bar rather than a circle. With the preview hidden on a phone held sideways, the dashed frame sits beside the words and buttons. A last resort, the layout scrolls rather than cut anything off. Tested at phone sizes in a real browser (`camera-layout.test.mjs`).
+- Games that update their runtime files: nothing to change.
+
 ## v39: a title menu that fits
 
 - `ui.js` (v39): `ui.title` lifts the menu (never into the tagline) when its rows and the place for the focused row's description (v38's `menu.height`) would reach the status line or the screen's bottom edge. Since v38 a title menu with descriptions, chips and a `status` could run under the status line.

@@ -74,6 +74,10 @@ export function createPhoneCamera({ stage }) {
   const hint = panel.querySelector('#cam-hint')
   panel.querySelector('#cam-flip').onclick = () => flip()
   stage.prepend(panel)
+  // The picture's shape, for the preview's size (shell.css): a phone held sideways sends a wide one.
+  const shape = () => video.videoWidth && video.videoHeight && stage.style.setProperty('--cam-aspect', String(video.videoWidth / video.videoHeight))
+  video.addEventListener('loadedmetadata', shape)
+  video.addEventListener('resize', shape)
 
   const card = document.createElement('div')
   card.id = 'cam-ask'
