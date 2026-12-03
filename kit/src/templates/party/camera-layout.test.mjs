@@ -15,6 +15,7 @@ const FRAME = `<!doctype html><html><head><meta charset="utf-8"><meta name="view
 const CONTROLS = { layout: 'camera', game: 'Pose Party', need: ['head', 'shoulders', 'elbows', 'hands'], prompt: 'Stand your phone up facing you, two big steps away, then step into its picture.', btn: 'Start Slash' }
 const ALL_IN = { head: true, shoulders: true, elbows: true, hands: true, hips: true, knees: true, feet: true }
 const NO_HANDS = { ...ALL_IN, elbows: false, hands: false }
+const WIDE = "'DejaVu Sans', Verdana, sans-serif"
 
 let browser
 
@@ -31,7 +32,7 @@ afterAll(async () => {
  * camera is on and sees `parts`. `previewShown: false` taps Hide preview first. Returns what's on
  * screen: the controls' boxes, whether the frame shows, and which buttons there are.
  */
-async function layout(width, height, { parts = ALL_IN, previewShown = true } = {}) {
+async function layout(width, height, { parts = ALL_IN, previewShown = true, font = '' } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true })
   // The join page around the phone screen: it tells the screen who this is and how the camera is.
   await page.setContent(`<body style="margin:0"><iframe style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe></body>`)
@@ -53,6 +54,7 @@ async function layout(width, height, { parts = ALL_IN, previewShown = true } = {
   )
   const screen = page.frames()[1]
   await screen.waitForSelector('.pp-cam')
+  if (font) await screen.addStyleTag({ content: `#pp { font-family: ${font} !important; }` })
   await screen.waitForFunction(() => window.controller.camera.state === 'on')
   if (!previewShown) await screen.getByRole('button', { name: 'Hide preview' }).click()
   const seen = await screen.evaluate(() => {
@@ -65,6 +67,7 @@ async function layout(width, height, { parts = ALL_IN, previewShown = true } = {
       })
     return {
       size: [innerWidth, innerHeight],
+      bottom: Math.max(...boxes.map((b) => b.bottom)),
       boxes,
       frame: visible(document.querySelector('.pp-frame')),
       buttons: [...document.querySelectorAll('#pp button')].filter(visible).map((b) => b.textContent.trim())
@@ -88,11 +91,12 @@ describe('the phone camera layout', () => {
   for (const [where, w, h] of SIZES) {
     it(`fits ${where}, when the camera sees everything it needs and when it doesn't`, async () => {
       const previewShown = !where.includes('hidden')
-      for (const parts of [ALL_IN, NO_HANDS]) {
-        const { size, boxes, buttons } = await layout(w, h, { parts, previewShown })
+      // The phone's own font, and a wide one (Linux's usual), which wraps the words onto more lines.
+      for (const [parts, font] of [[ALL_IN, ''], [NO_HANDS, ''], [ALL_IN, WIDE], [NO_HANDS, WIDE]]) {
+        const { size, boxes, buttons } = await layout(w, h, { parts, previewShown, font })
         expect(size).toEqual([w, h])
         expect(buttons).toContain('Start Slash')
-        expect(offScreen(boxes, w, h)).toEqual([])
+        expect(offScreen(boxes, w, h), `${font || 'own font'}, ${parts.hands ? 'all in' : 'no hands'}`).toEqual([])
       }
     }, 30_000)
   }

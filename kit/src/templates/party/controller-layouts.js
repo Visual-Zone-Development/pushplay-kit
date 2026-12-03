@@ -240,7 +240,13 @@
     /* Very narrow too (the phone screen beside the preview on a small phone): the advice already
        names what's missing, so the chips go. */
     @media (max-height: 560px) and (max-width: 320px) {
+      .pp-cam { gap: 6px; padding: 0 10px 10px; }
       .pp-cam .pp-parts { display: none; }
+      .pp-cam .pp-card { padding: 8px 12px; font-size: 15px; line-height: 1.25; }
+      .pp-say { font-size: 16px; line-height: 1.25; }
+      .pp-camgo { gap: 6px; }
+      .pp-cam .pp-big { min-height: 52px; font-size: 20px; }
+      .pp-camrow button { min-height: 42px; }
     }
     /* Sideways with no preview: the dashed frame beside the words and buttons, not above them. */
     @media (orientation: landscape) and (max-height: 560px) {
