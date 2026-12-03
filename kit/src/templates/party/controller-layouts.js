@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v35 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v40 — shared runtime file, replaced by update-runtime; don't edit
 // The shared phone controllers. A game with no controller.html of its own gets this page on every
 // phone (party.js puts controller.js and this file together), so every game on this kit shows the
 // same, tested controllers, and a phone that played one game already has the page cached.
@@ -206,16 +206,50 @@
     .pp-meter .thr { position: absolute; top: 0; bottom: 0; width: 4px; background: #ffb547; }
     .pp-meter.hit .fill { background: #8ce05a; }
     .pp-center { min-height: 56px; border-radius: 16px; background: var(--pp-button); font-weight: 800; }
-    .pp-cam { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; max-width: 560px; margin: 0 auto; }
-    .pp-frame { position: relative; flex: 1; min-height: 120px; border-radius: 18px; border: 3px dashed color-mix(in srgb, var(--pp-fg) 30%, transparent); overflow: hidden; }
+    /* The camera layout: a column that always fits. While the join page shows the camera's preview
+       (beside this frame on a phone held sideways, above it upright), the preview is the picture, so
+       the dashed frame (where the player stands) is left out and the actions sit at the bottom. */
+    .pp-cam { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 16px 16px; max-width: 560px; margin: 0 auto; overflow-y: auto; touch-action: pan-y; }
+    .pp-cam > * { flex: none; }
+    .pp-frame { position: relative; flex: 1 1 120px; min-height: 120px; border-radius: 18px; border: 3px dashed color-mix(in srgb, var(--pp-fg) 30%, transparent); overflow: hidden; }
     .pp-frame .pp-body { position: absolute; border-radius: 14px; background: color-mix(in srgb, var(--pp-accent) 30%, transparent); border: 3px solid var(--pp-accent); transition: all 0.15s; }
-    .pp-frame .pp-say { position: absolute; left: 12px; right: 12px; bottom: 12px; text-align: center; font-size: 20px; font-weight: 800; }
+    .pp-check { display: grid; gap: 8px; justify-items: center; text-align: center; }
+    .pp-check:empty { display: none; }
+    .pp-say { font-size: 20px; font-weight: 800; }
+    .pp-say.ok { color: #8ce05a; } .pp-say.warn { color: #ffb547; }
     .pp-parts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
     .pp-parts span { padding: 4px 10px; border-radius: 999px; background: var(--pp-button); font-size: 14px; font-weight: 700; opacity: 0.6; }
     .pp-parts span.in { opacity: 1; background: color-mix(in srgb, #8ce05a 35%, var(--pp-button)); }
+    .pp-camgo { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
     .pp-camrow { display: flex; gap: 10px; }
-    .pp-camrow button { flex: 1; min-height: 52px; border-radius: 14px; background: var(--pp-button); font-weight: 800; }
+    .pp-camrow:not(:has(button:not([hidden]))) { display: none; }
+    .pp-camrow button { flex: 1; min-height: 52px; padding: 6px 12px; border-radius: 14px; background: var(--pp-button); font-weight: 800; }
     .pp-cam .pp-big { align-self: center; width: min(60vw, 22vh, 200px); aspect-ratio: 1; height: auto; border-radius: 50%; font-size: 30px; }
+    /* Short (a phone held sideways, or upright under the preview): smaller words, and the big button a wide bar. */
+    @media (max-height: 560px) {
+      .pp-cam { gap: 8px; padding: 2px 12px 12px; }
+      .pp-cam .pp-card { padding: 10px 14px; font-size: 16px; }
+      .pp-say { font-size: 17px; }
+      .pp-parts span { font-size: 13px; padding: 3px 9px; }
+      .pp-camgo { gap: 8px; }
+      .pp-cam .pp-big { align-self: stretch; width: auto; aspect-ratio: auto; min-height: 60px; border-radius: 16px; font-size: 22px; }
+      .pp-camrow button { min-height: 44px; padding: 6px 8px; font-size: 16px; white-space: nowrap; }
+      #pp[data-layout="camera"] .pp-bar { min-height: 0; padding: 4px 12px; }
+      #pp[data-layout="camera"] .pp-pause { height: 38px; }
+    }
+    /* Very narrow too (the phone screen beside the preview on a small phone): the advice already
+       names what's missing, so the chips go. */
+    @media (max-height: 560px) and (max-width: 320px) {
+      .pp-cam .pp-parts { display: none; }
+    }
+    /* Sideways with no preview: the dashed frame beside the words and buttons, not above them. */
+    @media (orientation: landscape) and (max-height: 560px) {
+      .pp-cam:has(> .pp-frame:not([hidden])) { display: grid; max-width: 900px; grid-template-columns: 2fr 3fr; grid-template-rows: auto auto 1fr; grid-template-areas: 'frame prompt' 'frame check' 'frame go'; column-gap: 16px; }
+      .pp-cam:has(> .pp-frame:not([hidden])) > .pp-card { grid-area: prompt; }
+      .pp-cam:has(> .pp-frame:not([hidden])) > .pp-frame { grid-area: frame; min-height: 0; }
+      .pp-cam:has(> .pp-frame:not([hidden])) > .pp-check { grid-area: check; }
+      .pp-cam:has(> .pp-frame:not([hidden])) > .pp-camgo { grid-area: go; align-self: end; }
+    }
     .pp-knock { position: absolute; top: 0; bottom: 0; width: 14px; background: var(--pp-accent); opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 4; }
     .pp-knock.left { left: 0; border-radius: 0 10px 10px 0; } .pp-knock.right { right: 0; border-radius: 10px 0 0 10px; }
     .pp-knock.show { opacity: 0.9; transition: none; }
@@ -727,9 +761,10 @@
     const promptEl = el('div', 'pp-card')
     const frame = el('div', 'pp-frame')
     const body = el('div', 'pp-body')
+    frame.append(body)
     const say = el('div', 'pp-say')
-    frame.append(body, say)
     const parts = el('div', 'pp-parts')
+    const check = el('div', 'pp-check')
     const big = el('button', 'pp-btn main pp-big')
     big.addEventListener('pointerdown', (e) => {
       e.preventDefault()
@@ -741,15 +776,19 @@
     turnOn.addEventListener('click', () => C.camera.on(s.game ?? C.public.game))
     const flip = el('button', '', 'Switch camera')
     flip.addEventListener('click', () => C.camera.flip())
+    // The preview starts shown (the join page's own may have been hidden by an earlier screen).
     let previewOn = true
+    C.camera.preview(true)
     const preview = el('button', '', 'Hide preview')
     preview.addEventListener('click', () => {
       previewOn = !previewOn
       C.camera.preview(previewOn)
-      preview.textContent = previewOn ? 'Hide preview' : 'Show preview'
+      render()
     })
     row.append(turnOn, flip, preview)
-    box.append(promptEl, frame, parts, big, row)
+    const go = el('div', 'pp-camgo')
+    go.append(big, row)
+    box.append(promptEl, frame, check, go)
     stage.append(box)
 
     function render() {
@@ -761,12 +800,18 @@
       big.hidden = !btn
       big.textContent = btn ?? ''
       const live = ['starting', 'loading', 'on'].includes(cam.state)
+      // The join page shows the picture itself (with a switch button on it) while the preview is on.
+      const shown = live && previewOn
       turnOn.hidden = live || cam.state === 'ask'
-      flip.hidden = !live
+      flip.hidden = !live || shown
       preview.hidden = !live
+      preview.textContent = previewOn ? 'Hide preview' : 'Show preview'
       const advice = framingAdvice(cam, need())
       say.textContent = advice || (cam.state === 'on' ? 'All set' : '')
+      say.classList.toggle('ok', !advice && cam.state === 'on')
+      say.classList.toggle('warn', Boolean(advice))
       // Where the player stands in the phone's picture (mirrored, as they see themselves).
+      frame.hidden = shown
       body.hidden = !(cam.state === 'on' && cam.seen && cam.box)
       if (!body.hidden) {
         const [x0, y0, x1, y1] = cam.box.map((v) => clamp(v, 0, 1))
@@ -778,7 +823,9 @@
           return chip
         })
       )
-      parts.hidden = cam.state !== 'on'
+      // The chips say which parts are missing; once none are, "All set" says it.
+      parts.hidden = cam.state !== 'on' || !advice
+      check.replaceChildren(...[say, parts].filter((e) => e.textContent && !e.hidden))
     }
     const offCam = C.on('camera', render)
     C.camera.on(s.game ?? C.public.game)
