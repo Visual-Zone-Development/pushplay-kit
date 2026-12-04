@@ -42,6 +42,7 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `pushplay dev [id] [--host]` | Play a web game in a browser with live reload, at http://localhost:5173 |
 | `pushplay controllers [--host]` | Try every shared phone layout and see what a game reads from it (see [Party games](#party-games)) |
 | `pushplay art-shots [id]` | Render the game's art to PNG and print the paths |
+| `pushplay screenshots [id] [--yes]` | Play a web game from `art/shots.json` and take its page's screenshots and clip (see [Screenshots and clip](#screenshots-and-clip)) |
 | `pushplay art [id] [--dry] [--approve <$>]` | Optional painted art from your own image API key (see [Generated art](#generated-art)) |
 | `pushplay new-game <id> …` | Start a new JavaScript game (see [The runtime files](#the-runtime-files-optional-javascript-only)) |
 | `pushplay update-runtime` | Refresh the runtime files of JavaScript and TypeScript games |
@@ -82,10 +83,11 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `tags` | Up to 8 words from the curated list under [Genres, modes and tags](#genres-modes-and-tags): mood, look, setting and play (`"cozy"`, `"pixel-art"`, `"space"`, `"roguelike"`). **A word on no list is dropped**, and the check names it: not `"3d"`, not `"score attack"`. How it's played together goes in `modes`, how it's controlled in `inputs`. |
 | `inputs` | **Required by the check.** What the whole game, menus and gameplay, can be played with: any of `"gamepad"`, `"keyboard"`, `"mouse"`, `"touch"`, `"phones"` (players join with their phones: a party game, or phones as controllers), `"motion"` (the phones' motion sensors, with the kit's `motion.js`) and `"camera"` (a camera watches the player: the device's own, or with `"phones"` each player's phone; see [Camera games](#camera-games)). List only what works, and pick the inputs that suit the game: most games play with a controller, a keyboard, a mouse and touch, but a motion game may not, and one played with phones alone lists just `["phones", "motion"]`. The check holds the game to exactly what it lists. Launchers older than these values can't read a `pushplay.json` that has them; the build's index leaves them out, so the launcher still lists the game. |
 | `camera` | Optional, for a game that lists `"camera"`: where its camera is. `"device"` (the screen's own, a webcam), `"phones"` (each player's phone, in a party game: [Phones as cameras](#phones-as-cameras)) or `"both"`. Without it, a game that lists `"camera"` and `"phones"` uses the phones' cameras, and one that lists `"camera"` alone the device's. |
-| `version` | A label players see next to the build, such as `1.2.0`. It is not what makes the launcher update: every new build does that. Change it when you want players to see a new number. |
+| `version` | A label players see next to the build, such as `1.2.0`. It is not what makes the launcher update: every new build does that. Change it when you want players to see a new number. The game page's **What's new** shows each build with the subject line of the commit it was built from, so write commit subjects a player can read ("Faster menus and a new map"). |
 | `release` | Play the game from the repo's normal GitHub releases, with nothing built for PushPlay. `true` finds each platform's zip by its name; an object names them: `{ "linux-x64": "Game-*-linux.zip" }`. See [Play from your normal releases](#play-from-your-normal-releases). |
 | `channels` | Other versions players can add beside the main one, each with its own saves: `[{ "id": "beta", "name": "Beta", "prerelease": true }]`. See [Other versions: channels](#other-versions-channels). |
-| `art` | `cover` and `hero`: paths to `.svg`, `.html`, `.png`, `.jpg` or `.webp` files (see [The art](#the-art)). The build adds `screenshots` itself. |
+| `art` | `cover` and `hero`, and optionally `banner` and `landscape`: paths to `.svg`, `.html`, `.png`, `.jpg` or `.webp` files (see [The art](#the-art)). `screenshots`: up to 8 `.png`, `.jpg` or `.webp` pictures for the game's page, in the order shown; `clip`: one `.webm` video of up to 15 s (see [Screenshots and clip](#screenshots-and-clip)). |
+| `howToPlay` | The game page's How to play card: up to 12 lines, each an `action` (up to 40 characters) and what does it on each input: `gamepad` (a button by its place on the pad: `A`, `B`, `X`, `Y`, `L1`, `R1`, `L2`, `R2`, `LS`, `RS`, `L3`, `R3`, `DPAD`, `START` or `SELECT`, so each player sees their own pad's label), `keyboard` and `touch` (up to 40 characters each). `[{ "action": "Jump", "gamepad": "A", "keyboard": "Space", "touch": "Tap" }]` |
 | `controls` | `"gamepad"` once the game works with a controller; `"keyboard-mapped"` for a game that has no controller support yet. |
 | `players` | `"1"`, or a range like `"1-4"`. |
 | `build.outputs` | The finished folder for each platform, made by your own build: `{ "web": "export/web", "linux-x64": "export/linux" }`. Every platform in `entry` needs a folder here and the other way round. See [Any engine](#any-engine). |
@@ -161,6 +163,37 @@ More rules:
 - **Size**: every shape is published as a PNG. The build warns (⚠) about one over 6 MB, because phones skip art over 8 MB. Noise, grain and very fine detail make big files; flatter areas of colour keep them small.
 
 A game with a web build and no `art` field gets its art made from a screenshot. A game with no web build needs `art.cover` and `art.hero`. `pushplay art-shots` renders every shape as the build will, so you can look.
+
+### Screenshots and clip
+
+A game's page in the launcher and the phone app shows a row of screenshots, and before them a short clip if the game has one. They show what playing is like, so take them in play, not from the title screen.
+
+- **Screenshots:** `art.screenshots`, up to 8 `.png`, `.jpg` or `.webp` files in the game's folder, in the order the page shows them. Take them at **1920×1200** (16:10, the shape of the game's own 1280×800 screen at 1.5×). The build fits each to exactly 1920×1200 and publishes it as a JPEG: a picture of another shape is scaled to cover it, centred, and cropped (⚠ `is 1600 × 900 (16:9); the build crops it to 16:10`), and a smaller one is scaled up and looks soft (⚠). A web game with none gets a ⚠ and has them on its list of things to do before sharing it.
+- **Clip:** `art.clip`, one `.webm` video of up to 15 seconds and at most 8 MB, played muted and on a loop. The build checks its size and ships it as it is.
+- The build publishes them beside the art (`<id>-shot-1.jpg` … and `<id>-clip.webm`) and doesn't copy their source files into the game's build a second time. A game without screenshots of its own keeps the frame the check takes about 3 seconds into play as its only one.
+
+**`pushplay screenshots` takes them for you** (web games). Write the moments to show in `art/shots.json`, each as the steps a player takes from the title to get there:
+
+```json
+[
+  { "name": "first-fight", "steps": [{ "press": "a" }, { "wait": 4000 }, { "hold": "rt", "ms": 600 }, { "snap": true }] },
+  { "name": "clip", "record": 15000, "steps": [{ "press": "a" }, { "wait": 2000 }, { "roll": true }, { "stick": "left", "x": 1, "y": 0, "ms": 3000 }] }
+]
+```
+
+| Step | What it does |
+|---|---|
+| `{ "press": "a" }` | Press a controller button and let go. Buttons: `a`, `b`, `x`, `y`, `lb`, `rb`, `lt`, `rt`, `select`, `start`, `ls`, `rs`, `up`, `down`, `left`, `right` |
+| `{ "hold": "rt", "ms": 600 }` | Hold a button for that many milliseconds |
+| `{ "stick": "left", "x": 1, "y": 0, "ms": 800 }` | Push the `left` or `right` stick (`x` and `y` from -1 to 1) for that long |
+| `{ "key": "Space" }`, `{ "key": "ArrowRight", "ms": 500 }` | Tap a keyboard key, or hold it for that long ([Playwright's key names](https://playwright.dev/docs/api/class-keyboard#keyboard-press)) |
+| `{ "wait": 2000 }` | Wait that long |
+| `{ "snap": true }` | Take the screenshot now (without one, after the last step) |
+| `{ "roll": true }` | In the entry with `record`: start recording now (without one, after the last step) |
+
+Each entry plays in a fresh copy of the game in the check's headless browser, with the launcher's object and a controller the steps press, and is saved as `art/screenshots/<name>.png`, exactly 1920×1200. The one entry with `"record"` (up to 15000 ms) makes the clip instead, `art/clip.webm` at 1280×800 (it needs the video encoder `pushplay setup` installs with the browser). Then the command offers to list them in `pushplay.json`'s `art`, in the file's order, in place of any listed before; `--yes` writes them without asking, and where it can't ask it prints what to add. Names are lowercase letters, digits and dashes; at most 8 screenshots and one clip. **Every time is wall-clock:** with no GPU, the headless browser runs a heavy game slower than real time, so give each `wait` longer than a player would need, and open the pictures to check them. `art/shots.json` is never shipped.
+
+A game with no web build takes its screenshots its own way, at 1920×1200, and lists them in `art.screenshots`.
 
 ## Play from your normal releases
 
@@ -469,7 +502,7 @@ Each folder holds the program and every file it needs beside it. With no web bui
 
 | Kind of game | What is checked |
 |---|---|
-| **Every game** | The manifest is valid; `inputs` is there; art files that are named exist; every `entry` exists. A missing `description` or `genres`, a tag on none of the lists, and art that is still the starter's placeholder are ⚠ notes: the game still passes. |
+| **Every game** | The manifest is valid; `inputs` is there; art files that are named exist, screenshots and the clip included (at most 8 screenshots, a `.webm` clip of at most 8 MB); every `entry` exists. A missing `description`, `genres` or (for a web game) screenshots, a tag on none of the lists, and art that is still the starter's placeholder are ⚠ notes: the game still passes. |
 | **A web build** (your own engine, or an engine's export) | Must not crash, must not request the internet, must not open `alert` / `confirm` dialogs, must have no missing files, and must show a picture within 30 seconds (a loading screen counts). Pausing and menus are only reported (⚠), never failed. Nothing inside an exported folder is scanned. An `F10` binding in your own JavaScript is only pointed out. What the phone app's content policy would block (inline scripts, `eval`, iframes; see [Phones](#phones)) is a ⚠. |
 | **A JavaScript game on the runtime files** | All of the above within 3 seconds, plus every play pass: a controller, keyboard only (Enter starts, Esc pauses), mouse only, touch, a 16:9 window at 2× pixels, and for a `phone` game a touch-only pass at phone size. A pass fails the game only for an input it lists in `inputs`; for one it leaves out, it is a ⚠ note. The 16:9 pass also notes (⚠) a game that shows bars there. See [The runtime files](#the-runtime-files-optional-javascript-only). |
 | **A native build** | The entry exists in its folder and is a real program for that platform. It is not played. |
@@ -496,6 +529,11 @@ The messages you are most likely to see:
 | ⚠ `the game takes phones, so add "phones" to "inputs"` | Add it (and `"motion"` for a motion game). The game still builds without it. |
 | ⚠ `"inputs" leaves out "gamepad": add a controller if the game can be played with one` | Most players on a TV or a handheld have a controller. Leave it out if it doesn't suit the game; a game that lists `"phones"` isn't asked. |
 | ⚠ `<file> is still the placeholder, so the library shows the starter's picture` | Replace the starter image with your own before you share the game (see [The art](#the-art)). |
+| ⚠ `add screenshots for the game's page: write the moments to show in art/shots.json and run pushplay screenshots …` | Take them before you share the game (see [Screenshots and clip](#screenshots-and-clip)). |
+| ⚠ `art.screenshots "<file>" is 1600 × 900 (16:9); the build crops it to 16:10 (1920 × 1200)` / `… smaller than 1920 × 1200, so the build scales it up` | Take it again at 1920×1200: `pushplay screenshots` does. |
+| `art.screenshots lists 9 pictures, and the game's page shows up to 8` | Keep your best 8. |
+| `art.screenshots "<file>" doesn't exist` / `must be a .png, .jpg or .webp picture` | Fix the path, or take it with `pushplay screenshots`. |
+| `art.clip "<file>" must be a .webm video` / `is 9.1 MB, over the 8.0 MB a clip may be` | Record a WebM of up to 15 s with `pushplay screenshots`, shorter or with less moving at once if it is too big. |
 | `a game with no web build needs art.cover and art.hero (there is no screenshot to make them from)` | Add both images and the `art` field. |
 | `entry.linux-x64 "<file>" isn't a Linux program (an ELF binary, an AppImage or a script starting with #!)` | Point `entry` at the program itself, not at a folder, an archive or a data file. The Windows and Mac messages read `isn't a Windows program (.exe)` and `isn't a Mac program (the file inside Game.app/Contents/MacOS/)`. |
 | `entry.<platform> "<file>" isn't in <folder>` | `entry` is a path **inside** the `build.outputs` folder, not from the repo root. |

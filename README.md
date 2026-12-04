@@ -75,6 +75,7 @@ npx github:Visual-Zone-Development/pushplay-kit <command>
 | `new-game <id>` | Start a JavaScript game with working title, pause and settings screens for every input |
 | `setup` | Install the headless browser the check plays games in |
 | `art`, `art-shots` | Painted art from your own image API key (it asks before it costs anything); render your art to look at |
+| `screenshots [id]` | Play a web game from `art/shots.json` and take its page's screenshots and clip |
 | `update-runtime` | Refresh the runtime files of a game made with `new-game` |
 | `promote <id>` | Move a game out of a workshop repo into its own repo |
 
