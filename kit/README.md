@@ -51,6 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v42: `update-runtime` for a TypeScript game
+
+- `update-runtime` finds a game whose code is in `src/` by the runtime files there, not only by `src/game.js`, so a game with a TypeScript entry (`src/main.ts`) gets its files refreshed where they are. A game with runtime files in its own folder is treated as before.
+- It gives a game phones when any source file under the code folder imports `phone-pads.js` (`.js`, `.mjs`, `.jsx`, `.ts` or `.tsx`, at any depth, as `./phone-pads.js` or `../phone-pads.js`), not only `game.js`.
+- No runtime file changed.
+
 ## v41: a phone layout shaped like a whole controller
 
 - `controller-layouts.js` (v41), a new shared layout, `gamepad`: two sticks (the right reads as `aimX`, `aimY`), A B X Y at the right edge beside the right stick, LT LB and RB RT along the top, Back (`select`) in the middle beside the pause button, which is its Start (`pressed('menu')`, as everywhere). For a game that needs both sticks and the face buttons, where `twin` has no face buttons and `classic` one stick. Hidden buttons leave no gap: the ones left in a group grow, two face buttons become the large pair, and with none the right stick has the side. Knocks press LT and RT, as on `twin`. Laid out for the smallest sideways phone and tested there in a real browser (`controller-fit.test.mjs`: no two controls touch, each at least 44px, the face buttons within a thumb of the right edge).
