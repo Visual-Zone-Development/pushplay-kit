@@ -1,6 +1,6 @@
 # Build kit
 
-The tools that build, check and publish games: `check.mjs` (validate, build, play headlessly, render art), `ci.mjs` (the same on GitHub Actions, then publish), `new-game.mjs`, `dev.mjs`, `promote.mjs`, `update-runtime.mjs` and the art tools, plus the runtime files a JavaScript game imports (`src/templates/shared/`: `input.js`, `menu.js`, `fit.js`, `audio.js`, `save.js`, `settings.js`, `prompts.js`, `touch.js`; `src/templates/online/`: `net.js`, `lobby.js`; `src/templates/party/`, including the shared phone layouts and `phone-pads.js`), and `controllers.mjs`, the gallery of phone layouts. This folder is its source.
+The tools that build, check and publish games: `check.mjs` (validate, build, play headlessly, render art), `ci.mjs` (the same on GitHub Actions, then publish), `new-game.mjs`, `dev.mjs`, `promote.mjs`, `update-runtime.mjs` and the art tools (`art/`: `art`, `art-shots`, and `screenshots`, which plays a game from its shot list), plus the runtime files a JavaScript game imports (`src/templates/shared/`: `input.js`, `menu.js`, `fit.js`, `audio.js`, `save.js`, `settings.js`, `prompts.js`, `touch.js`; `src/templates/online/`: `net.js`, `lobby.js`; `src/templates/party/`, including the shared phone layouts and `phone-pads.js`), and `controllers.mjs`, the gallery of phone layouts. This folder is its source.
 
 **The kit is never copied into a game repo.** A game repo keeps one small workflow file (`src/workflow.yml`) that calls the shared build (`src/build.yml`), and the kit runs against the repo from outside it: `KIT_REPO_ROOT` (or the working directory) is the repo, and its scratch files go to `KIT_WORK_DIR` (by default a folder under the system's temp folder), so nothing it does leaves a file in the repo.
 
@@ -50,6 +50,15 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 ## Headless browser
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
+
+## v43: screenshots and a clip for the game page
+
+- The manifest's `art.screenshots` is the maker's now: up to 8 PNG, JPG or WebP pictures (`MAX_SHOTS`), and a new `art.clip`, one WebM of up to 15 s and 8 MB (`CLIP`, from `brand.json` `media`, a copy of the launcher's). New `howToPlay`: the game page's How to play lines. `manifest.schema.json`, `kit-index.schema.json` and `brand.json` are copied again from the launcher (`packages/shared`).
+- The check (`mediaProblems` in `repo.mjs`): more than 8 screenshots, one that isn't a picture or isn't there, a clip that isn't `.webm`, isn't there or is over 8 MB are ✗. A web game with no screenshots gets a ⚠ and "screenshots" on its list before sharing.
+- The build (`renderShot` in `pipeline.mjs`) fits each screenshot to exactly 1920×1200 (`SHOT`) as a JPEG (cover, centred), with a ⚠ when its shape is more than 2% off 16:10 (it is cropped) or it is smaller (it is scaled up), and copies the clip as it is. They are `__art/shot-N.jpg` and `__art/clip.webm` in the build, which the shipped manifest's `art.screenshots` and `art.clip` point at, and `<id>-shot-N.jpg` and `<id>-clip.webm` in the release, under the index keys `shot-1` … `shot-8` and `clip`. A static game's build leaves out their sources and `art/shots.json`. A game without screenshots of its own ships the controller pass's `__art/screenshot.png` as before, and every game still publishes `<id>-screenshot.png`.
+- The index entry gains `notes` (the subject line of the commit the build is from, up to 500 characters) and `howToPlay` (the manifest's lines).
+- New command `screenshots` (`art/screenshots.mjs`, the shot list's format in `art/shot-list.mjs`): builds the game as the check does, plays each entry of `art/shots.json` in a fresh window at 1280×800 and 1.5× (so the PNG is 1920×1200) with the launcher's object and a controller the steps drive (`press`, `hold`, `stick`, `key`, `wait`, `snap`, `roll`), and saves `art/screenshots/<name>.png`; the entry with `record` is recorded with Playwright's screencast as `art/clip.webm` at 1280×800. Then it lists them in the manifest with `--yes` or when asked in a terminal, and otherwise prints what to add. The command line fetches the browser on its first run, as for `check`.
+- `buildFiles` (step 1 of `buildGame`) and `asInLauncher` (the launcher's object and the frame clock every played page gets) are exported for it. No runtime file changed.
 
 ## v42: `update-runtime` for a TypeScript game
 

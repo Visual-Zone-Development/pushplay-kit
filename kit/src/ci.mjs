@@ -10,8 +10,13 @@
 //
 // The release holds one index (INDEX_ASSET) plus, per game: <id>-web.zip (and a zip per native
 // platform), the art as <id>-cover.png, <id>-hero.png, <id>-banner.png and <id>-landscape.png,
-// and <id>-screenshot.png. A failed build keeps the game's last good build
+// and <id>-screenshot.png (the controller pass's). A game with screenshots of its own adds
+// <id>-shot-1.jpg … <id>-shot-8.jpg (index keys shot-1 … shot-8, in order) and with a clip
+// <id>-clip.webm (key clip). A failed build keeps the game's last good build
 // and records the error, so the launcher can show "build failed" instead of losing the game.
+//
+// Each game's entry also carries `notes` (the subject line of the commit it was built from, for
+// What's new) and `howToPlay` (the manifest's lines) when there are any.
 //
 // A game's entry in the index also carries what its labels are worked out from at ingest:
 // `passes.tv` ('pass' | 'fail' | 'skipped': the TV pass, which never fails a build), `phonePads`
@@ -54,6 +59,13 @@ async function build() {
   const runUrl = env.GITHUB_RUN_ID ? `${env.GITHUB_SERVER_URL}/${repo}/actions/runs/${env.GITHUB_RUN_ID}` : null
   const buildNumber = Number(env.GITHUB_RUN_NUMBER ?? 0)
   const games = listGames()
+  // What's new: the subject line of the commit this build is from (none where git can't say).
+  let notes = ''
+  try {
+    notes = git('log', '-1', '--format=%s', sha).slice(0, 500)
+  } catch {
+    /* no history here: the entry goes without notes */
+  }
 
   function changedFiles() {
     const before = env.BEFORE_SHA
@@ -145,6 +157,9 @@ async function build() {
             builtAt: new Date().toISOString(),
             // Promoted out of a workshop: the launcher moves players' copies here, saves and all.
             ...(m.movedFrom ? { movedFrom: m.movedFrom } : {}),
+            // The game page: What's new and the How to play card.
+            ...(notes ? { notes } : {}),
+            ...(m.howToPlay?.length ? { howToPlay: m.howToPlay } : {}),
             assets: Object.fromEntries(Object.entries(built.files).map(([k, f]) => [k, { name: f.name, size: f.size, sha256: f.sha256 }])),
             error: null
           },
