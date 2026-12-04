@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import Ajv from 'ajv/dist/2020.js'
-import { ART, ART_FROM_HERO, ART_SHAPES, brand, CMD, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MIN_DESCRIPTION, RUNTIME_HEADER_RE } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, brand, CLIP, CMD, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MAX_SHOTS, MIN_DESCRIPTION, RUNTIME_HEADER_RE, SHOT } from './config.mjs'
 
 /** The game repo being built: where commands run from (CI and npm scripts both use the root). */
 export const ROOT = resolve(process.env.KIT_REPO_ROOT ?? process.cwd())
@@ -303,6 +303,8 @@ export function validateManifest(game, manifest) {
       if (['anyOf', 'oneOf', 'const'].includes(e.keyword) && found.length > 1) continue
       // An empty "inputs" gets its own line below, which says what to list.
       if (e.instancePath === '/inputs' && e.keyword === 'minItems') continue
+      // Too many screenshots gets its own line below, which says how many the page shows.
+      if (e.instancePath === '/art/screenshots' && e.keyword === 'maxItems') continue
       const path = e.instancePath ? e.instancePath.slice(1).replaceAll('/', '.') : '(root)'
       errors.push(`${where}: ${path} ${e.message}`)
     }
@@ -378,6 +380,8 @@ export function validateManifest(game, manifest) {
       wanted(`${display(file)} is still the placeholder, so the library shows the starter's picture. Design real ${kind} art for this game`, kind === 'cover' ? 'your own cover' : 'your own banner')
     }
   }
+  const media = mediaProblems(game, manifest)
+  errors.push(...media.map((problem) => `${where}: ${problem}`))
   if (!manifest.controls) warnings.push(`set "controls": "gamepad" once the game works with a controller`)
   // Genres, modes and tags are the platform's lists (ADR 0015, 0025): a word on none of them is dropped.
   const advice = categoryAdvice(manifest)
@@ -386,6 +390,10 @@ export function validateManifest(game, manifest) {
   if (advice.dropped.length) {
     const words = advice.dropped.map((w) => `"${w}"`).join(', ')
     warnings.push(`${where}: ${words} ${advice.dropped.length === 1 ? 'isn’t' : 'aren’t'} on ${brand.name}'s lists, so players never see ${advice.dropped.length === 1 ? 'it' : 'them'}. Use a genre, or a tag from the build guide's "Genres, modes and tags"`)
+  }
+  // The game's page shows its screenshots: a web game can take them itself, from a shot list.
+  if (web && mode !== 'release' && !manifest.art?.screenshots?.length) {
+    wanted(`${where}: add screenshots for the game's page: write the moments to show in art/shots.json and run ${CMD} screenshots, which plays the game, takes them at ${SHOT.width}×${SHOT.height} and lists them in "art"`, 'screenshots')
   }
   const takesPhones = Boolean(manifest.party) || usesPhonePads(game.dir)
   const inputs = Array.isArray(manifest.inputs) ? manifest.inputs : null
@@ -426,6 +434,36 @@ export function validateManifest(game, manifest) {
   }
 
   return { errors, warnings, share }
+}
+
+/**
+ * What is wrong with the game page's screenshots and clip (art.screenshots, art.clip): too many,
+ * a file that isn't a picture (or a WebM), one that isn't in the game's folder, a clip that is too big.
+ */
+function mediaProblems(game, manifest) {
+  const problems = []
+  const shots = Array.isArray(manifest.art?.screenshots) ? manifest.art.screenshots : []
+  if (shots.length > MAX_SHOTS) problems.push(`art.screenshots lists ${shots.length} pictures, and the game's page shows up to ${MAX_SHOTS}: keep your best ${MAX_SHOTS}`)
+  const found = (rel) => {
+    const file = typeof rel === 'string' && inside(game.dir, rel)
+    return !file || !existsSync(file) || !statSync(file).isFile() ? null : file
+  }
+  for (const rel of shots) {
+    if (typeof rel !== 'string') continue
+    if (!/\.(png|jpe?g|webp)$/i.test(rel)) problems.push(`art.screenshots "${rel}" must be a .png, .jpg or .webp picture`)
+    else if (!found(rel)) problems.push(`art.screenshots "${rel}" doesn't exist${/^art\/screenshots\//.test(rel) ? `: run ${CMD} screenshots to take it` : ''}`)
+  }
+  const clip = manifest.art?.clip
+  if (typeof clip === 'string') {
+    const file = found(clip)
+    if (!/\.webm$/i.test(clip)) problems.push(`art.clip "${clip}" must be a .webm video (${CMD} screenshots records one)`)
+    else if (!file) problems.push(`art.clip "${clip}" doesn't exist`)
+    else if (statSync(file).size > CLIP.maxBytes) {
+      const mb = (bytes) => (bytes / 1_000_000).toFixed(1)
+      problems.push(`art.clip "${clip}" is ${mb(statSync(file).size)} MB, over the ${mb(CLIP.maxBytes)} MB a clip may be: record a shorter one (up to ${CLIP.maxSeconds} s), or one with less moving at once`)
+    }
+  }
+  return problems
 }
 
 /**

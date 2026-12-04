@@ -1,9 +1,9 @@
 ---
 name: cover-art
-description: Make or improve how the game in this repo looks in the PushPlay library — the 720×500 cover with the title (art/cover.svg or cover.html), the 3840×900 hero (art/hero.svg), the 3840×640 banner and 1920×1080 landscape the build draws from it (or from art of their own), and the library screenshot the build captures about 3 seconds into play — plus extra screenshots and short clips to share. Use for "make the cover", "the cover looks bad / generic", "new banner / hero", "the art looks cropped on a TV / ultrawide", the check's note about placeholder art or art over 6 MB, the art step of new-game, "the library screenshot is boring / shows nothing / is just the title", "make screenshots", "record a GIF / clip", or before announcing a game.
+description: Make or improve how the game in this repo looks in the PushPlay library and on its game page — the 720×500 cover with the title (art/cover.svg or cover.html), the 3840×900 hero (art/hero.svg), the 3840×640 banner and 1920×1080 landscape the build draws from it (or from art of their own), the game page's 1920×1200 screenshots and short clip (pushplay screenshots, from art/shots.json), and the screenshot the build captures about 3 seconds into play. Use for "make the cover", "the cover looks bad / generic", "new banner / hero", "the art looks cropped on a TV / ultrawide", the check's notes about placeholder art, art over 6 MB or missing screenshots, the art step of new-game, "make screenshots", "record a clip / trailer", "the screenshot is boring / shows nothing / is just the title", or before announcing a game.
 ---
 
-# Cover art and the library screenshot
+# Cover art, screenshots and the clip
 
 Follow the `pushplay-rules` skill and the game's style sheet (the `art-styles` skill; the style is named in `DESIGN.md` and written out in `STYLE.md`). `pushplay` is the command the `pushplay-rules` skill gives you. Read the game's `DESIGN.md` (*Art direction*: palette, font, hero object, cover and hero ideas). If the repo has `model-asset` or `canvas2d-assets` skills, use them to draw the hero object the same way as in game.
 
@@ -54,8 +54,28 @@ With `OPENAI_API_KEY`, `GEMINI_API_KEY` or `REPLICATE_API_TOKEN` set, a painted 
 3. Fix and re-run until all of them look good: usually by enlarging the hero, simplifying the background and strengthening contrast.
 4. Commit (`<Name>: cover and hero art`) and push. Bump `version` if the game was already released.
 
-## 4. The library screenshot
-The build opens the game at 1280×800, presses confirm (A) on the title up to three times while `state.screen` is still `title`, waits until about 3 s have passed and saves that frame as `screenshot.png`. It **replaces** `art.screenshots` in the shipped manifest with that one image, so listing your own files there has no effect: the way to a good library screenshot is a good first 3 seconds of play. A phone game is captured by the phone pass instead, touch only at phone size in its own orientation, on-screen controls included (a landscape phone game's 1280×720 frame gets bars in the 1280×800 shot); its title's first tap must start play.
+## 4. Screenshots and the clip
+A game's page shows up to 8 screenshots and, before them, a short clip: what playing is like, where the cover and hero sell the idea. The rules are under [Screenshots and clip in the build guide](https://github.com/Visual-Zone-Development/pushplay-kit/blob/main/docs/pushplay-build.md#screenshots-and-clip): 1920×1200 pictures (the build fits any other size to that, and warns when it crops or scales one up), a `.webm` clip of up to 15 s and 8 MB, listed as `art.screenshots` and `art.clip`. For a web game, `pushplay screenshots` takes them by playing the game from a shot list.
+
+1. **Pick the moments.** Read `DESIGN.md` and play the game (`pushplay dev`). Choose 4–6 that each show something different: the core verb in action, a later level or another place, a boss or a crowded moment, a big win, and at most one screen that isn't play (an upgrade or level select). Not the title (the cover does that), not a pause menu or a wall of tutorial text, not two of the same.
+2. **Write `art/shots.json`** in the game's folder: each moment named, with the steps a player takes from the title to reach it. The last step, or a `snap`, is when the picture is taken:
+   ```json
+   [
+     { "name": "first-wave", "steps": [{ "press": "a" }, { "wait": 5000 }] },
+     { "name": "boss", "steps": [{ "press": "a" }, { "stick": "left", "x": 1, "y": 0, "ms": 4000 }, { "hold": "rt", "ms": 800 }, { "snap": true }] },
+     { "name": "clip", "record": 12000, "steps": [{ "press": "a" }, { "wait": 1500 }, { "roll": true }, { "stick": "left", "x": 1, "y": 0, "ms": 3000 }, { "hold": "rt", "ms": 2000 }, { "stick": "left", "x": -1, "y": 0.5, "ms": 3000 }] }
+   ]
+   ```
+   Steps: `press` a button (`a` `b` `x` `y` `lb` `rb` `lt` `rt` `select` `start` `ls` `rs` `up` `down` `left` `right`), `hold` one for `ms`, push a `stick` (`left` or `right`, `x` and `y` from -1 to 1) for `ms`, a keyboard `key` (`ms` to hold it), `wait` ms, `snap`, and `roll` to start the clip's recording. Each entry starts from a fresh copy of the game. The one entry with `record` (ms, up to 15000) is the clip: make it the core loop with input happening the whole time, so put `roll` after the steps that get into play. **Times are wall-clock**, and with no GPU the headless browser runs a heavy (3D) game slower than real time: give waits more than a player needs, then shorten them once the pictures are right. A game with a debug hook that jumps to a level or seeds a run can be reached with a `key` it reads, but never make the game behave differently because it is being screenshotted.
+3. **Run `pushplay screenshots --yes`** (with the id in a workshop). It saves `art/screenshots/<name>.png` at exactly 1920×1200 and `art/clip.webm`, and with `--yes` lists them in `pushplay.json`'s `art` in the file's order (without it, it prints what to add). The clip needs the video encoder `pushplay setup` installs with the browser.
+4. **Open every picture and judge it**: real play, the hero and the threat in view, a clean HUD, nothing half-loaded or mid-fade, and the set different from one another. A flat or wrong frame means the steps didn't get there: wait longer, or change the inputs, and run it again. Watch the clip if you can, or at least check its size: the check refuses one over 8 MB (shorter, or less moving at once).
+5. **Write `howToPlay`** while you are at it: the page's How to play card, a line per action a new player needs (see `howToPlay` in [manifest.md](../pushplay-rules/references/manifest.md)).
+6. Commit `art/shots.json`, `art/screenshots/`, `art/clip.webm` and `pushplay.json` (`<Name>: screenshots and clip`).
+
+**When the command can't take them:** a game with no web build, or one played only by touch or mouse (the steps drive a controller and the keyboard), takes them in the game itself at 1920×1200 (1280×800 at 1.5×) and lists them in `art.screenshots`. A phone game laid out upright shows bars at the sides in these 16:10 pictures; that is expected.
+
+### The check's own screenshot
+The build also opens the game at 1280×800, presses confirm (A) on the title up to three times while `state.screen` is still `title`, waits until about 3 s have passed and saves that frame as `screenshot.png`. The cover and the wide shapes are made from it when the game has no art of its own, and a game without screenshots of its own shows it as its only one. A phone game is captured by the phone pass instead, touch only at phone size in its own orientation, on-screen controls included (a landscape phone game's 1280×720 frame gets bars in the 1280×800 shot); its title's first tap must start play.
 
 Run `pushplay check` and open the `screenshot.png` it prints. It should show **real gameplay**: the hero, the world, a threat or goal, and a clean, readable HUD.
 
@@ -67,6 +87,6 @@ Run `pushplay check` and open the `screenshot.png` it prints. It should show **r
 | A countdown "3, 2, 1" over a blank arena | show the arena and players behind the countdown, or shorten it |
 | A character select screen | default to the last pick and start; put selection in a menu item |
 
-Start with something happening: the first enemies or obstacles already on screen, the hero mid-motion, a pickup in view. That makes the first seconds better for players too. **Never detect the check** (no special case for headless browsers or `__kitCheck`): the screenshot must be what a player really sees.
+Start with something happening: the first enemies or obstacles already on screen, the hero mid-motion, a pickup in view. That makes the first seconds better for players too, and the shot list's steps shorter. **Never detect the check** (no special case for headless browsers or `__kitCheck`): the screenshot must be what a player really sees.
 
-**Extra shots and clips to share.** Write a scratch capture script (never in the game folder) from the repro script in [debugging.md](../pushplay-runtime/references/debugging.md): `?seed=` for a good run, `window.__game.jumpTo(...)` to reach the best moments (a boss, a big combo, a full level), `page.screenshot()` at 1280×800 and at DPR 2 for crisp images. For a phone game add a phone set (`viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true`) with the `touch.js` controls visible; store-style shots of phone games are usually portrait. For a clip, Playwright's `recordVideo` option on the browser context records a `.webm`; trim it with `ffmpeg` if available (`ffmpeg -ss 2 -t 6 -i in.webm -vf "fps=30,scale=640:-1" out.gif`). Save the results where the user can open them (the session's scratch directory, or a `media/` folder listed in the game's `.pushplayignore` so it isn't shipped), keep files small, and show the user the best 3–5 with the moment each shows.
+**Shots to share elsewhere** (a store page, a post): the pictures `pushplay screenshots` takes are a good start. For more (a phone game at phone size, a GIF), write a scratch capture script (never in the game folder) from the repro script in [debugging.md](../pushplay-runtime/references/debugging.md) and save the results where the user can open them (the session's scratch directory, or a `media/` folder listed in the game's `.pushplayignore` so it isn't shipped).

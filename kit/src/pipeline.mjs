@@ -2,9 +2,9 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, relative } from 'node:path'
 import { chromium } from 'playwright'
-import { ART, ART_FONTS, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { ART, ART_FONTS, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, SHOT_SHAPE_SLACK, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
 import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesMotion, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
@@ -64,73 +64,10 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
   // game (its own engine, an engine's export) only what the launcher needs of it.
   const kit = usesKitRuntime(game)
   const mode = buildMode(game, manifest)
-  const command = manifest.build?.command
-  let webEntry = null
-  let webDir = null
-  const natives = {}
-  if (mode === 'release') {
-    // The files are the zips on the repo's normal releases. The shared build fetches them when a
-    // release is published; anywhere else there is nothing to play, only the manifest and art to check.
-    const problems = []
-    for (const platform of PLATFORMS) {
-      const dir = releaseFolder(WORK_DIR, id, platform)
-      if (!dir) continue
-      const entry = manifest.entry?.[platform] ?? findEntry(platform, dir)
-      if (!entry) {
-        problems.push(`the ${platform} zip from the release has no single obvious ${platform === 'web' ? 'index.html' : 'program'} in it: say which file starts the game with "entry": { "${platform}": "<file>" }`)
-        continue
-      }
-      const file = inside(dir, entry)
-      if (!file || !existsSync(file)) problems.push(`entry.${platform} "${entry}" isn't in the ${platform} zip from the release`)
-      else if (platform === 'web') [webDir, webEntry] = [dir, entry]
-      else if (notAProgram(platform, file)) problems.push(`entry.${platform} "${entry}" ${notAProgram(platform, file)}`)
-      else natives[platform] = { dir, entry }
-    }
-    if (problems.length) throw new GameError(id, problems.join('\n'))
-    if (!webEntry && !Object.keys(natives).length) {
-      warnings.push(`the game's files come from the repo's normal releases, so they aren't checked here: only ${display(game.manifestPath)} and the art are. The launcher plays the newest release as it is`)
-      return { id, manifest, out, files: {}, warnings, share, platforms: [], fromRelease: true, tv: tvSkipped('its files come from the repo\'s normal releases'), phonePads: false, motion: false }
-    }
-    if (!webEntry && !(manifest.art?.cover && manifest.art?.hero)) {
-      throw new GameError(id, `to publish a ${brand.name} build of a game with no web build, add art.cover and art.hero (there is no screenshot to make them from)`)
-    }
-    if (webDir) cpSync(webDir, out, { recursive: true })
-  } else if (mode === 'outputs') {
-    if (command) runCommand(game, command)
-    const problems = []
-    for (const [platform, rel] of Object.entries(manifest.build.outputs)) {
-      const dir = inside(game.dir, rel)
-      const entry = manifest.entry[platform]
-      if (!dir || !existsSync(dir) || !statSync(dir).isDirectory()) {
-        problems.push(`build.outputs.${platform}: the folder "${rel}" doesn't exist${command ? ` after \`${command}\`` : '. Commit it, make it with "build": { "command": "…" }, or upload it from your own workflow before this one runs'}`)
-        continue
-      }
-      const file = inside(dir, entry)
-      if (!file || !existsSync(file)) {
-        problems.push(`entry.${platform} "${entry}" isn't in ${rel}`)
-        continue
-      }
-      if (platform === 'web') continue
-      const wrong = notAProgram(platform, file)
-      if (wrong) problems.push(`entry.${platform} "${entry}" ${wrong}`)
-      else natives[platform] = { dir, entry }
-    }
-    if (problems.length) throw new GameError(id, problems.join('\n'))
-    if (manifest.build.outputs.web) {
-      cpSync(inside(game.dir, manifest.build.outputs.web), out, { recursive: true })
-      webEntry = manifest.entry.web
-    }
-  } else if (mode === 'npm') {
-    runBuild(game, command)
-    const built = join(game.dir, manifest.build?.output ?? 'dist')
-    if (!existsSync(join(built, 'index.html'))) throw new GameError(id, `the build didn't produce ${display(built)}/index.html`)
-    cpSync(built, out, { recursive: true })
-    webEntry = 'index.html'
-  } else {
-    if (command) runCommand(game, command)
-    webEntry = manifest.entry.web
-    if (!existsSync(join(game.dir, webEntry))) throw new GameError(id, `entry.web "${webEntry}" doesn't exist${command ? ` after \`${command}\`` : ''}`)
-    copyGameFiles(game.dir, out, ignorePatterns(game))
+  const { webEntry, natives } = buildFiles(game, manifest, out)
+  if (mode === 'release' && !webEntry && !Object.keys(natives).length) {
+    warnings.push(`the game's files come from the repo's normal releases, so they aren't checked here: only ${display(game.manifestPath)} and the art are. The launcher plays the newest release as it is`)
+    return { id, manifest, out, files: {}, warnings, share, platforms: [], fromRelease: true, tv: tvSkipped('its files come from the repo\'s normal releases'), phonePads: false, motion: false }
   }
   const prebuilt = mode === 'outputs' || mode === 'release'
   const source = sourceChecks(game, manifest, { kit, scan: !prebuilt })
@@ -140,6 +77,9 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
   /** The manifest each build ships with: no build settings, its own entry, the rendered art. */
   const { $schema: _schema, build: _build, release: _release, ...rest } = manifest
   const shippedFor = (entry, art) => ({ ...rest, entry, ...(art ? { art } : {}) })
+  /** The game page's media, as the manifest names it (validateManifest checked every file). */
+  const shots = manifest.art?.screenshots ?? []
+  const clip = manifest.art?.clip ?? null
 
   // 2. Play it headlessly (online games against a local relay, then two copies together), 3. render art
   mkdirSync(join(out, ART_DIR), { recursive: true })
@@ -184,6 +124,12 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
       tv = process.env.KIT_SKIP_TV ? tvSkipped('KIT_SKIP_TV is set') : await tvCheck(browser, { url: `${server.url}/${webEntry}`, manifest, dir: game.dir, phonePads, partyBack })
     }
     for (const kind of ART_SHAPES) await renderArt(browser, server, manifest, kind, join(out, ART_DIR, `${kind}.png`))
+    // The game page's screenshots, each fitted to SHOT as a JPEG, and its clip as it is (validateManifest checked its size).
+    for (const [i, rel] of shots.entries()) {
+      const size = await renderShot(browser, server, rel, join(out, ART_DIR, `shot-${i + 1}.jpg`))
+      warnings.push(...shotWarnings(rel, size))
+    }
+    if (clip) copyFileSync(inside(game.dir, clip), join(out, ART_DIR, 'clip.webm'))
   } finally {
     await server.close()
     await relay?.close()
@@ -193,29 +139,116 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
   // The launcher serves pre-compressed files as what they hold; the phone app's game view can't.
   if (webEntry && hasPrecompressed(out)) warnings.push(`this web build has pre-compressed files (.br or .gz). They play in the launcher but not in the phone app: export without compression (Unity: Compression Format "Disabled", or turn on Decompression Fallback) if the game should play on phones`)
 
-  // 4. The manifest the launcher sees: built entry and generated art.
-  const art = { ...Object.fromEntries(ART_SHAPES.map((kind) => [kind, `${ART_DIR}/${kind}.png`])), ...(webEntry ? { screenshots: [`${ART_DIR}/screenshot.png`] } : {}) }
+  // 4. The manifest the launcher sees: built entry and generated art. The game's own screenshots
+  // when it has some, else the one the controller pass took (a launcher before v43 reads that one).
+  const shotFiles = shots.map((_, i) => `${ART_DIR}/shot-${i + 1}.jpg`)
+  const art = {
+    ...Object.fromEntries(ART_SHAPES.map((kind) => [kind, `${ART_DIR}/${kind}.png`])),
+    ...(shotFiles.length ? { screenshots: shotFiles } : webEntry ? { screenshots: [`${ART_DIR}/screenshot.png`] } : {}),
+    ...(clip ? { clip: `${ART_DIR}/clip.webm` } : {})
+  }
   const shipped = shippedFor(webEntry ? { web: webEntry } : Object.fromEntries(Object.entries(natives).map(([p, n]) => [p, n.entry])), art)
   if (webEntry) {
     writeFileSync(join(out, MANIFEST_FILE), JSON.stringify(shipped, null, 2) + '\n')
     if (beforePack) warnings.push(...((await beforePack(out, shipped, game)) ?? []))
   }
 
-  return { id, manifest: shipped, out, platforms, files: pack ? packageGame(id, out, { web: Boolean(webEntry), natives, shippedFor, art }) : {}, warnings, share, tv, phonePads, motion }
+  return { id, manifest: shipped, out, platforms, files: pack ? packageGame(id, out, { web: Boolean(webEntry), natives, shippedFor, art, shots: shots.length, clip: Boolean(clip) }) : {}, warnings, share, tv, phonePads, motion }
+}
+
+/**
+ * Step 1 of a build: make the game's files and put the web build in `out`. Returns the web
+ * build's entry (null without one) and each native platform's folder and entry. A game that plays
+ * from its releases with no release files here returns neither. Throws GameError for a build
+ * that didn't make what the manifest says.
+ */
+export function buildFiles(game, manifest, out) {
+  const { id } = game
+  const mode = buildMode(game, manifest)
+  const command = manifest.build?.command
+  let webEntry = null
+  let webDir = null
+  const natives = {}
+  if (mode === 'release') {
+    // The files are the zips on the repo's normal releases. The shared build fetches them when a
+    // release is published; anywhere else there is nothing to play, only the manifest and art to check.
+    const problems = []
+    for (const platform of PLATFORMS) {
+      const dir = releaseFolder(WORK_DIR, id, platform)
+      if (!dir) continue
+      const entry = manifest.entry?.[platform] ?? findEntry(platform, dir)
+      if (!entry) {
+        problems.push(`the ${platform} zip from the release has no single obvious ${platform === 'web' ? 'index.html' : 'program'} in it: say which file starts the game with "entry": { "${platform}": "<file>" }`)
+        continue
+      }
+      const file = inside(dir, entry)
+      if (!file || !existsSync(file)) problems.push(`entry.${platform} "${entry}" isn't in the ${platform} zip from the release`)
+      else if (platform === 'web') [webDir, webEntry] = [dir, entry]
+      else if (notAProgram(platform, file)) problems.push(`entry.${platform} "${entry}" ${notAProgram(platform, file)}`)
+      else natives[platform] = { dir, entry }
+    }
+    if (problems.length) throw new GameError(id, problems.join('\n'))
+    if (!webEntry && !Object.keys(natives).length) return { webEntry, natives }
+    if (!webEntry && !(manifest.art?.cover && manifest.art?.hero)) {
+      throw new GameError(id, `to publish a ${brand.name} build of a game with no web build, add art.cover and art.hero (there is no screenshot to make them from)`)
+    }
+    if (webDir) cpSync(webDir, out, { recursive: true })
+  } else if (mode === 'outputs') {
+    if (command) runCommand(game, command)
+    const problems = []
+    for (const [platform, rel] of Object.entries(manifest.build.outputs)) {
+      const dir = inside(game.dir, rel)
+      const entry = manifest.entry[platform]
+      if (!dir || !existsSync(dir) || !statSync(dir).isDirectory()) {
+        problems.push(`build.outputs.${platform}: the folder "${rel}" doesn't exist${command ? ` after \`${command}\`` : '. Commit it, make it with "build": { "command": "…" }, or upload it from your own workflow before this one runs'}`)
+        continue
+      }
+      const file = inside(dir, entry)
+      if (!file || !existsSync(file)) {
+        problems.push(`entry.${platform} "${entry}" isn't in ${rel}`)
+        continue
+      }
+      if (platform === 'web') continue
+      const wrong = notAProgram(platform, file)
+      if (wrong) problems.push(`entry.${platform} "${entry}" ${wrong}`)
+      else natives[platform] = { dir, entry }
+    }
+    if (problems.length) throw new GameError(id, problems.join('\n'))
+    if (manifest.build.outputs.web) {
+      cpSync(inside(game.dir, manifest.build.outputs.web), out, { recursive: true })
+      webEntry = manifest.entry.web
+    }
+  } else if (mode === 'npm') {
+    runBuild(game, command)
+    const built = join(game.dir, manifest.build?.output ?? 'dist')
+    if (!existsSync(join(built, 'index.html'))) throw new GameError(id, `the build didn't produce ${display(built)}/index.html`)
+    cpSync(built, out, { recursive: true })
+    webEntry = 'index.html'
+  } else {
+    if (command) runCommand(game, command)
+    webEntry = manifest.entry.web
+    if (!existsSync(join(game.dir, webEntry))) throw new GameError(id, `entry.web "${webEntry}" doesn't exist${command ? ` after \`${command}\`` : ''}`)
+    // The game page's screenshots and clip reach the build as __art/shot-N.jpg and __art/clip.webm,
+    // not twice; the shot list they were taken from is never shipped.
+    const media = [...(manifest.art?.screenshots ?? []), ...(manifest.art?.clip ? [manifest.art.clip] : []), 'art/shots.json']
+    const skip = new Set(media.map((rel) => inside(game.dir, rel)).filter(Boolean).map((file) => relative(game.dir, file).replaceAll('\\', '/')))
+    copyGameFiles(game.dir, out, ignorePatterns(game), '', skip)
+  }
+  return { webEntry, natives }
 }
 
 /**
  * Copy a game without a build step. Hand-rolled because in a single-game repo the output folder
  * sits inside the game folder (under the hidden kit dir), which cpSync refuses even with a filter.
  */
-function copyGameFiles(from, to, patterns = [], rel = '') {
+function copyGameFiles(from, to, patterns = [], rel = '', skip = new Set()) {
   mkdirSync(to, { recursive: true })
   for (const entry of readdirSync(from, { withFileTypes: true })) {
     if (entry.name.startsWith('.') || SKIP.has(entry.name)) continue
     const path = rel ? `${rel}/${entry.name}` : entry.name
-    if (ignored(path, patterns, entry.isDirectory())) continue
+    if (ignored(path, patterns, entry.isDirectory()) || skip.has(path)) continue
     const src = join(from, entry.name)
-    if (entry.isDirectory()) copyGameFiles(src, join(to, entry.name), patterns, path)
+    if (entry.isDirectory()) copyGameFiles(src, join(to, entry.name), patterns, path, skip)
     else if (entry.isFile()) copyFileSync(src, join(to, entry.name))
   }
 }
@@ -386,6 +419,31 @@ export function phoneBlocks({ directive = '', blocked = '' }) {
 }
 
 /**
+ * What every page the kit plays a game in starts with. The game is judged as it runs inside the
+ * launcher, so the launcher's object is there: code a game keeps for its own release behind
+ * `if (!window.<slug>)` (analytics, a dialog) is off. And a frame clock (window.__kitFrames,
+ * __kitFirstFrame, __kitLastFrame), so input is timed from the game's first frame rather than
+ * from page load: on a slow CI runner the software renderer's first frame can take a second.
+ */
+export async function asInLauncher(context) {
+  await context.addInitScript((slug) => {
+    window[slug] ??= { version: 'check', gamingMode: false, quit() {}, restart() {}, onPause() {}, onResume() {} }
+  }, brand.slug)
+  await context.addInitScript(() => {
+    window.__kitFrames = 0
+    window.__kitFirstFrame = null
+    const raf = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (cb) =>
+      raf((ts) => {
+        window.__kitFrames++
+        window.__kitLastFrame = performance.now()
+        if (window.__kitFirstFrame === null) window.__kitFirstFrame = performance.now()
+        cb(ts)
+      })
+  })
+}
+
+/**
  * Load the game like the launcher would and watch for crashes, missing files and internet use,
  * then make sure it can be played and paused with a controller, a keyboard and touch, and that
  * it fits a denser screen. Games exposing window.__game.state.screen get the strict version.
@@ -417,25 +475,7 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
         true
       )
     })
-    // A frame clock, so the passes time their input from the game's first frame rather than
-    // from page load: on a slow CI runner the software renderer's first frame can take a second.
-    // The game is judged as it runs inside the launcher, so the launcher's object is there: code
-    // a game keeps for its own release behind `if (!window.<slug>)` (analytics, a dialog) is off.
-    await context.addInitScript((slug) => {
-      window[slug] ??= { version: 'check', gamingMode: false, quit() {}, restart() {}, onPause() {}, onResume() {} }
-    }, brand.slug)
-    await context.addInitScript(() => {
-      window.__kitFrames = 0
-      window.__kitFirstFrame = null
-      const raf = window.requestAnimationFrame.bind(window)
-      window.requestAnimationFrame = (cb) =>
-        raf((ts) => {
-          window.__kitFrames++
-          window.__kitLastFrame = performance.now()
-          if (window.__kitFirstFrame === null) window.__kitFirstFrame = performance.now()
-          cb(ts)
-        })
-    })
+    await asInLauncher(context)
     await context.route('**/*', (route) => {
       const target = route.request().url()
       if (target.startsWith(server.url) || target.startsWith('data:') || target.startsWith('blob:') || manifest.online || manifest.party) return route.continue()
@@ -1291,7 +1331,7 @@ async function phonePadCheck(browser, server, entry, relay) {
 }
 
 /** True when the screen is a single flat color (nothing drawn, or a crash to black). */
-async function looksBlank(page, png) {
+export async function looksBlank(page, png) {
   return page.evaluate(async (dataUrl) => {
     const img = new Image()
     img.src = dataUrl
@@ -1392,6 +1432,49 @@ export async function renderArt(browser, server, manifest, kind, target, { error
   }
 }
 
+/**
+ * Render one of the game page's screenshots at exactly SHOT's size, as a JPEG: the picture fills
+ * it (object-fit: cover), centred, and is cropped to fit. Returns the source's own pixel size, for
+ * shotWarnings.
+ */
+export async function renderShot(browser, server, source, target) {
+  const page = await browser.newPage({ viewport: SHOT, deviceScaleFactor: 1 })
+  try {
+    await page.setContent(
+      `<style>html,body{margin:0;background:#000}img{display:block;width:${SHOT.width}px;height:${SHOT.height}px;object-fit:cover;object-position:center}</style>` +
+        `<img src="${server.url}/__src/${encodeURI(source)}">`
+    )
+    const size = await page.locator('img').evaluate(async (img) => {
+      await img.decode()
+      return { width: img.naturalWidth, height: img.naturalHeight }
+    })
+    await page.screenshot({ path: target, type: 'jpeg', quality: 85, clip: { x: 0, y: 0, ...SHOT } })
+    return size
+  } finally {
+    await page.close()
+  }
+}
+
+/** The name of a picture's shape: "16:9", "4:3" … for the common ones, else its ratio to 1. */
+function shapeName({ width, height }) {
+  const ratio = width / height
+  const known = [[16, 10], [16, 9], [4, 3], [3, 2], [21, 9], [1, 1], [10, 16], [9, 16], [3, 4]].find(([w, h]) => Math.abs(ratio / (w / h) - 1) < 0.01)
+  return known ? `${known[0]}:${known[1]}` : `${ratio.toFixed(2)}:1`
+}
+
+/** What the build changes about a screenshot: a crop when its shape is off 16:10, scaling up when it is small. */
+export function shotWarnings(rel, size) {
+  const warnings = []
+  const target = `${SHOT.width} × ${SHOT.height}`
+  const is = `art.screenshots "${rel}" is ${size.width} × ${size.height}`
+  if (Math.abs(size.width / size.height / (SHOT.width / SHOT.height) - 1) > SHOT_SHAPE_SLACK) {
+    warnings.push(`${is} (${shapeName(size)}); the build crops it to 16:10 (${target}). Take it again with ${CMD} screenshots to keep the edges`)
+  } else if (size.width < SHOT.width || size.height < SHOT.height) {
+    warnings.push(`${is}, smaller than ${target}, so the build scales it up and it looks soft. Take it again with ${CMD} screenshots, which takes it at ${target}`)
+  }
+  return warnings
+}
+
 /** A warning for each rendered art PNG over ART_WARN_BYTES. */
 function artSizeWarnings(out) {
   const mb = (bytes) => (bytes / 1024 / 1024).toFixed(1)
@@ -1419,7 +1502,7 @@ function fallbackArt(kind, name, base, size) {
 }
 
 /** Zip each platform's build (a web zip, one per native platform) and copy the art next to them under release-asset names. */
-function packageGame(id, out, { web, natives, shippedFor, art }) {
+function packageGame(id, out, { web, natives, shippedFor, art, shots = 0, clip = false }) {
   mkdirSync(distDir, { recursive: true })
   const zipDir = (dir, platform) => {
     const zip = join(distDir, `${id}-${platform}.zip`)
@@ -1444,6 +1527,17 @@ function packageGame(id, out, { web, natives, shippedFor, art }) {
     const dest = join(distDir, `${id}-${kind}.png`)
     copyFileSync(join(out, ART_DIR, `${kind}.png`), dest)
     files[kind] = describeFile(dest)
+  }
+  // The game page's screenshots, in order, and its clip.
+  for (let n = 1; n <= shots; n++) {
+    const dest = join(distDir, `${id}-shot-${n}.jpg`)
+    copyFileSync(join(out, ART_DIR, `shot-${n}.jpg`), dest)
+    files[`shot-${n}`] = describeFile(dest)
+  }
+  if (clip) {
+    const dest = join(distDir, `${id}-clip.webm`)
+    copyFileSync(join(out, ART_DIR, 'clip.webm'), dest)
+    files.clip = describeFile(dest)
   }
   return files
 }

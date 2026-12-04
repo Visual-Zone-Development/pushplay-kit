@@ -417,9 +417,62 @@
             "minLength": 1,
             "maxLength": 512
           }
+        },
+        "clip": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
         }
       },
       "additionalProperties": false
+    },
+    "howToPlay": {
+      "maxItems": 12,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "gamepad": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "X",
+              "Y",
+              "L1",
+              "R1",
+              "L2",
+              "R2",
+              "LS",
+              "RS",
+              "L3",
+              "R3",
+              "DPAD",
+              "START",
+              "SELECT"
+            ]
+          },
+          "keyboard": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "touch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      }
     },
     "controls": {
       "type": "string",

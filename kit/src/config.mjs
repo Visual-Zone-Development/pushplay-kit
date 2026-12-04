@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 42
+export const KIT_VERSION = 43
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -102,6 +102,17 @@ export const ART_SHAPES = ['cover', 'hero', 'banner', 'landscape']
 export const ART = Object.fromEntries(ART_SHAPES.map((shape) => [shape, brand.art[shape]]))
 /** Shapes made from the hero's source when the manifest names none of their own. */
 export const ART_FROM_HERO = ['banner', 'landscape']
+/**
+ * The game page's screenshots (brand.json media.screenshot, the launcher's copy is the source):
+ * the build fits every one to this size, 16:10 like the game's own screen, and `screenshots`
+ * takes them at it. A page shows up to MAX_SHOTS.
+ */
+export const SHOT = brand.media.screenshot
+export const MAX_SHOTS = 8
+/** How far a screenshot's shape may be from SHOT's before the build says it crops it (2%). */
+export const SHOT_SHAPE_SLACK = 0.02
+/** The game page's clip (brand.json media.clip): a WebM of up to `maxSeconds`, at most `maxBytes`. */
+export const CLIP = brand.media.clip
 /** Above this a rendered art PNG gets a warning: phones skip art over 8 MB. */
 export const ART_WARN_BYTES = 6 * 1024 * 1024
 

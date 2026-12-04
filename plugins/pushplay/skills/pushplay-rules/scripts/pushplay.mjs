@@ -8,6 +8,7 @@
 //   pushplay setup                    install the headless browser the check plays games in
 //   pushplay art [id] [--dry] …       painted art from your own image API key (asks before it costs anything)
 //   pushplay art-shots [id]           render a game's art in every shape, and its art pages, to look at
+//   pushplay screenshots [id] [--yes] play a web game from art/shots.json and take its page's screenshots and clip
 //   pushplay update-runtime           bring the runtime files of JavaScript games up to this kit's
 //   pushplay promote <id> …           move a workshop game into its own repo
 //   pushplay where                    print the folder the kit is unpacked in (its templates, its Playwright)
@@ -34,6 +35,7 @@ const SCRIPTS = {
   check: 'check.mjs',
   art: 'art/generate.mjs',
   'art-shots': 'art/shots.mjs',
+  screenshots: 'art/screenshots.mjs',
   'update-runtime': 'update-runtime.mjs',
   promote: 'promote.mjs'
 }
@@ -107,8 +109,8 @@ if (command === 'setup') {
   say('The headless browser is installed: `pushplay check` now plays the games.')
   process.exit(0)
 }
-// The first check fetches the browser by itself; where that is blocked the kit says what it skipped.
-if (command === 'check' && !process.env.KIT_BROWSER && !existsSync(join(home, '.browser'))) {
+// The first check (or screenshots) fetches the browser by itself; where that is blocked the kit says what it skipped.
+if (['check', 'screenshots'].includes(command) && !process.env.KIT_BROWSER && !existsSync(join(home, '.browser'))) {
   say('Getting the headless browser the check plays games in (once)…')
   browser({ quiet: true })
 }
