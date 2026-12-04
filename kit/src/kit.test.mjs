@@ -1270,7 +1270,9 @@ describe("the game page's screenshots and clip", () => {
       write(join(r, 'games/plain', MANIFEST_FILE), manifest('plain'))
     })
     execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'Faster menus and a new map'], { cwd: root })
-    run = runCi(root)
+    // The build reads What's new from the commit it builds; on GitHub Actions GITHUB_SHA is the kit's own commit, not this repo's.
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+    run = runCi(root, { GITHUB_SHA: head })
     browser = await chromium.launch({ executablePath: process.env.KIT_BROWSER || undefined })
   }, 300_000)
   afterAll(async () => browser?.close())
