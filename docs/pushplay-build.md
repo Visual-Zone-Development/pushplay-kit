@@ -44,7 +44,7 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `pushplay art-shots [id]` | Render the game's art to PNG and print the paths |
 | `pushplay art [id] [--dry] [--approve <$>]` | Optional painted art from your own image API key (see [Generated art](#generated-art)) |
 | `pushplay new-game <id> …` | Start a new JavaScript game (see [The runtime files](#the-runtime-files-optional-javascript-only)) |
-| `pushplay update-runtime` | Refresh the runtime files of JavaScript games |
+| `pushplay update-runtime` | Refresh the runtime files of JavaScript and TypeScript games |
 | `pushplay promote <id> [--repo owner/name] [--private] [--keep]` | Move one game out of a repo of many (`games/<id>/`) into its own repo |
 | `pushplay where`, `pushplay version` | Where the tools are unpacked; their version |
 
@@ -745,7 +745,7 @@ A game that isn't a party game can take phones as controllers too, single-player
 - **In the launcher,** if the launcher says remote phones are connected when the game starts, open the room straight away and tell it the room code (`phoneRoom` under *Inside the launcher*): those phones become controllers the moment the game starts, with no screen to show.
 - Pick the layout that fits, and change it when the game needs (`classic` for most games, `dpad` for a puzzle game, `tap` for a one-button game). Phones are an extra controller here, so the game still plays with what `inputs` lists (usually a controller, a keyboard, a mouse and touch) without any phone.
 
-On the runtime files, `phone-pads.js` does all of it, launcher hand-off and locking included: `connectPhones(input, { layout: 'pad', labels: { a: 'Jump' } })` once, `phones.drawCard(ctx, x, y)` on the connect screen and `phones.menuItem` in the menus. Each phone is a pad in `input.pads`, so `input.x`, `input.held('a')` and `input.pressed('menu')` include it, and `input.onPause` fires when one drops. `pushplay new-game <id> --phones` starts a game with it wired up; an existing game imports `./phone-pads.js` and runs `pushplay update-runtime`, which adds the files. `pushplay dev` starts a local relay on your Wi-Fi for such a game, so a phone on the same network can scan the connect screen's QR code. The check opens the room, joins a headless phone and moves its stick.
+On the runtime files, `phone-pads.js` does all of it, launcher hand-off and locking included: `connectPhones(input, { layout: 'pad', labels: { a: 'Jump' } })` once, `phones.drawCard(ctx, x, y)` on the connect screen and `phones.menuItem` in the menus. Each phone is a pad in `input.pads`, so `input.x`, `input.held('a')` and `input.pressed('menu')` include it, and `input.onPause` fires when one drops. `pushplay new-game <id> --phones` starts a game with it wired up; an existing game imports `./phone-pads.js` (from JavaScript or TypeScript, anywhere in its code folder) and runs `pushplay update-runtime`, which adds the files beside its other runtime files. `pushplay dev` starts a local relay on your Wi-Fi for such a game, so a phone on the same network can scan the connect screen's QR code. The check opens the room, joins a headless phone and moves its stick.
 
 ## Generated art
 
