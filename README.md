@@ -94,7 +94,7 @@ The game-craft skills work for a game built with anything (Godot, Unity, Rust, L
 
 | | game-craft |
 |---|---|
-| Design | `game-design`, `design-doc`, `prototype-sprint`, `piecewise`, `playtest` |
+| Design | `game-design`, `genres`, `design-doc`, `prototype-sprint`, `piecewise`, `playtest` |
 | How it plays | `game-feel`, `physics-feel`, `camera`, `enemy-ai`, `fps-viewmodel` |
 | Content | `level-design`, `boss-design`, `progression`, `dialogue` |
 | Art and assets | `art-direction`, `art-styles`, `model-asset`, `animate-asset`, `pixel-art`, `environments`, `canvas2d-assets`, `threejs-models`, `character-models`, `blender-models`, `babylonjs-scenes`, `game-assets`, `lighting-pass` |

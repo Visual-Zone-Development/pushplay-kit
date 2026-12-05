@@ -20,7 +20,7 @@ The specialist skills named below (`game-feel`, `level-design`, `game-audio`, �
 
 ## 1. Understand the request
 List what the request already settles (genre, theme, 2D/3D, art style, players, feel, view, reference games). Don't ask about those again, but **recap them** at the top of the first question round ("Got it: a 2D frog platformer…") so the user can correct a wrong guess.
-- **"Surprise me" / "just make something" / "you decide":** skip the interview. Pick a strong concept yourself (genre + twist + theme, see genres.md (in the `game-design` skill's `references/`)), decide every *required* topic in [kickoff.md](references/kickoff.md) and record each one as an assumption in DESIGN.md, then go to step 3.
+- **"Surprise me" / "just make something" / "you decide":** skip the interview. Pick a strong concept yourself (genre + twist + theme, see the `genres` skill), decide every *required* topic in [kickoff.md](references/kickoff.md) and record each one as an assumption in DESIGN.md, then go to step 3.
 
 ## 2. Kickoff interview (required for every new game)
 Follow [kickoff.md](references/kickoff.md). Ask with a question tool if you have one, otherwise in chat. Tailor every option to this idea and put your recommendation first, marked "(Recommended)". Give 2–4 options per question and at most 4 questions per call; the user can always type their own. **Use plain language** and, where your question tool can show a preview, use it to show what a choice means (palette and mood for a style, camera and controls for a view, the loop for a concept).
