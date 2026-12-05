@@ -1,0 +1,140 @@
+{
+ "config": {
+  "title": "Harbour loop (racer)",
+  "shape": "paths",
+  "unit": "m",
+  "grid": 10,
+  "snap": [
+   5,
+   10,
+   1
+  ],
+  "bounds": {
+   "x0": 0,
+   "y0": 0,
+   "x1": 400,
+   "y1": 260
+  },
+  "views": [
+   {
+    "id": "map",
+    "label": "Map",
+    "rotate": 0,
+    "flipV": false
+   }
+  ],
+  "kinds": [
+   {
+    "id": "track",
+    "label": "Track",
+    "path": true,
+    "colour": "#495057",
+    "width": 14
+   },
+   {
+    "id": "pit",
+    "label": "Pit lane",
+    "path": true,
+    "colour": "#adb5bd",
+    "width": 10
+   },
+   {
+    "id": "grid",
+    "label": "Starting grid",
+    "marker": true,
+    "symbol": "square",
+    "colour": "#2b9348",
+    "r": 0.8
+   },
+   {
+    "id": "barrier",
+    "label": "Barrier",
+    "colour": "#e63946",
+    "size": [
+     20,
+     3
+    ]
+   },
+   {
+    "id": "tree",
+    "label": "Tree",
+    "marker": true,
+    "colour": "#55a630",
+    "r": 0.7
+   }
+  ],
+  "rules": {
+   "minWidth": 10,
+   "minRadius": 25,
+   "count": {
+    "grid": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "level": {
+  "paths": [
+   {
+    "kind": "track",
+    "width": 14,
+    "closed": true,
+    "pts": [
+     [
+      60,
+      60
+     ],
+     [
+      200,
+      40
+     ],
+     [
+      340,
+      60
+     ],
+     [
+      370,
+      130
+     ],
+     [
+      330,
+      210
+     ],
+     [
+      200,
+      220
+     ],
+     [
+      80,
+      200
+     ],
+     [
+      40,
+      130
+     ]
+    ]
+   }
+  ],
+  "items": [
+   {
+    "kind": "grid",
+    "x": 200,
+    "y": 40
+   },
+   {
+    "kind": "tree",
+    "x": 200,
+    "y": 130
+   },
+   {
+    "kind": "barrier",
+    "x0": 350,
+    "x1": 370,
+    "y0": 20,
+    "y1": 23
+   }
+  ],
+  "notes": []
+ }
+}

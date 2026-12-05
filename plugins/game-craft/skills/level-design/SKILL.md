@@ -1,6 +1,6 @@
 ---
 name: level-design
-description: Design and build the content of the game in this repo — hand-made levels, enemy waves, procedural or seeded generation, difficulty curves, pacing and boss or finale moments — so the game keeps introducing something new and ramps fairly. Use for "add more levels", "it gets boring after a minute", "too easy / too hard later on", "make a level editor format", "add procedural maps", or the content part of a new game. For feel use game-feel.
+description: Design and build the content of the game in this repo — hand-made levels, enemy waves, procedural or seeded generation, difficulty curves, pacing and boss or finale moments — so the game keeps introducing something new and ramps fairly. Use for "add more levels", "it gets boring after a minute", "too easy / too hard later on", "a level file format", "add procedural maps", or the content part of a new game. For feel use game-feel; for a page where the owner drags and paints a level to show what they want, use level-editor.
 ---
 
 # Level design
@@ -27,6 +27,7 @@ Rules of thumb ([definition-of-done.md](../game-design/references/definition-of-
 ## 2. Pick the content format
 - **Hand-made levels:** data, not code. For a grid game use the levels-as-text format of the `environments` skill (rows of characters such as `#..^..G` with a legend, and a reachability check that the exit can be reached) rather than a second format; otherwise small arrays or the engine's own level files. Keep them in one place next to the game's code (a `levels` module or folder, say), one entry per level with its name and parameters. Easy to add, easy to read in a diff.
 - **Layout rules as tests:** when a map has rules that matter to its play (every raised area has several ways up, no long unbroken sightline, lanes spread across the map, every spot can be reached), write each as a check over the level data: the share of sample points that see each other, reachability over walkable surfaces including jumps and climbs, the number of routes onto each raised area. Run them with the project's tests, so an edit that breaks a rule fails at once instead of in a playtest.
+- **When the owner wants to show a layout rather than describe it** ("let me move things myself"), build them a markup page with the `level-editor` skill, read their changes back and apply them to these files.
 - **Waves:** a list of `{ at, spawn, count, pattern }` entries, or a budget system (each wave gets `budget = base + growth × n` points to spend on enemies with costs).
 - **Procedural:** a seeded RNG (e.g. mulberry32) so a given seed (`seed=123`) replays the same run. Generate from hand-made **chunks** stitched together, not pure noise, and validate each result (reachable exit, with the same reachability check as hand-made levels; no unavoidable damage) and regenerate if it fails.
 - **Daily seed** (stretch): seed from the date so everyone's run is the same that day; save the day's best.

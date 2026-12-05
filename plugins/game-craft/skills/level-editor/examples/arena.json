@@ -1,0 +1,320 @@
+{
+ "config": {
+  "title": "Courtyard (arena)",
+  "shape": "blocks",
+  "unit": "m",
+  "grid": 1,
+  "snap": [
+   0.5,
+   0.25,
+   1
+  ],
+  "axes": [
+   "x",
+   "z"
+  ],
+  "bounds": {
+   "x0": -16,
+   "y0": -10,
+   "x1": 16,
+   "y1": 10
+  },
+  "views": [
+   {
+    "id": "red",
+    "label": "From Red's base",
+    "rotate": 270,
+    "flipV": true,
+    "hint": "you look up the screen from Red's base; your left is north"
+   },
+   {
+    "id": "north",
+    "label": "North up",
+    "rotate": 0,
+    "flipV": true
+   }
+  ],
+  "mirror": "x",
+  "mirrorKinds": {
+   "wall-red": "wall-blue",
+   "spawn-red": "spawn-blue"
+  },
+  "riseNames": {
+   "+x": "toward Blue",
+   "-x": "toward Red",
+   "+y": "north",
+   "-y": "south"
+  },
+  "levels": [
+   {
+    "id": "all",
+    "label": "All levels"
+   },
+   {
+    "id": "ground",
+    "label": "Ground",
+    "h": [
+     0,
+     2
+    ]
+   },
+   {
+    "id": "upper",
+    "label": "Upper (3 m)",
+    "h": [
+     2.9,
+     99
+    ]
+   }
+  ],
+  "labels": [
+   {
+    "text": "RED",
+    "x": -15,
+    "y": 0,
+    "colour": "#d4503a"
+   },
+   {
+    "text": "BLUE",
+    "x": 15,
+    "y": 0,
+    "colour": "#3a72d4"
+   }
+  ],
+  "kinds": [
+   {
+    "id": "outer",
+    "label": "Outer wall",
+    "colour": "#3b404a",
+    "locked": true
+   },
+   {
+    "id": "wall",
+    "label": "Wall",
+    "colour": "#7d8597",
+    "size": [
+     4,
+     0.5
+    ],
+    "h": [
+     0,
+     2.5
+    ]
+   },
+   {
+    "id": "wall-red",
+    "label": "Red wall",
+    "colour": "#d4503a",
+    "size": [
+     0.5,
+     4
+    ],
+    "h": [
+     0,
+     2.5
+    ]
+   },
+   {
+    "id": "wall-blue",
+    "label": "Blue wall",
+    "colour": "#3a72d4",
+    "size": [
+     0.5,
+     4
+    ],
+    "h": [
+     0,
+     2.5
+    ],
+    "hidden": true
+   },
+   {
+    "id": "cover",
+    "label": "Waist cover",
+    "colour": "#e0b85c",
+    "size": [
+     2,
+     1
+    ],
+    "h": [
+     0,
+     1.1
+    ]
+   },
+   {
+    "id": "deck",
+    "label": "Upper floor (3 m)",
+    "colour": "#9fb3d6",
+    "size": [
+     4,
+     4
+    ],
+    "h": [
+     2.7,
+     3
+    ],
+    "slab": true
+   },
+   {
+    "id": "ramp",
+    "label": "Ramp",
+    "colour": "#eef1f5",
+    "size": [
+     6,
+     3
+    ],
+    "h": [
+     0,
+     3
+    ],
+    "rise": true
+   },
+   {
+    "id": "spawn-red",
+    "label": "Red spawn",
+    "marker": true,
+    "colour": "#d4503a",
+    "r": 0.55
+   },
+   {
+    "id": "spawn-blue",
+    "label": "Blue spawn",
+    "marker": true,
+    "colour": "#3a72d4",
+    "r": 0.55,
+    "hidden": true
+   },
+   {
+    "id": "pickup",
+    "label": "Weapon pad",
+    "marker": true,
+    "symbol": "diamond",
+    "colour": "#e8b923",
+    "showLabel": true,
+    "labelled": true
+   }
+  ],
+  "rules": {
+   "noOverlap": [
+    "wall",
+    "wall-red",
+    "wall-blue",
+    "cover"
+   ]
+  }
+ },
+ "level": {
+  "items": [
+   {
+    "kind": "outer",
+    "x0": -16.5,
+    "x1": 16.5,
+    "y0": 10,
+    "y1": 10.5,
+    "h0": 0,
+    "h1": 6
+   },
+   {
+    "kind": "outer",
+    "x0": -16.5,
+    "x1": 16.5,
+    "y0": -10.5,
+    "y1": -10,
+    "h0": 0,
+    "h1": 6
+   },
+   {
+    "kind": "wall-red",
+    "x0": -12.5,
+    "x1": -12,
+    "y0": 2,
+    "y1": 6,
+    "h0": 0,
+    "h1": 2.5
+   },
+   {
+    "kind": "wall-blue",
+    "x0": 12,
+    "x1": 12.5,
+    "y0": 2,
+    "y1": 6,
+    "h0": 0,
+    "h1": 2.5
+   },
+   {
+    "kind": "cover",
+    "x0": -7,
+    "x1": -5,
+    "y0": -1,
+    "y1": 0,
+    "h0": 0,
+    "h1": 1.1
+   },
+   {
+    "kind": "cover",
+    "x0": 5,
+    "x1": 7,
+    "y0": -1,
+    "y1": 0,
+    "h0": 0,
+    "h1": 1.1
+   },
+   {
+    "kind": "deck",
+    "x0": -2,
+    "x1": 2,
+    "y0": -2,
+    "y1": 2,
+    "h0": 2.7,
+    "h1": 3
+   },
+   {
+    "kind": "ramp",
+    "x0": -8,
+    "x1": -2,
+    "y0": 4,
+    "y1": 7,
+    "h0": 0,
+    "h1": 3,
+    "rise": "+x"
+   },
+   {
+    "kind": "ramp",
+    "x0": 2,
+    "x1": 8,
+    "y0": 4,
+    "y1": 7,
+    "h0": 0,
+    "h1": 3,
+    "rise": "-x"
+   },
+   {
+    "kind": "spawn-red",
+    "x": -14,
+    "y": 1
+   },
+   {
+    "kind": "spawn-red",
+    "x": -14,
+    "y": -1
+   },
+   {
+    "kind": "spawn-blue",
+    "x": 14,
+    "y": 1
+   },
+   {
+    "kind": "spawn-blue",
+    "x": 14,
+    "y": -1
+   },
+   {
+    "kind": "pickup",
+    "x": 0,
+    "y": 0,
+    "label": "Rifle"
+   }
+  ],
+  "notes": []
+ }
+}
