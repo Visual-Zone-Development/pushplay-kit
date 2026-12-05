@@ -1,6 +1,6 @@
 ---
 name: genres
-description: What works in each game genre, in any engine - one sheet per genre (arcade score-attack, platformer, top-down action and roguelite, puzzle, racing, rhythm, cozy sim, party, motion party) with its core loop, the fun it delivers, a controller mapping, a v1 you can build in one sitting, stretch features, the skills that matter most, and lessons from building real games of that genre, plus a template for a genre not listed. Use for "what makes a good platformer", "what should a first racing game have", "controls for a rhythm game", picking a genre for a new game, or working on a game of a listed genre and wanting what is known to work. Not for writing the design brief itself (use game-design) or a full design doc (use design-doc).
+description: What works in each game genre, in any engine - one sheet per genre (arcade score-attack, arena shooter, platformer, top-down action and roguelite, puzzle, racing, rhythm, cozy sim, party, motion party) with its core loop, the fun it delivers, a controller mapping, a v1 you can build in one sitting, stretch features, the skills that matter most, and lessons from building real games of that genre, plus a template for a genre not listed. Use for "what makes a good platformer", "what should a first racing game have", "controls for a rhythm game", picking a genre for a new game, or working on a game of a listed genre and wanting what is known to work. Not for writing the design brief itself (use game-design) or a full design doc (use design-doc).
 ---
 
 # Genres
@@ -20,6 +20,7 @@ build the track while driving".
 | Genre | Like | Fun | Sheet |
 |---|---|---|---|
 | **Arcade score-attack** | Pac-Man, Geometry Wars | Challenge, Sensation | [arcade-score-attack.md](references/arcade-score-attack.md) |
+| **Arena shooter** | Halo, Quake Arena | Challenge, Sensation, Fellowship | [arena-shooter.md](references/arena-shooter.md) |
 | **Platformer** | Celeste, Mario | Challenge, Sensation, Discovery | [platformer.md](references/platformer.md) |
 | **Top-down action / roguelite** | Vampire Survivors, Hades | Challenge, Expression, Sensation | [top-down-action.md](references/top-down-action.md) |
 | **Puzzle** | Tetris, Baba Is You | Challenge, Discovery | [puzzle.md](references/puzzle.md) |
