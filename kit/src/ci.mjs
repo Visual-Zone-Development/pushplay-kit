@@ -15,8 +15,8 @@
 // <id>-clip.webm (key clip). A failed build keeps the game's last good build
 // and records the error, so the launcher can show "build failed" instead of losing the game.
 //
-// Each game's entry also carries `notes` (the subject line of the commit it was built from, for
-// What's new) and `howToPlay` (the manifest's lines) when there are any.
+// Each game's entry also carries `notes` (a line from the commit it was built from, for What's new:
+// the pull request's title when it is a merge) and `howToPlay` (the manifest's lines) when there are any.
 //
 // A game's entry in the index also carries what its labels are worked out from at ingest:
 // `passes.tv` ('pass' | 'fail' | 'skipped': the TV pass, which never fails a build), `phonePads`
@@ -29,6 +29,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from 'node:path'
 import { INDEX_ASSET, INDEX_INPUTS, KIT_VERSION, RELAY_URL, RELEASE_TAG, releaseTagFor, WORKFLOW_FILE } from './config.mjs'
 import { categoryAdvice, channelBranches, distDir, layout, listGames, log, readManifest, ROOT, usesPhonePads, validateIndex, WORK_DIR } from './repo.mjs'
+import { releaseNote } from './release-note.mjs'
 import { tvLines } from './tv-pass.mjs'
 
 const env = process.env
@@ -59,10 +60,11 @@ async function build() {
   const runUrl = env.GITHUB_RUN_ID ? `${env.GITHUB_SERVER_URL}/${repo}/actions/runs/${env.GITHUB_RUN_ID}` : null
   const buildNumber = Number(env.GITHUB_RUN_NUMBER ?? 0)
   const games = listGames()
-  // What's new: the subject line of the commit this build is from (none where git can't say).
+  // What's new: a line from the commit this build is from, the pull request's title for a merge
+  // (release-note.mjs; none where git can't say).
   let notes = ''
   try {
-    notes = git('log', '-1', '--format=%s', sha).slice(0, 500)
+    notes = releaseNote(git('log', '-1', '--format=%B', sha))
   } catch {
     /* no history here: the entry goes without notes */
   }

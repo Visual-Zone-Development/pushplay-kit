@@ -1269,7 +1269,8 @@ describe("the game page's screenshots and clip", () => {
       write(join(r, 'games/plain/index.html'), DRAW)
       write(join(r, 'games/plain', MANIFEST_FILE), manifest('plain'))
     })
-    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'Faster menus and a new map'], { cwd: root })
+    // Built from a merge made with GitHub's button: What's new is the pull request's title, not "Merge pull request …".
+    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #7 from owner/faster-menus', '-m', 'Faster menus and a new map'], { cwd: root })
     // The build reads What's new from the commit it builds; on GitHub Actions GITHUB_SHA is the kit's own commit, not this repo's.
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
     run = runCi(root, { GITHUB_SHA: head })
