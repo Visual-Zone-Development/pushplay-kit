@@ -15,8 +15,8 @@
 // <id>-clip.webm (key clip). A failed build keeps the game's last good build
 // and records the error, so the launcher can show "build failed" instead of losing the game.
 //
-// Each game's entry also carries `notes` (a line from the commit it was built from, for What's new:
-// the pull request's title when it is a merge) and `howToPlay` (the manifest's lines) when there are any.
+// Each game's entry also carries `notes` (What's new: the line pushplay.json's `whatsNew` gives the
+// game's `version`, whats-new.mjs) and `howToPlay` (the manifest's lines) when there are any.
 //
 // A game's entry in the index also carries what its labels are worked out from at ingest:
 // `passes.tv` ('pass' | 'fail' | 'skipped': the TV pass, which never fails a build), `phonePads`
@@ -29,7 +29,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from 'node:path'
 import { INDEX_ASSET, INDEX_INPUTS, KIT_VERSION, RELAY_URL, RELEASE_TAG, releaseTagFor, WORKFLOW_FILE } from './config.mjs'
 import { categoryAdvice, channelBranches, distDir, layout, listGames, log, readManifest, ROOT, usesPhonePads, validateIndex, WORK_DIR } from './repo.mjs'
-import { releaseNote } from './release-note.mjs'
+import { whatsNewLine } from './whats-new.mjs'
 import { tvLines } from './tv-pass.mjs'
 
 const env = process.env
@@ -60,14 +60,6 @@ async function build() {
   const runUrl = env.GITHUB_RUN_ID ? `${env.GITHUB_SERVER_URL}/${repo}/actions/runs/${env.GITHUB_RUN_ID}` : null
   const buildNumber = Number(env.GITHUB_RUN_NUMBER ?? 0)
   const games = listGames()
-  // What's new: a line from the commit this build is from, the pull request's title for a merge
-  // (release-note.mjs; none where git can't say).
-  let notes = ''
-  try {
-    notes = releaseNote(git('log', '-1', '--format=%B', sha))
-  } catch {
-    /* no history here: the entry goes without notes */
-  }
 
   function changedFiles() {
     const before = env.BEFORE_SHA
@@ -159,8 +151,8 @@ async function build() {
             builtAt: new Date().toISOString(),
             // Promoted out of a workshop: the launcher moves players' copies here, saves and all.
             ...(m.movedFrom ? { movedFrom: m.movedFrom } : {}),
-            // The game page: What's new and the How to play card.
-            ...(notes ? { notes } : {}),
+            // The game page: What's new (pushplay.json's line for this version) and the How to play card.
+            ...(whatsNewLine(m) ? { notes: whatsNewLine(m) } : {}),
             ...(m.howToPlay?.length ? { howToPlay: m.howToPlay } : {}),
             assets: Object.fromEntries(Object.entries(built.files).map(([k, f]) => [k, { name: f.name, size: f.size, sha256: f.sha256 }])),
             error: null

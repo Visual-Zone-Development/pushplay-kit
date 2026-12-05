@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import Ajv from 'ajv/dist/2020.js'
 import { ART, ART_FROM_HERO, ART_SHAPES, brand, CLIP, CMD, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MAX_SHOTS, MIN_DESCRIPTION, RUNTIME_HEADER_RE, SHOT } from './config.mjs'
+import { whatsNewAdvice } from './whats-new.mjs'
 
 /** The game repo being built: where commands run from (CI and npm scripts both use the root). */
 export const ROOT = resolve(process.env.KIT_REPO_ROOT ?? process.cwd())
@@ -249,7 +250,7 @@ export function buildMode(game, manifest) {
   return packageJson(game.dir)?.scripts?.build ? 'npm' : 'static'
 }
 
-const TOP_FIELDS = ['id', 'name', 'description', 'version', 'entry', 'release', 'build', 'launch', 'web', 'art', 'controls', 'tags', 'genres', 'modes', 'players', 'online', 'party', 'phone', 'inputs', 'movedFrom', 'type']
+const TOP_FIELDS = ['id', 'name', 'description', 'version', 'entry', 'release', 'build', 'launch', 'web', 'art', 'controls', 'tags', 'genres', 'modes', 'players', 'online', 'party', 'phone', 'inputs', 'movedFrom', 'type', 'howToPlay', 'whatsNew']
 const PLATFORM_FIELDS = ['web', 'linux-x64', 'linux-arm64', 'windows-x64', 'darwin-arm64', 'darwin-x64']
 
 /** The real field a mistyped one is closest to, when it is close (one or two letters off, or the start of a platform name). */
@@ -394,6 +395,13 @@ export function validateManifest(game, manifest) {
   // The game's page shows its screenshots: a web game can take them itself, from a shot list.
   if (web && mode !== 'release' && !manifest.art?.screenshots?.length) {
     wanted(`${where}: add screenshots for the game's page: write the moments to show in art/shots.json and run ${CMD} screenshots, which plays the game, takes them at ${SHOT.width}×${SHOT.height} and lists them in "art"`, 'screenshots')
+  }
+  // What's new on the game's page: a line per version in pushplay.json, in a player's words (ADR 0028).
+  const news = whatsNewAdvice(manifest)
+  if (news?.missing) {
+    wanted(`${where}: add a What's new line for ${news.version}: "whatsNew": { "${news.version}": "…" }, what a player will notice in this version, in a sentence. The game's page shows it`, "What's new")
+  } else if (news?.developer) {
+    warnings.push(`${where}: What's new for ${news.version} reads like a note for developers (it ${news.developer}). Players see it on the game's page: say what they will notice, e.g. "A shooting range to warm up in"`)
   }
   const takesPhones = Boolean(manifest.party) || usesPhonePads(game.dir)
   const inputs = Array.isArray(manifest.inputs) ? manifest.inputs : null

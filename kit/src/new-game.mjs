@@ -181,6 +181,8 @@ const manifest = {
   name: title,
   description: '',
   version: '0.1.0',
+  // What's new on the game's page: a line per version, in a player's words. Add one with each new version.
+  whatsNew: { '0.1.0': 'The first playable version' },
   entry: { web: 'index.html' },
   art: { cover: 'art/cover.svg', hero: 'art/hero.svg' },
   controls: 'gamepad',

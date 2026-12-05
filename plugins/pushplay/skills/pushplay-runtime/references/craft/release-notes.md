@@ -20,6 +20,7 @@ The general `release-notes` skill covers choosing the version, writing player-fa
 
 - The version is `version` in `pushplay.json`; the history is the Changelog in `DESIGN.md`. Read both first.
 - Online and party games: bump `version` whenever the netcode changed. Only the same version plays together.
+- The game page's What's new is `whatsNew` in `pushplay.json`: one line per version, `{ "1.3.0": "A boss at the end of the caves, and ship unlocks" }`. Write the new version's line from the notes' headline, in a player's words, and keep the older lines. The build publishes the current version's line; commit messages never reach players.
 
 ## Publishing
 
