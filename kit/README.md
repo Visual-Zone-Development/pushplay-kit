@@ -55,6 +55,7 @@ The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a
 
 - What's new comes from the manifest's new `whatsNew`, one line per version (`{ "1.4.0": "…" }`, ADR 0028): the index entry's `notes` is the line for the manifest's `version` (`whatsNewLine` in `whats-new.mjs`), and a game without one gets no `notes`. Git isn't read any more (kit 43 took the commit subject and kit 44 a merge's pull request title; `release-note.mjs` is gone): commit messages are written for developers, and every push made one.
 - The check (`whatsNewAdvice`): a game with a `version` but no line for it gets a ⚠ and "What's new" on its list before sharing; a line that names a file, says WIP, TODO or FIXME, names an issue (`#12`), is a merge message, is only a version number or is under 12 characters gets a ⚠ saying so. `manifest.schema.json` is copied again from the launcher (`whatsNew`: up to 500 characters a line, 20 versions). `howToPlay` and `whatsNew` join the fields a misspelt one is matched to.
+- `new-game` writes a starter line for its `0.1.0` ("The first playable version"), so a fresh game passes untouched and shows the format to follow with the next version.
 
 ## v43: screenshots and a clip for the game page
 
