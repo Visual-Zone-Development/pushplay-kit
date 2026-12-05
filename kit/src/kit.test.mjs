@@ -1263,14 +1263,16 @@ describe("the game page's screenshots and clip", () => {
         join(r, 'games/media', MANIFEST_FILE),
         manifest('media', {
           art: { screenshots: ['art/screenshots/fight.png', 'art/wide.png'], clip: 'art/clip.webm' },
-          howToPlay: [{ action: 'Jump', gamepad: 'A', keyboard: 'Space' }]
+          howToPlay: [{ action: 'Jump', gamepad: 'A', keyboard: 'Space' }],
+          version: '1.4.0',
+          whatsNew: { '1.4.0': ' Faster menus and a new map ', '1.3.0': 'A second map: Dockside' }
         })
       )
       write(join(r, 'games/plain/index.html'), DRAW)
       write(join(r, 'games/plain', MANIFEST_FILE), manifest('plain'))
     })
-    // Built from a merge made with GitHub's button: What's new is the pull request's title, not "Merge pull request …".
-    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #7 from owner/faster-menus', '-m', 'Faster menus and a new map'], { cwd: root })
+    // What's new comes from pushplay.json, never git: this merge's message must not reach players.
+    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #7 from owner/faster-menus', '-m', 'Refactor the menu code (menus.js)'], { cwd: root })
     // The build reads What's new from the commit it builds; on GitHub Actions GITHUB_SHA is the kit's own commit, not this repo's.
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
     run = runCi(root, { GITHUB_SHA: head })
@@ -1292,7 +1294,7 @@ describe("the game page's screenshots and clip", () => {
     expect(run.output).not.toMatch(/fight\.png" is/)
   })
 
-  it('publishes the screenshots and the clip as release assets, with the notes and How to play in the index', () => {
+  it('publishes the screenshots and the clip as release assets, with What\'s new for this version and How to play in the index', () => {
     const game = run.index.games.media
     expect(Object.keys(game.assets).sort()).toEqual(['banner', 'clip', 'cover', 'hero', 'landscape', 'screenshot', 'shot-1', 'shot-2', 'web'])
     expect(game.assets['shot-1'].name).toBe('media-shot-1.jpg')
@@ -1301,9 +1303,10 @@ describe("the game page's screenshots and clip", () => {
     expect(readFileSync(join(root, KIT_DIR, '.work/dist/media-clip.webm'))).toEqual(Buffer.from('1a45dfa3', 'hex'))
     expect(game.notes).toBe('Faster menus and a new map')
     expect(game.howToPlay).toEqual([{ action: 'Jump', gamepad: 'A', keyboard: 'Space' }])
-    // A game without them has neither: no shot keys and no How to play.
+    // A game without them has none: no shot keys, no How to play and no What's new (git isn't read).
     expect(Object.keys(run.index.games.plain.assets)).not.toContain('shot-1')
     expect(run.index.games.plain.howToPlay).toBeUndefined()
+    expect(run.index.games.plain.notes).toBeUndefined()
   })
 
   it("points the shipped manifest at the rendered screenshots and the clip, and keeps their sources out of the build", () => {
@@ -1326,6 +1329,20 @@ describe("the game page's screenshots and clip", () => {
     const section = run.output.split('▶ plain')[1]?.split('▶ ')[0] ?? ''
     expect(section).toMatch(/⚠ games\/plain\/pushplay\.json: add screenshots for the game's page: write the moments to show in art\/shots\.json and run \S+ screenshots/)
     expect(run.output.split('▶ media')[1]?.split('▶ ')[0]).not.toMatch(/add screenshots/)
+  })
+
+  it("asks for a What's new line for the game's version, and says when one reads like a note for developers", () => {
+    const check = (extra) => {
+      const repo = makeRepo((r) => {
+        write(join(r, 'index.html'), DRAW)
+        write(join(r, MANIFEST_FILE), manifest('news', { version: '1.4.0', ...extra }))
+      })
+      return runKit('check.mjs', repo, [], { KIT_BROWSER: '/nonexistent/chromium' }).output
+    }
+    expect(check({ whatsNew: { '1.3.0': 'A second map: Dockside' } })).toMatch(/⚠ pushplay\.json: add a What's new line for 1\.4\.0: "whatsNew": \{ "1\.4\.0": "…" \}, what a player will notice/)
+    expect(check({ whatsNew: { '1.4.0': 'Play online screen in lobby-screen.js' } })).toMatch(/⚠ pushplay\.json: What's new for 1\.4\.0 reads like a note for developers \(it names a file \(lobby-screen\.js\)\)/)
+    const good = check({ whatsNew: { '1.4.0': 'A shooting range to warm up in' } })
+    expect(good).not.toMatch(/What's new line for|What's new for 1\.4\.0/)
   })
 
   it('refuses a ninth screenshot, a missing one, a clip that is not WebM and a clip that is too big', () => {
