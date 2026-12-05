@@ -16,7 +16,7 @@ Write a short **pacing table** in DESIGN.md under *Scope* (or a new *Content* se
 | 2 / 0:30 | first hazard, telegraphed | 2 | |
 | … | | | |
 
-Rules of thumb ([definition-of-done.md](../game-design/references/definition-of-done.md), [genres.md](../game-design/references/genres.md)):
+Rules of thumb ([definition-of-done.md](../game-design/references/definition-of-done.md), the genre's sheet in [genres](../genres/SKILL.md)):
 - **Something new every 30–60 s** of play: an enemy type, a hazard, a mechanic, a music layer, a visual change.
 - **Teach, test, twist:** introduce a thing safely, then test it, then combine it with something already known.
 - **Saw-tooth difficulty:** ramp, peak, breather, higher ramp. Never a flat line, never a cliff.

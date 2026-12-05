@@ -13,7 +13,7 @@ Rules:
 
 | Topic | Ask | Typical options | Notes |
 |---|---|---|---|
-| **Concept / genre** | "What kind of game?" | 2–4 genre loops from genres.md (in the `game-design` skill's `references/`) that fit the idea | For a vague request ("make a fun game"), pitch **3 concepts** instead, each *familiar genre + one twist + theme*, each aimed at a different feel |
+| **Concept / genre** | "What kind of game?" | 2–4 genre loops from the `genres` skill's sheets that fit the idea | For a vague request ("make a fun game"), pitch **3 concepts** instead, each *familiar genre + one twist + theme*, each aimed at a different feel |
 | **2D or 3D** | "Flat 2D or 3D?" | 2D canvas (Recommended unless the idea needs depth) / 3D with three.js | 3D means `--vite` and the budgets in [3d.md](../../pushplay-runtime/references/3d.md) |
 | **Art style** | "What should it look like?" | styles from the `art-styles` skill's picker that suit 2D or 3D. 2D: lit vector, storybook gouache, comic halftone, watercolour, neon, pixel art. 3D: low-poly, toon, claymation, papercraft, voxel, retro 3D. Or the user's own reference | Preview the palette and mood |
 | **Players** | "Who's playing?" | Solo / local 2–4 on one screen / online 2–N, one device each / party on a TV with phones | See [multiplayer.md](../../pushplay-runtime/references/multiplayer.md) and [party.md](../../pushplay-runtime/references/party.md) for what plays well |

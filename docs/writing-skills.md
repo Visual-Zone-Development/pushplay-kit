@@ -68,6 +68,35 @@ A skill that is a catalogue (as `art-styles` is, with one style sheet per look) 
 - A sheet names where its techniques came from, with links. Take techniques from other people's skills and write-ups; copy no code or text without checking the licence.
 - `external.md` lists other people's skills as optional further reading. A skill may suggest one to the user; it never installs one unasked.
 
+## Lessons from making games
+
+Work on a game often teaches something the skills here didn't say: a number that had to be found by tuning, a
+pitfall that cost several tries, a skill that was wrong. Such a lesson comes back here as a pull request, and
+earns its place only if it passes all three:
+
+- **It would have changed what an agent did.** A number, a technique, a pitfall, an order of steps or a check:
+  not something any careful agent already does, and not already in a skill (search first: if a skill says it,
+  there is nothing to add; if a skill says the opposite, fixing it *is* the lesson).
+- **It holds beyond the game it came from.** Another game of the same kind (any game, 2D or 3D, an engine, a
+  genre, an art style) would hit it too.
+- **It held in the game.** A test, a render, a playtest or the user's verdict showed it, not a guess.
+
+Where it goes, first match wins:
+
+| The lesson holds for | It goes in |
+|---|---|
+| Any game, on one topic | That topic's craft skill (`game-feel`, `camera`, `enemy-ai`, `game-ui`…), at the step where an agent needs it. Only 2D or only 3D: under the skill's 2D or 3D heading, adding one if it has none |
+| One engine or tool | That stack skill (`canvas2d-assets`, `threejs-models`, `character-models`, `babylonjs-scenes`, `blender-models`) |
+| One genre | *Lessons* in its sheet in the `genres` skill; a genre with no sheet gets one from the template |
+| One art style | Its sheet in the `art-styles` skill |
+| Only games on PushPlay's runtime files | The `pushplay` plugin: the skill's page in `pushplay-runtime/references/craft/`, or `pushplay-rules` |
+| Only that game | Nowhere here: it belongs in the game's own docs |
+
+Write it to the rules above: change an existing line before adding a section, say the condition a number was
+measured under, and keep it engine-neutral in a craft skill. A new skill only when the lessons clearly fit no
+existing one; the pull request says why. Never name the game a lesson came from or copy its code: games can be
+private and this repo is not.
+
 ## Extra rules for `pushplay`
 
 - **The plugin is optional.** What PushPlay requires of a game is written in `docs/pushplay-build.md`, for people with no agent. A skill can explain more and do the work, but a requirement that exists only in a skill is a bug.
