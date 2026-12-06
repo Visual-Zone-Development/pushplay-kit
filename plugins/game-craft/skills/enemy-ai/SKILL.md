@@ -23,7 +23,7 @@ Each new type should **ask the player a different question** (move, aim, priorit
 |---|---|
 | Distinct modes (idle, patrol, chase, attack, stunned) | a **finite state machine**: `state`, `timer`, and one `update` per state; transitions on timers, distance and line of sight |
 | Natural movement toward or away from things | **steering**: seek, flee, arrive (slow near the target), wander; add **separation** so groups don't stack into one blob |
-| Getting around walls on a grid | **BFS** for a few enemies; **A\*** for long paths; a **flow field** (one BFS from the player, every enemy follows the arrows) for many enemies at once |
+| Getting around walls on a grid | **BFS** for a few enemies; **A\*** for long paths; a **flow field** (one BFS from the player, every enemy follows the arrows) for many enemies at once. On a coarse grid (cells of a metre or more) with several floor levels, a ledge, step or doorway that doesn't line up with the cells gets no node of its own or none beside the level it leads to, so bots can't take a route players can: lay such pieces on the grid, and test every way up by finding a path from the bottom to the top |
 | Seeing the player | distance check + a ray or grid line test for **line of sight**; remember the last seen position for a few seconds |
 | Groups | a simple **token** system: only N enemies may attack at once, the rest circle or wait; flankers pick a spot to the side of the player |
 | Racing or CPU opponents | follow a racing line of waypoints with a look-ahead; difficulty via line accuracy and reaction delay, plus mild rubber-banding |
