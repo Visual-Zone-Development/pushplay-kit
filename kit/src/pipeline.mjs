@@ -4,7 +4,7 @@ import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, open
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative } from 'node:path'
 import { chromium } from 'playwright'
-import { ART, ART_FONTS, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, SHOT_SHAPE_SLACK, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { ART, ART_FONTS, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, SHOT_SHAPE_SLACK, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
 import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesMotion, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
@@ -1068,13 +1068,13 @@ async function netCheck(browser, server, entry, relay) {
     const guest = await open()
     await enterRoom(guest)
     const playing = () => window.__kitNet?.status === 'playing' && window.__kitNet.players.length >= 2
-    const met = await Promise.all([host, guest].map((p) => p.waitForFunction(playing, null, { timeout: NET_MEET_MS }).then(() => true, () => false)))
+    const met = await Promise.all([host, guest].map((p) => p.waitForFunction(playing, null, { timeout: NET_START_MS }).then(() => true, () => false)))
     if (!met.every(Boolean)) {
       const s = await Promise.all([host, guest].map(status))
       if (s.some((x) => !x)) errors.push('this online game never created its net (createNet from net.js), so two copies could not meet')
       else
         errors.push(
-          `two copies of the game didn't get into a match together within ${NET_MEET_MS / 1000}s (first: ${describe(s[0])}; second: ${describe(s[1])}). ` +
+          `two copies of the game didn't get into a match together within ${NET_START_MS / 1000}s (first: ${describe(s[0])}; second: ${describe(s[1])}). ` +
             `Keep the flow from the online template: title (A starts) → lobby (lobby.update) → play when it returns "start"`
         )
       return { errors, warnings }
@@ -1082,7 +1082,8 @@ async function netCheck(browser, server, entry, relay) {
     const before = relay.stats.bytes
     await guest.waitForTimeout(NET_PLAY_MS)
     const perSecond = Math.round(((relay.stats.bytes - before) / NET_PLAY_MS) * 1000)
-    const received = await guest.evaluate(() => JSON.stringify(window.__kitNet.state) !== '{}')
+    // The state may still be on its way when the host draws slowly: wait a little longer before calling it missing.
+    const received = await guest.waitForFunction(() => JSON.stringify(window.__kitNet.state) !== '{}', null, { timeout: NET_STATE_MS }).then(() => true, () => false)
     if (!received) errors.push("the second player never received any game state. On the host, write what players need to see into net.state (net.js sends the changes)")
     // Private views (net.privateView(id)), when the game uses them, reach their player.
     const secret = await host.evaluate(() => {
