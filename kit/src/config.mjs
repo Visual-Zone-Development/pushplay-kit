@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 45
+export const KIT_VERSION = 46
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -198,6 +198,14 @@ export const LOCAL_RELAY_PORT = 5174
 /** The two-copy online check: how long the copies get to meet, and how long they then play. */
 export const NET_MEET_MS = 10_000
 export const NET_PLAY_MS = 3000
+/**
+ * Once both copies are in a room: how long the host gets to start the match and the second copy to
+ * hear of it, and how much longer the second copy then gets for the first game state. A 3D game on
+ * a CI runner's software renderer draws a few frames a second with two copies open, so the start can
+ * take over 10 s there. A game that works never waits this long; one that is broken fails as before.
+ */
+export const NET_START_MS = 30_000
+export const NET_STATE_MS = 10_000
 /** Above this, the check warns that a game sends more than it needs to (bytes/s through the relay). */
 export const NET_WARN_BYTES_PER_SEC = 20 * 1024
 

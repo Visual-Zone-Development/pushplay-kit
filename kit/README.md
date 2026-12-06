@@ -51,6 +51,11 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v46: a re-run publishes, and a slow 3D game gets time to start its online match
+
+- **A re-run of a failed build now publishes.** The build job uploads its results with `overwrite: true`. Before, a run whose first attempt failed kept that attempt's results beside the re-run's, and the publish job downloaded the failed ones: the re-run's build was green and its publish said "✗ failed", every time, until a fresh run was started.
+- **The two-copy online check waits longer where it has to** (`NET_START_MS`, `NET_STATE_MS` in `config.mjs`): once both copies are in a room, the host gets 30 s to start the match (was 10), and the second copy 10 s more for the first game state (was none, after the 3 s of play). A 3D game on a CI runner's software renderer draws a few frames a second with two copies open, and failed one build in three on builds that then passed unchanged. The waits end as soon as the copies meet, so a game that works is checked as fast as before, and one that never meets fails as before.
+
 ## v45: What's new is written in pushplay.json
 
 - What's new comes from the manifest's new `whatsNew`, one line per version (`{ "1.4.0": "…" }`, ADR 0028): the index entry's `notes` is the line for the manifest's `version` (`whatsNewLine` in `whats-new.mjs`), and a game without one gets no `notes`. Git isn't read any more (kit 43 took the commit subject and kit 44 a merge's pull request title; `release-note.mjs` is gone): commit messages are written for developers, and every push made one.
