@@ -9,7 +9,7 @@ The general `game-feel` skill covers responsiveness and juice: movement, hit-sto
 ## Settings
 
 - **Screen shake:** a trauma value 0..1 that decays; offset = trauma² × max × noise, with max 6–16 px. Skip it when `settings.data.reducedShake` is on.
-- **Flash:** a white or colour overlay on the thing that was hit, not the whole screen, for 1–3 frames. Skip full-screen flashes when `settings.data.reducedShake` is on.
+- **Flash:** a white or colour overlay on the thing that was hit, not the whole screen, for 1–3 frames. Skip full-screen flashes when `settings.data.reducedShake` is on; an impact frame is one.
 - **Numbers and text** (damage numbers, "+100", a combo counter that pops): ≥ 24 px × `settings.data.textScale`.
 
 ## Audio

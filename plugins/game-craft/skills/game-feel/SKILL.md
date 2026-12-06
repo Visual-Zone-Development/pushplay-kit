@@ -8,7 +8,7 @@ description: Make the game in this repo feel responsive and satisfying ("juice")
 Follow the project's own rules first (its `AGENTS.md` or platform guide): they decide the APIs, the screen size, the checks and how to finish a change. Read the game's `DESIGN.md` first: feel serves its fun targets ([framework.md](../game-design/references/framework.md)). Calm and cozy wants soft easing and gentle sound, not shake.
 
 ## 1. Find the core verb and test it alone
-Pick the one action the player does most (move, jump, shoot, place, swing). Run the game (or drive it with a short script that presses the inputs and captures the result, see the `playtest` skill, or ask the user to play and describe it) and do only that verb for 30 seconds in an empty space. Write down what's wrong in plain words: *slow to start*, *slides too long*, *jump floaty*, *shot feels like nothing happened*.
+Pick the one action the player does most (move, jump, shoot, place, swing). Run the game (or drive it with a short script that presses the inputs and captures the result, see the `playtest` skill, or ask the user to play and describe it) and do only that verb for 30 seconds in an empty space. Write down what's wrong in plain words: *slow to start*, *slides too long*, *jump floaty*, *shot feels like nothing happened*. Keep a recording of it, made with a fixed sequence of inputs you can replay: it is the *before* that section 4 compares against.
 
 ## 2. Responsiveness first (before any effects)
 Every number below goes in `TUNING`.
@@ -26,7 +26,8 @@ Build a small helper set in the game's own code and use it everywhere:
 | Hit-stop | freeze gameplay `dt` (not the UI) for a few frames | 40–80 ms on a hit, 120–200 ms on a kill or boss hit |
 | Screen shake | trauma value 0..1 that decays; offset = trauma² × max × noise | max 6–16 px; **skip when the game's reduced shake / flash setting is on** |
 | Flash | white or colour overlay on the hit thing, not the whole screen | 1–3 frames; **skip full-screen flashes when reduced shake is on** |
-| Particles | pooled array with a hard cap (≤ 300 alive) | 6–20 per hit, 30–60 per explosion |
+| Particles | pooled array with a hard cap (≤ 300 alive), spawned at the point of contact and thrown along the hit's direction, not from the middle of the object or the screen | 6–20 per hit, 30–60 per explosion |
+| Impact frame | inside the hit-stop, the whole picture drops to two tones (thresholded or inverted) with spiky lines radiating from where the hit is on screen, not from the screen's centre; step it between states, don't ease it, then let streak particles and shake carry the energy out | 1–3 frames, on finishers, parries and critical hits only: on every hit it stops meaning anything. It is a full-screen flash, so **skip it when reduced shake / flash is on**, and never fire it in quick succession |
 | Squash and stretch | scale x/y by ±10–30% on jump, land, hit; ease back | 80–150 ms |
 | Easing | `easeOutBack` for UI pops, `easeOutCubic` for movement, never linear for UI | 120–250 ms |
 | Sound | every action; pitch ±5–10% random per play; rising pitch on combos | via the game's audio layer (its SFX bus), changing the playback rate for pitch |
@@ -39,16 +40,20 @@ Rules:
 - Reward a good state **held**, not only single events: after a few seconds of full speed, a clean line or a
   long combo, ease the camera back and widen the view (see `camera`), make the controls a little heavier and
   let the music swell. Ease it all back when the player loses it.
+- **Where the clock is shared** (an online match, split screen, anything in which other players keep moving), hit-stop can't freeze the game. Hold only the poses the attacker sees (their own swing, the target's flinch) for the same 40–80 ms while the simulation runs on, or leave hit-stop out and stack the other layers: a hit marker, a hit sound, a flinch on the target, and a separate, bigger confirmation for a kill.
 - Hit-stop, shake and particles all freeze while paused and reset on Restart.
+- An effect reads its numbers from `TUNING` every frame instead of copying them when it spawns: each instance stores only what was rolled for it (a seed, fractions from 0 to 1), and sizes, times and colours are worked out in its update, which also runs on a frame of zero length. Then you can pause on the frame of the impact and tune the effect against a still picture.
 - Keep 60 fps at the target's full resolution: no per-frame blur or glow passes that cost a full-screen draw, pre-rendered glow sprites, reused particle objects.
 
 ## 4. Check and tune
 1. Play the verb again for 30 seconds and compare with your notes from step 1. Tune one number at a time; live-tune `TUNING` through a debug hook the game exposes.
-2. Turn **Reduced shake** on in Settings: the game must still read well, with no shake, no full-screen flashes and no strobing.
-3. Add a Changelog line to DESIGN.md (tick the *Feel* items in Definition of done), then run the project's checks and finish the change the way its rules say.
-4. Tell the user what to notice: "the jump should now feel snappy; the dash freezes for a beat on a hit".
+2. Record the verb again with the same inputs as the *before* from step 1 and put the two side by side (two clips, or the frames around the impact in two rows). If the difference isn't obvious at a glance, players won't notice it either: the change is too small or on the wrong layer, so go back to section 3. Show the user the pair, not a description of it.
+3. Turn **Reduced shake** on in Settings: the game must still read well, with no shake, no full-screen flashes and no strobing.
+4. Add a Changelog line to DESIGN.md (tick the *Feel* items in Definition of done), then run the project's checks and finish the change the way its rules say.
+5. Tell the user what to notice: "the jump should now feel snappy; the dash freezes for a beat on a hit".
 
 ## In a web game
 - **Rumble:** `navigator.getGamepads()[i]?.vibrationActuator?.playEffect('dual-rumble', { duration, strongMagnitude, weakMagnitude })`, guarded because many browsers and pads have no actuator.
 - **Canvas cost:** no `shadowBlur` in the frame loop; pre-render glow sprites at 2× for DPR 2.
 - **Trying the verb:** the project's dev server, or a short headless-browser script (Playwright) that presses the inputs and screenshots the result; live-tune `TUNING` from the dev console.
+- **Before and after:** the same script, run once on the code before the change and once after, recording a video of the page (Playwright's `recordVideo`) or a screenshot every frame or two across the impact. A shake or a flash is over in under 200 ms, so one screenshot taken "after the hit" usually misses it.
