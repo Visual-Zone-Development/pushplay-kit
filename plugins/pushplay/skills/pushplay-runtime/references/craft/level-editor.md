@@ -4,8 +4,8 @@ The general `level-editor` skill builds a page where the owner marks up a level 
 
 ## Where things go
 
-- The script that turns the game's level source into the editor input lives in the game's `tools/` folder (`tools/level-editor.mjs <level>`, say), so the editor can be rebuilt from the current level at any time. It writes to a scratch folder, never into `src/` or `public/`: the editor is a tool for the owner, not part of the game, and it must not ship in the build.
-- Kinds and colours come from the game: tile and team colours from the theme or STYLE.md, jump numbers from `TUNING`.
+- The script that turns the game's level source into the editor input lives in the game's `tools/` folder (`tools/level-editor.mjs <level>`, say), so the editor can be rebuilt from the current level at any time. It writes to a scratch folder, never into `src/` or `public/`: the editor is a tool for the owner, not part of the game, and it must not ship in the build. The walkthrough page and a proposal's scratch copy of the level go in the same scratch folder.
+- Kinds and colours come from the game: tile and team colours from the theme or STYLE.md, jump numbers and the walkthrough's body and movement numbers (`config.walk`) from `TUNING`.
 
 ## Sharing the page
 

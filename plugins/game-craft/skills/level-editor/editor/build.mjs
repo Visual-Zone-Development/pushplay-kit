@@ -27,7 +27,7 @@ export function checkInput(input) {
     if (!k.colour && !k.image) out.push(`Kind "${k.id}" needs a colour (or an image).`)
     if (k.tile && (typeof k.char !== 'string' || k.char.length !== 1)) out.push(`Tile kind "${k.id}" needs a one-character char.`)
   }
-  if (c.mirror && !['x', 'y'].includes(c.mirror)) out.push('config.mirror is "x", "y" or left out.')
+  if (c.mirror && !['x', 'y', 'turn'].includes(c.mirror)) out.push('config.mirror is "x" or "y" (mirrored on that axis), "turn" (a half turn about the centre), or left out.')
   for (const v of c.views ?? []) if (![0, 90, 180, 270, undefined].includes(v.rotate)) out.push(`View "${v.id}" rotates by 0, 90, 180 or 270.`)
   for (const it of lv.items ?? []) if (!ids.has(it.kind)) out.push(`An item has kind "${it.kind}", which config.kinds doesn't list.`)
   for (const p of lv.paths ?? []) if (!ids.has(p.kind)) out.push(`A path has kind "${p.kind}", which config.kinds doesn't list.`)
@@ -45,7 +45,7 @@ export function checkInput(input) {
 /** The page's HTML for an editor input. */
 export function buildPage(input) {
   const page = readFileSync(resolve(HERE, 'page.html'), 'utf8')
-  const js = ['reach.js', ...SHAPES.map((s) => s + '.js'), 'core.js'].map((f) => readFileSync(resolve(HERE, f), 'utf8')).join('\n')
+  const js = ['reach.js', 'mirror.js', ...SHAPES.map((s) => s + '.js'), 'core.js'].map((f) => readFileSync(resolve(HERE, f), 'utf8')).join('\n')
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`)
   return page
     .replace('__TITLE__', () => esc(input.config.title))
