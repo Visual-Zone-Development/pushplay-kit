@@ -20,13 +20,14 @@ Coordinates are the level's own, in its units. The editor draws `x` across and `
 | `axes` | | names of the two axes in the inspector, e.g. `["x", "z"]` for a 3D ground plane. Default `["x", "y"]` |
 | `views` | | `[{ id, label, rotate, flipV, hint }]`. `flipV: true` puts +y up the page (a map with north up); `rotate` turns the view by 0, 90, 180 or 270 degrees; `hint` is shown with the pointer's position ("your left is north"). Several views give buttons |
 | `dropAt` | | `{ viewId: [x, y] }`: where a clicked palette piece lands in that view (default: the middle of the view) |
-| `mirror` | | `"x"` or `"y"`: the level mirrors about the middle of the bounds on that axis. Every edit is copied to the other side while "Mirror to the other side" is on |
-| `mirrorKinds` | | `{ "wall-red": "wall-blue" }`: kinds that swap when mirrored (either direction) |
+| `mirror` | | the level's symmetry. `"x"` or `"y"`: it mirrors about the middle of the bounds on that axis. `"turn"`: one side is the other turned half way round the centre of the bounds, so a piece at (x, y) from the centre has its copy at (−x, −y) and a ramp's copy rises the opposite way. Every edit is copied to the other side while "Copy to the other side" is on; a piece that sits on the mirror line (or, for a half turn, on the centre) is its own copy and stays centred |
+| `mirrorKinds` | | `{ "wall-red": "wall-blue" }`: kinds that swap on the other side (either direction), for `"turn"` as for a mirror |
 | `riseNames` | | words for the ways a ramp rises: `{ "+x": "toward Blue", "-y": "south" }` |
 | `labels` | | big fixed text on the level: `[{ text, x, y, colour }]` |
 | `levels` | | blocks only: height filters, `[{ id, label, h: [lo, hi] }]`. Pieces outside the chosen range are drawn faint and can't be picked |
 | `emptyChar` | | tiles only: the character for an empty cell. Default `.` |
 | `rules` | | turns on checks (below) |
+| `walk` | | blocks only: the numbers for the first-person walkthrough page (below). The editor ignores it |
 | `storePath` | | where Save writes on a page host with saved data. Default `layouts/current` |
 | `keyHelp`, `tip`, `selectHelp`, `savedText` | | wording for the key, the hint at the bottom of the level, the empty inspector and the saved message |
 | `textSize`, `hair` | | text size and line width in level units, when the defaults (from `grid`) don't suit |
@@ -60,7 +61,36 @@ Each kind is `{ id, label, colour }` plus what sort of thing it is. Use the game
 | `jump: { up, across, start, reach }` | tiles | `up`: cells a full jump rises; `across`: the gap of open cells it clears; `start`: the marker kind the player starts at; `reach`: marker kinds that must be reachable. Draws reachable ledges green, others red |
 | `minWidth`, `minRadius` | paths | narrowest width and tightest turn radius allowed |
 
-Every page also flags pieces outside the bounds and, with `mirror`, pieces with no copy on the other side.
+Every page also flags pieces outside the bounds and, with `mirror` (a half turn included), pieces with no copy on the other side.
+
+### walk
+For `walk/build.mjs`, which builds a first-person page of a `blocks` level from this same file. Every number is in the level's own units and seconds and should come from the game's tuning; the defaults are a person in a level measured in metres, so a level in other units must set them all.
+
+| Field | Default | What it is |
+|---|---|---|
+| `radius` | 0.4 | the body's radius: how close it gets to a wall and how narrow a gap it fits |
+| `height`, `eye` | 1.8, 1.6 | standing height (what it fits under) and the camera's height above the feet |
+| `crouchHeight`, `crouchEye` | 1.1, 0.9 | the same while crouching |
+| `stepHeight` | 0.4 | the tallest edge walked up without a jump |
+| `walkSpeed`, `sprintSpeed`, `crouchSpeed` | 5, 7.5, 2.5 | units per second |
+| `gravity`, `jumpVel` | 20, 7 | a jump rises `jumpVel² / (2 × gravity)`; `jumpVel: 0` for a game with no jump |
+| `ledgeReach`, `pullTime` | 0, 0.5 | the highest ledge above the feet that the jump key pulls up onto while facing it, and how long the pull-up takes. 0 for a game without one |
+| `fov` | 75 | the camera's vertical field of view, in degrees |
+| `spawns` | every marker kind with "spawn" or "start" in its id or label, facing the centre | `[{ kind, label, facing }]`: the marker kinds to start from, one number key and button each, in this order (pressing a key again goes to that kind's next marker). `facing` is `"centre"`, `"+x"`, `"-x"`, `"+y"`, `"-y"` or degrees from +x toward +y |
+| `floor` | the lowest `h0` in the level | the height of the ground the level stands on, drawn out past the bounds. `false` when the level has its own floor pieces everywhere and falling off should be possible |
+| `skip` | none | kind ids left out of the walkthrough: zones and triggers that are not solid |
+| `flipV` | the first view's `flipV` | which way the editor's plane faces, so the level is not mirrored: `true` when +y is drawn up the page (north up), `false` when it is drawn down |
+
+A piece is a box from `h0` to `h1` (or its kind's `h`), a ramp when it has `rise`, in its kind's colour; a piece with no height is left out, and the build says how many. A marker can have an `h` when it does not stand on the lowest floor (a spawn on an upper deck). It is a look at the layout only: its collision is boxes and ramp tops against an upright body, simpler than any game's.
+
+```json
+"walk": {
+ "radius": 0.35, "height": 1.8, "eye": 1.62, "crouchHeight": 1.2, "crouchEye": 1.0, "stepHeight": 0.45,
+ "walkSpeed": 4.5, "sprintSpeed": 6.5, "crouchSpeed": 2.2, "gravity": 22, "jumpVel": 6.6,
+ "ledgeReach": 2.2, "pullTime": 0.45,
+ "spawns": [{ "kind": "spawn-red", "label": "Red spawn", "facing": "+x" }, { "kind": "spawn-blue", "label": "Blue spawn", "facing": "-x" }]
+}
+```
 
 ## level
 
@@ -154,7 +184,7 @@ The game's ground plane is x (Red to Blue) and z (south to north); height is y. 
  "level": { "items": [{ "kind": "wall-red", "x0": -18, "x1": -17.5, "y0": 3, "y1": 7, "h0": 0, "h1": 2.5 }] }
 }
 ```
-The full level is [examples/arena.json](../examples/arena.json).
+The full level is [examples/arena.json](../examples/arena.json). Were Blue's side Red's turned half way round instead of its reflection, `"mirror"` would be `"turn"` and Blue's wall would sit at x 17.5…18, z −7…−3.
 
 ### A racing track (paths)
 `minWidth` from the car's width and the overtaking room the design asks for; `minRadius` from top speed and grip (`v² / (grip × g)` at the speed the corner is taken).

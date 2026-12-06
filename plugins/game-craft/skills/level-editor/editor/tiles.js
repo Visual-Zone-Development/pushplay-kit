@@ -20,8 +20,7 @@ window.LE_SHAPES.tiles = (E) => {
   function paint(w) {
     const [c, r] = cellAt(w), ch = brushChar()
     let did = setCell(c, r, ch)
-    if (E.mirrorOn() && C.mirror === 'x') did = setCell(cols() - 1 - c, r, ch) || did
-    if (E.mirrorOn() && C.mirror === 'y') did = setCell(c, rows().length - 1 - r, ch) || did
+    if (E.mirrorOn()) did = setCell(...E.sym.cell(c, r, cols(), rows().length), ch) || did
     if (did) { cache = null; E.render() }
   }
   function reachInfo() {

@@ -38,18 +38,11 @@ const isMarker = (it) => KINDS.get(it.kind)?.marker || ('x' in it && !('x0' in i
 const kindOf = (it) => KINDS.get(it.kind) ?? { id: it.kind, label: it.kind, colour: '#888' }
 
 // ---- mirror ----
-const MIR = C.mirror ?? null // 'x' or 'y': mirrored about the middle of the bounds on that axis
-const MC = MIR === 'y' ? (B.y0 + B.y1) / 2 : (B.x0 + B.x1) / 2
-const swapKind = (k) => C.mirrorKinds?.[k] ?? Object.entries(C.mirrorKinds ?? {}).find(([, v]) => v === k)?.[0] ?? k
-const flipRise = (r) => (MIR === 'x' ? { '+x': '-x', '-x': '+x' } : { '+y': '-y', '-y': '+y' })[r] ?? r
-function mirrorGeom(it) {
-  const g = { kind: swapKind(it.kind) }
-  if (isMarker(it)) { g.x = it.x; g.y = it.y; g[MIR] = r3(2 * MC - it[MIR]); return g }
-  Object.assign(g, { x0: it.x0, x1: it.x1, y0: it.y0, y1: it.y1 })
-  g[MIR + '0'] = r3(2 * MC - it[MIR + '1']); g[MIR + '1'] = r3(2 * MC - it[MIR + '0'])
-  if (it.rise) g.rise = flipRise(it.rise)
-  return g
-}
+const MIR = C.mirror ?? null // 'x' or 'y' (mirrored about the middle of the bounds on that axis) or 'turn' (a half turn about their centre)
+const SYM = levelSymmetry(MIR, B, C.mirrorKinds)
+const mirrorGeom = SYM.twin
+// A piece that is its own copy sits on the middle: it can't move along an axis the symmetry flips.
+const pinned = (it, dx, dy) => (mirrorOn() && it.twin === it.id ? [SYM.axes.includes('x') ? 0 : dx, SYM.axes.includes('y') ? 0 : dy] : [dx, dy])
 const GEO = ['kind', 'x', 'y', 'x0', 'x1', 'y0', 'y1', 'h0', 'h1', 'rise', 'rot', 'label']
 const fp = (it) => GEO.map((k) => (typeof it[k] === 'number' ? it[k].toFixed(3) : it[k] ?? '')).join('|')
 function pairTwins(lv) {
@@ -84,7 +77,7 @@ const step = () => +$('snap').value
 const snap = (v) => r3(Math.round(v / step()) * step())
 
 // ---- the shape this game uses ----
-const API = { C, KINDS, S, P, W, rectOf, esc, fmt, r3, clone, snap, step, HAIR, TEXT, GRID, get level() { return level }, get orig() { return ORIG }, checkpoint, commit, render, mirrorOn, select, warnAt: null }
+const API = { C, KINDS, S, P, W, rectOf, esc, fmt, r3, clone, snap, step, HAIR, TEXT, GRID, get level() { return level }, get orig() { return ORIG }, checkpoint, commit, render, mirrorOn, sym: SYM, select, warnAt: null }
 const SHAPE = (window.LE_SHAPES?.[C.shape] ?? (() => ({})))(API)
 
 // ---- undo ----
@@ -108,8 +101,11 @@ function render() {
   let h = `<defs><pattern id="g" width="${g}" height="${g}" patternUnits="userSpaceOnUse" x="${fl.x}" y="${fl.y}"><path d="M${g} 0H0V${g}" fill="none" stroke="var(--grid)" stroke-width="${HAIR * 0.7}"/></pattern>`
   h += `<marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#56607a"/></marker></defs>`
   h += `<rect x="${fl.x}" y="${fl.y}" width="${fl.w}" height="${fl.h}" fill="var(--floor)"/><rect x="${fl.x}" y="${fl.y}" width="${fl.w}" height="${fl.h}" fill="url(#g)"/>`
-  if (MIR) {
-    const [a, b] = MIR === 'x' ? [P(MC, B.y0), P(MC, B.y1)] : [P(B.x0, MC), P(B.x1, MC)]
+  if (MIR === 'turn') { // the centre the level turns about
+    const [a, b] = P(SYM.mid.x, SYM.mid.y), d = GRID * 0.6
+    h += `<path d="M${a - d} ${b}H${a + d}M${a} ${b - d}V${b + d}" stroke="#8a5cf0" stroke-width="${HAIR}"/><circle cx="${a}" cy="${b}" r="${d * 0.6}" fill="none" stroke="#8a5cf0" stroke-width="${HAIR}" stroke-dasharray="${HAIR * 3} ${HAIR * 2}"/>`
+  } else if (MIR) {
+    const [a, b] = MIR === 'x' ? [P(SYM.mid.x, B.y0), P(SYM.mid.x, B.y1)] : [P(B.x0, SYM.mid.y), P(B.x1, SYM.mid.y)]
     h += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#8a5cf0" stroke-width="${HAIR}" stroke-dasharray="${HAIR * 6} ${HAIR * 4}"/>`
   }
   h += SHAPE.drawUnder?.() ?? ''
@@ -219,11 +215,14 @@ function fix(it, edge) {
     if (it.h0 != null && it.h0 > it.h1) [it.h0, it.h1] = [it.h1, it.h0]
   }
   if (!mirrorOn() || !it.twin) return
-  if (it.twin === it.id) { // across the middle: keep it centred on the mirror line
-    if (isMarker(it)) { it[MIR] = MC; return }
-    const lo = MIR + '0', hi = MIR + '1'
-    const half = edge === lo ? MC - it[lo] : edge === hi ? it[hi] - MC : (it[hi] - it[lo]) / 2
-    it[lo] = r3(MC - Math.abs(half)); it[hi] = r3(MC + Math.abs(half))
+  if (it.twin === it.id) { // across the middle: keep it centred on the mirror line (or, for a half turn, the centre)
+    const edges = [].concat(edge ?? [])
+    for (const a of SYM.axes) {
+      const mc = SYM.mid[a], lo = a + '0', hi = a + '1'
+      if (isMarker(it)) { it[a] = mc; continue }
+      const half = edges.includes(lo) ? mc - it[lo] : edges.includes(hi) ? it[hi] - mc : (it[hi] - it[lo]) / 2
+      it[lo] = r3(mc - Math.abs(half)); it[hi] = r3(mc + Math.abs(half))
+    }
     return
   }
   const t = twinOf(it)
@@ -245,7 +244,7 @@ function addItem(kindId, x, y) {
   }
   level.items.push(it)
   if (mirrorOn()) {
-    const across = isMarker(it) ? Math.abs(it[MIR] - MC) < GRID * 0.25 : it[MIR + '0'] < MC && it[MIR + '1'] > MC
+    const across = SYM.axes.every((a) => (isMarker(it) ? Math.abs(it[a] - SYM.mid[a]) < GRID * 0.25 : it[a + '0'] < SYM.mid[a] && it[a + '1'] > SYM.mid[a]))
     if (across) { it.twin = it.id; fix(it) }
     else { const t = { ...it, ...mirrorGeom(it), id: 'i' + nextId++, twin: it.id }; it.twin = t.id; level.items.push(t) }
   }
@@ -300,10 +299,10 @@ svg.addEventListener('pointermove', (e) => {
     let dx = snap(w.x - drag.w.x), dy = snap(w.y - drag.w.y)
     if (!('x0' in it)) {
       if (level.notes.includes(it)) { it.x = r3(drag.o.x + (w.x - drag.w.x)); it.y = r3(drag.o.y + (w.y - drag.w.y)); render(); return }
-      if (mirrorOn() && it.twin === it.id) MIR === 'x' ? (dx = 0) : (dy = 0)
+      ;[dx, dy] = pinned(it, dx, dy)
       it.x = r3(drag.o.x + dx); it.y = r3(drag.o.y + dy)
     } else {
-      if (mirrorOn() && it.twin === it.id) MIR === 'x' ? (dx = 0) : (dy = 0)
+      ;[dx, dy] = pinned(it, dx, dy)
       Object.assign(it, { x0: r3(drag.o.x0 + dx), x1: r3(drag.o.x1 + dx), y0: r3(drag.o.y0 + dy), y1: r3(drag.o.y1 + dy) })
     }
     fix(it, 'move')
@@ -311,7 +310,7 @@ svg.addEventListener('pointermove', (e) => {
     const min = step()
     if (drag.hx) it[drag.hx] = drag.hx === 'x0' ? Math.min(snap(w.x), it.x1 - min) : Math.max(snap(w.x), it.x0 + min)
     if (drag.hy) it[drag.hy] = drag.hy === 'y0' ? Math.min(snap(w.y), it.y1 - min) : Math.max(snap(w.y), it.y0 + min)
-    fix(it, MIR === 'y' ? drag.hy : drag.hx)
+    fix(it, [drag.hx, drag.hy])
   }
   render()
 })
@@ -466,7 +465,7 @@ document.addEventListener('keydown', (e) => {
   const it = findItem(S.sel); if (!it) return
   const [a0, b0] = W(0, 0), [a1, b1] = W(arrows[0] * step(), arrows[1] * step())
   let dx = r3(a1 - a0), dy = r3(b1 - b0)
-  if (mirrorOn() && it.twin === it.id) MIR === 'x' ? (dx = 0) : (dy = 0)
+  ;[dx, dy] = pinned(it, dx, dy)
   checkpoint()
   if (isMarker(it)) { it.x = r3(it.x + dx); it.y = r3(it.y + dy) }
   else { it.x0 = r3(it.x0 + dx); it.x1 = r3(it.x1 + dx); it.y0 = r3(it.y0 + dy); it.y1 = r3(it.y1 + dy) }
