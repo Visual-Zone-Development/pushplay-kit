@@ -83,8 +83,12 @@ When you use a craft skill in a PushPlay game, also read its page in `references
    - **replaces** each file that carries the runtime header (`input.js`, `menu.js`, `fit.js`, `audio.js`, `save.js`, `settings.js`, `prompts.js`, `touch.js`, plus `net.js` and `lobby.js` in an online game and `party.js`, `party-lobby.js`, `qr.js`, `controller.js`, `phone-menus.js` and `net.js` in a party game);
    - **adds** a runtime file the game doesn't have yet (`touch.js`, say), which does nothing until the game imports it;
    - leaves games that aren't on the runtime files alone. With none in the repo there is nothing to do: say so.
+
+   It takes no options and no game id (even `--help` runs it), and it updates every game in the repo at once. In a repo of several games where you were asked about only some, put the others back afterwards (`git checkout -- <their folders>`, and delete the files it added there).
 2. Read its whole output. Two warnings need action:
    - **"replaced without a runtime header"**: a runtime file that had been edited by hand was overwritten. Look at `git diff` for that file and move the game's own change into `game.js` (key aliases through `input.extendKeys`, behaviour in the game's own code).
    - **"kept (the game's own file shares a runtime name)"**: the game wrote its own file under a runtime name, and it was not touched. Nothing to do unless the game should be using the runtime's.
-3. `pushplay check` (every game), fix each ✗ in the game that reports it ([debugging.md](references/debugging.md)), and open a few of the screenshots it prints to see that nothing renders differently.
+3. `pushplay check` (every game), fix each ✗ in the game that reports it ([debugging.md](references/debugging.md)), and open a few of the screenshots it prints to see that nothing renders differently. From an old runtime, look in particular at:
+   - **Settings:** it gains a Graphics row. A game that never reads `settings.data.quality` should make `low` lighter or take the row out, and a classic settings screen with three or more rows of the game's own now runs off the bottom of an 800-tall screen (*Settings* in [screens.md](../pushplay-rules/references/screens.md)).
+   - **A party game's lobby:** `party-lobby.js` now draws the whole screen, its own Start and Back buttons included. Remove the game's own buttons and side text drawn over it.
 4. Commit on its own (`Update the runtime files`); commit any game fixes separately (`<Name>: fixes for the new runtime files`), each with a patch `version` bump and a Changelog line. Push, and tell the user which files changed and which games needed fixes.
