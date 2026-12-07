@@ -51,7 +51,8 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 8. **Secondary action**: breathing, blinking, idle fidgets, dust on landing, sparks on hits.
 9. **Variation**: desync crowds (per-instance phase and speed ±5–10 %), vary idle fidgets.
 10. **Readability at play size**: exaggerate poses; one clear key pose per action (the "contact" or "strike" frame).
-11. **Blending**: actions ease into each other; never snap from one cycle to another mid-stride.
+11. **Blending**: actions ease into each other; never snap from one cycle to another mid-stride. The exception is the
+    player's instant action (principle 1).
 
 ## 3. Workflow
 
@@ -83,6 +84,8 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 | Floaty jump | a stronger stretch at take-off, squash on landing, shorter apex hang, dust puff; match gravity (don't fake the arc) |
 | Attack feels weak | longer wind-up (enemies and heavy attacks only), a more extreme first pose, faster strike with an ease-out, a 2–4 frame hold on impact, screen shake/hit-stop (honour reduced shake) |
 | Player's attack or jump feels late | cut the wind-up frames (even 5–6 frames, under 0.2 s, are felt); keep the strike and follow-through at full length |
+| Weapon swing has no trail, or a stiff one | sweep a strip along the path of the tip, reaching most of the way to the grip; fade the tail to nothing; scroll a mask over a streak texture so it flows with the swing |
+| Lightning or energy looks flat | a jagged line, thick at the bends and thin between; under it a wide faint glow and a narrower bright one; a sharp near-white core on top. Swap 3–4 versions every couple of frames, brightest first, then thin it and break it apart; about 0.25 s for a strike. With reduced flash on, hold one version and fade it |
 | Heavy thing feels light | slower acceleration, deeper bob, delayed settle, bigger impact effects |
 | Everything moves in sync | per-instance phase/seed, ±5–10 % speed variation |
 | Snapping between actions | blend weights or cross-fade frames over ~0.1 s; don't reset cycle phase on state change |

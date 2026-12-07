@@ -81,6 +81,10 @@ Write an **Environment style** block in STYLE.md, one per area or biome if they 
   half-eaten meal), in the game's tone.
 - **Motion budget:** a few ambient movements make a space alive; too many fight the gameplay for attention.
   Honour the game's reduced shake / flash setting (no flashing, lightning or camera-shaking weather when it's on).
+- **Water can be faked** unless the game is about water: a surface moved by a couple of summed sine waves, and two
+  textures sliding over each other. Floating things read the same wave function, so they sit on the surface (or just
+  rock on two axes at different rates); a current pushes along a path; splashes and wakes spawn on contact. A
+  waterfall is the river's surface stood upright, with mist and foam hiding the join.
 - **Performance:** bake static layers once (ground, backdrops), draw them as images, and cull off-screen tiles.
   In 3D, instance repeated props and keep to the project's triangle and draw-call budget.
 
