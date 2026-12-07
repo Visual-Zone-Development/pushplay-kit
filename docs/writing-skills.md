@@ -78,7 +78,8 @@ earns its place only if it passes all three:
   not something any careful agent already does, and not already in a skill (search first: if a skill says it,
   there is nothing to add; if a skill says the opposite, fixing it *is* the lesson).
 - **It holds beyond the game it came from.** Another game of the same kind (any game, 2D or 3D, an engine, a
-  genre, an art style) would hit it too.
+  genre, an art style) would hit it too. Write the principle, not the instance: leave out the source's names, roles
+  and setting, and keep one of its numbers only as a starting point, with its condition.
 - **It held in the game.** A test, a render, a playtest or the user's verdict showed it, not a guess.
 
 Where it goes, first match wins:

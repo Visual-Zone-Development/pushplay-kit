@@ -35,6 +35,18 @@ Build a small helper set in the game's own code and use it everywhere:
 
 Rules:
 - One impact = several layers at once (stop + shake + flash + particles + sound). That's what makes it feel heavy.
+- A big effect has **stages**: gather → release → travel → impact → aftermath. When it feels flat, find the missing
+  stage before adding particles or glow. A quick player action starts at release (see `animate-asset`).
+- Give it a **direction**: particles fly the way the hit went, the target is pushed and the attacker bounces back
+  a little, sparks and numbers travel in arcs.
+- **Leave evidence** that outlasts the hit (a burn, a crack, debris, mist), pooled and capped, the oldest fading
+  first, and never so dense that it hides a threat.
+- **Reveals** (a chest, a prize, an unlock) earn their burst with tension: a wobble that speeds up, a squash, then
+  the pop, a few frames of freeze, and the shake after it. Follow with one quick burst and a slow glow. Shorten or
+  skip it when the player sees it often.
+- **Stylised impact frames** (black shapes on white, inverted colours, a hard zoom that snaps back) are for the rare
+  biggest hits: 1–3 frames each, never in quick succession. They are full-screen flashes, so skip them when the
+  game's reduced shake / flash setting is on.
 - Scale effects by importance: a pickup gets a sparkle and a chime; a boss kill gets everything.
 - Reward a good state **held**, not only single events: after a few seconds of full speed, a clean line or a
   long combo, ease the camera back and widen the view (see `camera`), make the controls a little heavier and
