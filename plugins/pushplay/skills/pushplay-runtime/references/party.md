@@ -115,7 +115,11 @@ every game. The lobby (`party-lobby.js`) shows the address, room code, QR code a
 who's in; A on the TV, or Start on the first phone, begins once `minPlayers` are in. With a mouse
 or touch (a tablet hosting with no controller) it draws real Start and Back buttons and a click or
 tap on them works: Start stays dimmed until `minPlayers` are in, Back leaves for the title.
-`lobby.buttons` gives their rects (`{ start, back, retry }`) for tests. During play,
+`lobby.buttons` gives their rects (`{ start, back, retry }`) for tests. Back in the lobby (B,
+Backspace, right-click or its Back button) calls `party.close()` before `lobby.update()` returns
+`'back'`: right from the title, wrong when the game reopens the lobby mid-party (from an in-game hub,
+say, to let more players in). There, catch Back before calling `lobby.update()` (`input.pressed('b')`,
+or a tap inside `lobby.buttons.back`) and return to the hub, or Back ends everyone's party. During play,
 `drawJoinBadge(ctx, party, x, y)` keeps the code on screen for latecomers. Pausing freezes the
 game (the TV runs it): set `party.public.paused = true` so phones can say so. "End party" in the
 pause menu calls `party.close()`, which tells every phone the game ended.

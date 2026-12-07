@@ -12,7 +12,7 @@ For a JavaScript game built on the runtime files. `pushplay` is the command the 
 - `letterbox`: the colour around the canvas while the page loads, or in a game without `fill`: use the game's background colour, or black. Never white, never transparent.
 - `maxDpr: 2` is the cap; don't read `devicePixelRatio` in 2D code. On a device the launcher or the app calls slow (every TV: see *Performance*) the cap is 1, whatever `maxDpr` says: read `fit.dpr` if you need the real number. Text, lines and vector shapes stay crisp at DPR 2 automatically. Pre-rendered bitmaps (glow sprites, cached text) made at 1× look soft at DPR 2: render them at 2× or keep them small.
 - Pixel art: `integer: true` plus `ctx.imageSmoothingEnabled = false`, and draw sprites at whole-number scales.
-- 3D: render to a 1280×800 surface (or the phone space) with `renderer.setPixelRatio(Math.min(devicePixelRatio, 1))` and let `fitCanvas` scale it; with `fill`, size it to `fit.w` × `fit.h` in `fit.onResize` and set `camera.aspect = fit.w / fit.h` (keep the vertical field of view); see [3d.md](../../pushplay-runtime/references/3d.md).
+- 3D: render at the game's space with `renderer.setPixelRatio(Math.min(devicePixelRatio, 1))` and `fill`: size it to `fit.w` × `fit.h` in `fit.onResize` and set `camera.aspect = fit.w / fit.h` (keep the vertical field of view, and zoom out below 16:10 so the view keeps its width); see *Render size and scaling* in [3d.md](../../pushplay-runtime/references/3d.md).
 - Cursor: hide it (`canvas.style.cursor = 'none'`) **only during gameplay** in mouse mode, and show it again on every menu (title, pause, settings, game over). Never hide it in a menu.
 
 ## Settings (`settings.js`)
@@ -21,8 +21,10 @@ Every game has a Settings screen, **reachable from the title and from the pause 
 - **Master, Music and SFX** volume (0–100).
 - **Reduced shake / flash** toggle: when on, skip screen shake, white flashes and strobing. Every game that shakes or flashes must honour `settings.data.reducedShake`.
 - **Text size** (`settings.data.textScale`, 1 = normal): multiply HUD and menu font sizes by it.
-- **Graphics** (`settings.data.quality`: `'low'`, `'medium'` or `'high'`): draw less on `low` (see *Performance*). It starts on `low` on a slow device and on `high` everywhere else, and the player's pick is saved and always wins.
+- **Graphics** (`settings.data.quality`: `'low'`, `'medium'` or `'high'`): draw less on `low` (see *Performance*). It starts on `low` on a slow device and on `high` everywhere else, and the player's pick is saved and always wins. The row arrives with `pushplay update-runtime` in a game made before it, so check that the game reads `quality`. If it really has nothing to make lighter, take the row out of the classic screen rather than offer a choice that changes nothing: `screen.menu.items.splice(screen.menu.items.findIndex((i) => i.id === 'quality'), 1)` (the console screen always shows it).
 - `extra`: game-specific items such as difficulty, colourblind palette or rumble, as `menu.js` value items.
+
+The classic screen (no `style`) puts its rows 70 units apart from `y` 190, so an 800-tall space holds nine: the six built in, Back and two of the game's own. With more, or once an update adds the Graphics row to a game that had three, the last rows fall off the bottom of a TV's 1422×800. Use `style: 'console'`, which lays out any number of rows in sections, or draw the rows on one side of the screen and the title and the focused row's description on the other.
 
 `const settings = createSettings(id, defaults)` stores them under `<id>-settings-v1` with defaults `{ master, music, sfx, reducedShake, textScale, quality }`. Pass the same object to `createAudio({ settings })` so the buses follow the sliders.
 
