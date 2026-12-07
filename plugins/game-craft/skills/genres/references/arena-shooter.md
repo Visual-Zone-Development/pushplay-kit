@@ -52,6 +52,10 @@ an announcer.
   second until the recharge starts, so they know to break off without looking down.
 - **Rebalance a weapon by time to kill.** When fire rate or magazine size changes, change damage per shot so the
   shots to kill and the time to kill stay where the design wants them.
+- **Aim assist works toward the body's upright line, not one chest point.** A pull toward the chest drags a
+  head-high aim back down, and players feel the game aiming for them. Clamp the aim's own height to the span from
+  the stomach to the middle of the head and assist toward that point: the pull then only brings the aim sideways
+  onto the body, and moves it up or down only when it is above the head or below the stomach.
 
 ## In a web game
 

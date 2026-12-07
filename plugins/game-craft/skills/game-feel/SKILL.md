@@ -13,9 +13,9 @@ Pick the one action the player does most (move, jump, shoot, place, swing). Run 
 ## 2. Responsiveness first (before any effects)
 Every number below goes in `TUNING`.
 - **Input to motion within one frame.** Read the input at the top of the frame and apply it the same frame. No easing on the start of a move unless the design wants weight.
-- **Movement:** acceleration and deceleration as separate values; ground vs. air control; a top speed; turnaround faster than starting from rest.
+- **Movement:** acceleration and deceleration as separate values; ground vs. air control; a top speed; turnaround faster than starting from rest. A move that starts out of a held state (a slide out of a sprint) still starts for about 0.35 s after the state is let go: on a keyboard the two keys are often one finger's (Shift and Ctrl), so the press lands just after the release, and without the grace the move only works on a controller.
 - **Jumps (platformers):** coyote time ~100 ms, jump buffer ~100 ms, variable height (cut upward velocity on release), heavier gravity on the way down (×1.5–2), a capped fall speed.
-- **Aiming and shooting:** fire on press, not release; slight aim assist or snap for stick aiming; muzzle flash and recoil on the same frame as the shot. A press made while a semi-automatic weapon or an ability is still cycling is kept for about 120 ms and fires the moment it's ready, like a jump buffer: without it, fast tapping drops shots and the weapon feels unresponsive.
+- **Aiming and shooting:** fire on press, not release; slight aim assist or snap for stick aiming; muzzle flash and recoil on the same frame as the shot. A press made while a semi-automatic weapon or an ability is still cycling is kept for about 120 ms and fires the moment it's ready, like a jump buffer: without it, fast tapping drops shots and the weapon feels unresponsive. In a browser, read each mouse button from `mousedown` and `mouseup`, not `pointerdown` and `pointerup`: with one button already held (aim or zoom), pressing a second sends only a `pointermove`, so a shot fired while aiming is never seen. Test it with both buttons down.
 - **Menus:** every move has a sound and a visible change within one frame.
 
 ## 3. Feedback layers, biggest on the biggest moments
