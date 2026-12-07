@@ -77,6 +77,9 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 |---|---|
 | Robotic walk | hip sway and bob twice per step, shoulders counter-rotate hips, arms lag legs, knees fold on the forward swing |
 | Feet slide / moonwalk | tie stride rate to actual velocity; stop the cycle (ease to idle) when velocity is ~0 |
+| Many legs, or ground that isn't flat (spiders, insects, mechs, quadrupeds) | step procedurally instead of playing a cycle: each foot stays planted on the ground until it is more than a step's length (about 0.5–1 leg length) from a rest point carried ahead of the body, then lifts and swings in an arc to the ground below a spot a little ahead of that point, so it is not left behind again at once; a leg may lift only when its neighbours are planted (alternate two groups, three and three for six legs, diagonal pairs for four); the body's height and tilt come from the average of the planted feet, so it climbs and leans without keys |
+| Procedural motion looks robotic | break the rhythm: ±10–20 % random on each step's timing and length, and an occasional short pause; perfectly regular steps read as a machine |
+| Sway looks like a metronome or a spring | drive it from a damped spring pushed by the body's own acceleration, not a sine; keep the damping high enough that it settles in one or two swings, and let it sway most while moving and settle when still |
 | Floaty jump | stronger anticipation, squash on landing, shorter apex hang, dust puff; match gravity (don't fake the arc) |
 | Attack feels weak | longer wind-up, faster strike with an ease-out, a 2–4 frame hold on impact, screen shake/hit-stop (honour reduced shake) |
 | Heavy thing feels light | slower acceleration, deeper bob, delayed settle, bigger impact effects |
