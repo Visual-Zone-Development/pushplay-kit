@@ -25,7 +25,7 @@ jobs:
       - run: npm test
 
   # Every game repo's workflow calls the shared build at this tag, so it only moves to a commit on
-  # main whose tests passed.
+  # main whose tests passed, and never back to an older one.
   release:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -34,8 +34,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - name: Move the tag game repos build with
         run: |
           ref=$(node -p "require('./kit/src/brand.json').buildRef")
-          git tag -f "$ref"
-          git push -f origin "refs/tags/$ref"
+          node scripts/move-build-tag.mjs "$ref" "$GITHUB_SHA"
