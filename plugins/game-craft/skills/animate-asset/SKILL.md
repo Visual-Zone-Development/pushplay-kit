@@ -25,9 +25,9 @@ game's physics and rules, which differ in every game, so start there.
 | Game motion | The animation must… |
 |---|---|
 | Ground movement | advance the stride at the speed the body actually moves (cycles/s ≈ speed ÷ 2 × step length): no foot sliding |
-| Jumps and falls | follow the real arc: anticipation crouch, stretch going up, hang near the apex, stretch falling, squash on landing scaled by fall speed |
+| Jumps and falls | follow the real arc: no crouch before a jump the player presses (an enemy or a cutscene can have one), stretch going up, hang near the apex, stretch falling, squash on landing scaled by fall speed |
 | Acceleration / turning | lean into acceleration, skid or lean on turns; vehicles roll and pitch with their suspension |
-| Attacks and hazards | make the wind-up at least as long as the telegraph the rules give the player; the active frames match the hitbox's live time |
+| Enemy attacks and hazards | make the wind-up at least as long as the telegraph the rules give the player; the active frames match the hitbox's live time |
 | Knockback and hits | recoil in the direction of the force, scaled by it; flash for the invulnerability window |
 | Projectiles | orient along velocity; trail or stretch with speed |
 | Floating / flying / swimming | slower, overlapping drift instead of steps; bank into turns |
@@ -38,7 +38,10 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 ## 2. Principles (what "natural" means)
 
 1. **Anticipation**: a small opposite move before a big one (crouch before a jump, wind-up before a swing).
-2. **Timing**: fast actions, slower preparation and recovery. Strike ≈ 10–15 % of an attack, wind-up ≈ 35–45 %.
+   It suits enemies, cutscenes and moves whose delay is part of the rules (a charged or heavy attack). **An action the
+   player expects at once skips it**: within a frame of the press, snap to the drawn-back pose where the strike begins,
+   a clear change of silhouette. Playing the whole clip faster instead loses the weight and still feels late.
+2. **Timing**: fast actions, slower preparation and recovery. With a wind-up, strike ≈ 10–15 % of an attack, wind-up ≈ 35–45 %.
 3. **Squash and stretch** (cartoon and 2D especially): keep volume; stretch along motion, squash on impact.
 4. **Follow-through and overlap**: things attached to the body (hair, capes, tails, antennae, weapons) lag and
    settle; arms lag legs; the action overshoots and settles back.
@@ -48,7 +51,8 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 8. **Secondary action**: breathing, blinking, idle fidgets, dust on landing, sparks on hits.
 9. **Variation**: desync crowds (per-instance phase and speed ±5–10 %), vary idle fidgets.
 10. **Readability at play size**: exaggerate poses; one clear key pose per action (the "contact" or "strike" frame).
-11. **Blending**: actions ease into each other; never snap from one cycle to another mid-stride.
+11. **Blending**: actions ease into each other; never snap from one cycle to another mid-stride. The exception is the
+    player's instant action (principle 1).
 
 ## 3. Workflow
 
@@ -78,8 +82,11 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 | Robotic walk | hip sway and bob twice per step, shoulders counter-rotate hips, arms lag legs, knees fold on the forward swing |
 | Feet slide / moonwalk | tie stride rate to actual velocity; stop the cycle (ease to idle) when velocity is ~0 |
 | Feet float or sink on a slope or at an edge (a rigged 3D body) | plant them after the clip: move each foot by (the floor under it − the flat ground the clip assumed), bend the leg to it with two-bone IK, tilt the foot to the slope, and drop the pelvis only as far as the lower leg needs. Read the floor from the same collision the rules use, and expect the gap to be large: a body the rules stand at the highest floor under its footprint hovers radius × slope above a ramp's middle (0.46 m at one ankle on a 1:2 ramp with a 0.38 m radius). Ease **the floor's height under each foot**, not the foot's offset from the body: the offset changes as fast as the body climbs, so easing it makes a planted foot trail the ramp (about 12 cm at 1.75 m/s with a 70 ms ease), while the floor under a planted foot doesn't move. Run it before any upper-body aim or hand IK, since the pelvis moves the shoulders; leave a foot alone over a drop-off; skip it on flat ground, far away and on weak GPUs |
-| Floaty jump | stronger anticipation, squash on landing, shorter apex hang, dust puff; match gravity (don't fake the arc) |
-| Attack feels weak | longer wind-up, faster strike with an ease-out, a 2–4 frame hold on impact, screen shake/hit-stop (honour reduced shake) |
+| Floaty jump | a stronger stretch at take-off, squash on landing, shorter apex hang, dust puff; match gravity (don't fake the arc) |
+| Attack feels weak | longer wind-up (enemies and heavy attacks only), a more extreme first pose, faster strike with an ease-out, a 2–4 frame hold on impact, screen shake/hit-stop (honour reduced shake) |
+| Player's attack or jump feels late | cut the wind-up frames (even 5–6 frames, under 0.2 s, are felt); keep the strike and follow-through at full length |
+| Weapon swing has no trail, or a stiff one | sweep a strip along the path of the tip, reaching most of the way to the grip; fade the tail to nothing; scroll a mask over a streak texture so it flows with the swing |
+| Lightning or energy looks flat | a jagged line, thick at the bends and thin between; under it a wide faint glow and a narrower bright one; a sharp near-white core on top. Swap 3–4 versions every couple of frames, brightest first, then thin it and break it apart; about 0.25 s for a strike. With reduced flash on, hold one version and fade it |
 | Heavy thing feels light | slower acceleration, deeper bob, delayed settle, bigger impact effects |
 | Everything moves in sync | per-instance phase/seed, ±5–10 % speed variation |
 | Snapping between actions | blend weights or cross-fade frames over ~0.1 s; don't reset cycle phase on state change |

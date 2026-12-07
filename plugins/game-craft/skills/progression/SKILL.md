@@ -23,6 +23,7 @@ Pick **one main loop** and at most one small extra. More systems dilute each oth
 - **Sidegrades over raw power:** unlocks that change how you play (a ship that's faster but fragile) stay interesting, especially when a small one can beat a big one by using its weakness (a light fighter that wins by staying behind a heavy one); +10% damage forever makes the base game trivial. If upgrades add power, raise the ramp to match.
 - **Show what's next:** locked items visible as silhouettes with their condition ("Reach wave 10").
 - **Every run earns something**, even a bad one (currency, progress toward a goal), so a loss still moves the player forward.
+- **Random rewards: roll the rarest tier first.** On a miss, roll the next tier down, and so on; then pick an item within the tier that hit. In one weighted list, every common item added makes the rare ones rarer; this way the top tier's rate only changes when you change it. Each lower tier's number is its chance *after* the misses above it, so show players the worked-out rate.
 - **Daily challenge:** seed the RNG from the local date (`YYYYMMDD`), one attempt counted per day (more allowed for practice), today's best saved.
 - **No real money, no timers that punish not playing, no grind walls.**
 - All costs, rates and thresholds in `TUNING.progression`.
