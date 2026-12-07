@@ -25,9 +25,9 @@ game's physics and rules, which differ in every game, so start there.
 | Game motion | The animation must… |
 |---|---|
 | Ground movement | advance the stride at the speed the body actually moves (cycles/s ≈ speed ÷ 2 × step length): no foot sliding |
-| Jumps and falls | follow the real arc: anticipation crouch, stretch going up, hang near the apex, stretch falling, squash on landing scaled by fall speed |
+| Jumps and falls | follow the real arc: no crouch before a jump the player presses (an enemy or a cutscene can have one), stretch going up, hang near the apex, stretch falling, squash on landing scaled by fall speed |
 | Acceleration / turning | lean into acceleration, skid or lean on turns; vehicles roll and pitch with their suspension |
-| Attacks and hazards | make the wind-up at least as long as the telegraph the rules give the player; the active frames match the hitbox's live time |
+| Enemy attacks and hazards | make the wind-up at least as long as the telegraph the rules give the player; the active frames match the hitbox's live time |
 | Knockback and hits | recoil in the direction of the force, scaled by it; flash for the invulnerability window |
 | Projectiles | orient along velocity; trail or stretch with speed |
 | Floating / flying / swimming | slower, overlapping drift instead of steps; bank into turns |
@@ -38,7 +38,10 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 ## 2. Principles (what "natural" means)
 
 1. **Anticipation**: a small opposite move before a big one (crouch before a jump, wind-up before a swing).
-2. **Timing**: fast actions, slower preparation and recovery. Strike ≈ 10–15 % of an attack, wind-up ≈ 35–45 %.
+   It suits enemies, cutscenes and moves whose delay is part of the rules (a charged or heavy attack). **An action the
+   player expects at once skips it**: within a frame of the press, snap to the drawn-back pose where the strike begins,
+   a clear change of silhouette. Playing the whole clip faster instead loses the weight and still feels late.
+2. **Timing**: fast actions, slower preparation and recovery. With a wind-up, strike ≈ 10–15 % of an attack, wind-up ≈ 35–45 %.
 3. **Squash and stretch** (cartoon and 2D especially): keep volume; stretch along motion, squash on impact.
 4. **Follow-through and overlap**: things attached to the body (hair, capes, tails, antennae, weapons) lag and
    settle; arms lag legs; the action overshoots and settles back.
@@ -77,8 +80,9 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 |---|---|
 | Robotic walk | hip sway and bob twice per step, shoulders counter-rotate hips, arms lag legs, knees fold on the forward swing |
 | Feet slide / moonwalk | tie stride rate to actual velocity; stop the cycle (ease to idle) when velocity is ~0 |
-| Floaty jump | stronger anticipation, squash on landing, shorter apex hang, dust puff; match gravity (don't fake the arc) |
-| Attack feels weak | longer wind-up, faster strike with an ease-out, a 2–4 frame hold on impact, screen shake/hit-stop (honour reduced shake) |
+| Floaty jump | a stronger stretch at take-off, squash on landing, shorter apex hang, dust puff; match gravity (don't fake the arc) |
+| Attack feels weak | longer wind-up (enemies and heavy attacks only), a more extreme first pose, faster strike with an ease-out, a 2–4 frame hold on impact, screen shake/hit-stop (honour reduced shake) |
+| Player's attack or jump feels late | cut the wind-up frames (even 5–6 frames, under 0.2 s, are felt); keep the strike and follow-through at full length |
 | Heavy thing feels light | slower acceleration, deeper bob, delayed settle, bigger impact effects |
 | Everything moves in sync | per-instance phase/seed, ±5–10 % speed variation |
 | Snapping between actions | blend weights or cross-fade frames over ~0.1 s; don't reset cycle phase on state change |
