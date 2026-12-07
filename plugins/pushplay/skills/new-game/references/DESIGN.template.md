@@ -22,6 +22,7 @@ Answers from the kickoff interview ([kickoff.md](kickoff.md)). Mark anything you
 | Assets | |
 | Sound and music | |
 | Progression | |
+| Menus | <a template (console / marquee / storybook / party / cinematic / zen), or our own started from one; and why> |
 
 ## Fun targets
 - **Primary:** <kind of fun>. <How the game delivers it, in one line.>
@@ -73,6 +74,7 @@ Keyboard, mouse and touch equivalents come from `input.js` (see the controls tab
 - **Style:** <a sheet from the `art-styles` skill, a variant of one, or the game's own>
 - **Palette:** `#……` background, `#……` hero, `#……` accent, `#……` danger, `#……` text
 - **Font:** <bundled font for art, and in-game>
+- **Menus:** <template, or our own (ejected from which); theme tokens if not the template's: logo, radius, panel, texture, focus>
 - **Rendering:** 2D canvas / three.js (`--vite`)
 - **Online:** no / yes: host runs the game, `net.js` syncs it ([multiplayer.md](../../pushplay-runtime/references/multiplayer.md))
 - **Assets:** procedural / user-supplied (`assets/`, credits in `assets/CREDITS.md`) / CC0

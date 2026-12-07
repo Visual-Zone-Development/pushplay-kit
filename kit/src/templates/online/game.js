@@ -45,11 +45,12 @@ const UI = PHONE ? 1.35 : 1
 const PROMPT_SIZE = PHONE ? 44 : 24
 // The game's look: the kit's theme with this game's colours over it. ui draws the title and pause.
 const theme = createTheme({ accent: '#ffb547', info: '#5cc8ff' })
-const ui = createUI({ fit, input, settings, theme, name: '{{NAME}}', minText: PHONE ? 32 : 0 })
+// template: the layout of the title, pause and results (console, marquee, storybook, party, cinematic, zen).
+const ui = createUI({ fit, input, settings, theme, template: '{{TEMPLATE}}', name: '{{NAME}}', minText: PHONE ? 32 : 0 })
 const COLORS = ['#ffb547', '#5ad1ff', '#ff6b8a', '#7dff8a', '#c18cff', '#ffe066', '#ff9f43', '#9aa3b5']
 
 const net = createNet({ minPlayers: {{MIN_PLAYERS}}, maxPlayers: {{MAX_PLAYERS}} })
-const lobby = createLobby(net, input, { title: '{{NAME}}' })
+const lobby = createLobby(net, input, { title: '{{NAME}}', ui }) // in the game's look, like the screens
 
 const state = {
   screen: 'title', // title | lobby | playing | paused | settings

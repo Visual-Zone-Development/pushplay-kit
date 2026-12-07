@@ -56,6 +56,8 @@ Run it from the game's repo. It never leaves a file in the repo except what the 
 | `pushplay art-shots [id]` | Render every art shape (cover, hero, banner, landscape) as the build does, and the other art pages, to PNG and print their paths |
 | `pushplay screenshots [id] [--yes]` | Play a web game from `art/shots.json` and save the game page's 1920×1200 screenshots and its clip; `--yes` lists them in `pushplay.json` (the `cover-art` skill) |
 | `pushplay update-runtime` | Replace the runtime files in JavaScript games with the kit's current ones |
+| `pushplay menus [id]` | Which menu template a game uses, and the one its `pushplay.json` suggests, with why |
+| `pushplay eject-menus <template> [id]` | Make a menu template the game's own: its drawing code in the game's `menus.js`, which `update-runtime` leaves alone |
 | `pushplay promote <id> [--repo owner/name] [--private] [--keep]` | Move a workshop game into its own repo |
 | `pushplay where` / `pushplay version` | The folder the kit is unpacked in (`templates/`, `node_modules/playwright`) / the kit version |
 

@@ -7,7 +7,8 @@ import { basename, dirname, join } from 'node:path'
 import { chromium } from 'playwright'
 import { deflateSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ART, ART_SHAPES, BETA_RELEASE_TAG, brand, branchReleaseTag, BUILD_WORKFLOW, IGNORE_FILE, INDEX_ASSET, KIT_VERSION, MANIFEST_FILE, MANIFEST_SCHEMA_URL, RELEASE_TAG, releaseTagFor, RUNTIME_FILES, RUNTIME_HEADER, WORKFLOW_FILE } from './config.mjs'
+import { MENU_TEMPLATES } from './menu-templates.mjs'
+import { ART, ART_SHAPES, BETA_RELEASE_TAG, brand, branchReleaseTag, BUILD_WORKFLOW, IGNORE_FILE, INDEX_ASSET, KIT_VERSION, MANIFEST_FILE, MANIFEST_SCHEMA_URL, RELEASE_TAG, releaseTagFor, RUNTIME_FILES, RUNTIME_HEADER, RUNTIME_HEADER_RE, WORKFLOW_FILE } from './config.mjs'
 import { buildWorkflow, kitFiles, kitTree } from './kit.mjs'
 import { channelBranches } from './repo.mjs'
 import { tvPassOf } from './tv-pass.mjs'
@@ -357,6 +358,84 @@ describe('build kit', () => {
     expect(second.status, second.output).toBe(0)
     expect(existsSync(join(root, 'games/tower-panic', MANIFEST_FILE))).toBe(true)
   })
+
+  it('starts a game on the menu template asked for, or the one suggested, and `menus` says which it uses and suggests', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    const code = (id) => readFileSync(join(root, 'games', id, 'game.js'), 'utf8')
+    const calm = runKit('new-game.mjs', root, ['calm', '--menus', 'zen'])
+    expect(calm.status, calm.output).toBe(0)
+    expect(code('calm')).toContain("template: 'zen'")
+    expect(calm.output).toMatch(/Menus: the zen template/)
+    const crowd = runKit('new-game.mjs', root, ['crowd', '--party', '--players', '2-6'])
+    expect(crowd.status, crowd.output).toBe(0)
+    expect(code('crowd')).toContain("template: 'party'")
+    expect(crowd.output).toMatch(/Menus: the party template.*party game/)
+    expect(runKit('new-game.mjs', root, ['plain']).status).toBe(0)
+    expect(code('plain')).toContain("template: 'console'")
+    for (const id of ['calm', 'crowd', 'plain']) expect(code(id)).not.toContain('{{TEMPLATE}}')
+    const bad = runKit('new-game.mjs', root, ['fancy', '--menus', 'baroque'])
+    expect(bad.status).toBe(1)
+    expect(bad.output).toMatch(/--menus is a menu template: console .*marquee .*storybook .*party .*cinematic .*zen/)
+    expect(existsSync(join(root, 'games/fancy'))).toBe(false)
+
+    // Once pushplay.json says what the game is, `menus` suggests from it.
+    const manifestPath = join(root, 'games/plain', MANIFEST_FILE)
+    write(manifestPath, { ...JSON.parse(readFileSync(manifestPath, 'utf8')), tags: ['pixel-art'] })
+    const told = runKit('menus.mjs', root, ['plain', 'calm'])
+    expect(told.status, told.output).toBe(0)
+    expect(told.output).toMatch(/plain\n {2}Now: {7}console, .*\(game\.js\)\n {2}Suggested: marquee, .*"tags" has "pixel-art"/)
+    expect(told.output).toMatch(/To switch: template: 'marquee' in createUI/)
+    expect(told.output).toMatch(/calm\n {2}Now: {7}zen, [^\n]*\n {2}Suggested: console/)
+    expect(runKit('menus.mjs', root, ['nope']).output).toMatch(/nope: no game with that id here/)
+  })
+
+  it('ejects a menu template into the game as its own menus.js, which update-runtime leaves alone and nothing overwrites', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    expect(runKit('new-game.mjs', root, ['orbs', '--menus', 'zen']).status).toBe(0)
+    const dir = join(root, 'games/orbs')
+    const ejected = runKit('eject-menus.mjs', root, ['marquee', 'orbs'])
+    expect(ejected.status, ejected.output).toBe(0)
+    expect(ejected.output).toMatch(/Wrote games\/orbs\/menus\.js: the marquee template/)
+    const own = readFileSync(join(dir, 'menus.js'), 'utf8')
+    expect(own).toMatch(/export const menus = MARQUEE/)
+    expect(own).not.toMatch(RUNTIME_HEADER_RE)
+    const game = readFileSync(join(dir, 'game.js'), 'utf8')
+    expect(game).toMatch(/import \{ createTheme, createUI[^\n]*\nimport \{ menus \} from '\.\/menus\.js'\n/)
+    expect(game).toContain('template: menus,')
+    expect(game).not.toContain("template: 'zen'")
+    expect(runKit('menus.mjs', root, ['orbs']).output).toMatch(/Now: {7}a template of its own \(game\.js\)/)
+
+    // Never over the game's own file; update-runtime doesn't touch it either.
+    writeFileSync(join(dir, 'menus.js'), own + '// changed by the game\n')
+    const again = runKit('eject-menus.mjs', root, ['zen', 'orbs'])
+    expect(again.status).toBe(1)
+    expect(again.output).toMatch(/games\/orbs\/menus\.js is already there/)
+    expect(runKit('update-runtime.mjs', root).status).toBe(0)
+    expect(readFileSync(join(dir, 'menus.js'), 'utf8')).toBe(own + '// changed by the game\n')
+    expect(runKit('eject-menus.mjs', root, ['baroque', 'orbs']).output).toMatch(/Usage: .*eject-menus <template>/)
+  })
+
+  it('passes the check with the starter on every menu template, and on one ejected into the game', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    const ids = []
+    for (const template of MENU_TEMPLATES) {
+      const id = `on-${template}`
+      ids.push(id)
+      expect(runKit('new-game.mjs', root, [id, '--menus', template]).status).toBe(0)
+    }
+    expect(runKit('new-game.mjs', root, ['own-menus', '--menus', 'storybook']).status).toBe(0)
+    expect(runKit('eject-menus.mjs', root, ['cinematic', 'own-menus']).status).toBe(0)
+    ids.push('own-menus')
+    for (const id of ids) {
+      const path = join(root, 'games', id, MANIFEST_FILE)
+      // Placeholder art fails the check on purpose; generated art is fine for this test.
+      const { art: _art, ...rest } = JSON.parse(readFileSync(path, 'utf8'))
+      write(path, { ...rest, description: 'Collect the orbs before the time runs out.', genres: ['arcade'] })
+    }
+    const { status, output, index } = runCi(root)
+    expect(status, output).toBe(0)
+    for (const id of ids) expect(index.games[id], id).toMatchObject({ error: null })
+  }, 900_000)
 
   it('scaffolds an online game whose two copies meet and sync through the local relay', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))

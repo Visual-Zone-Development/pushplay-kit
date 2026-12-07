@@ -12,14 +12,41 @@ For a JavaScript game built on the runtime files.
 
 ## The standard screens (`ui.js`)
 
-New games start on the kit's standard look, PushPlay's own: use it unless the game's design asks for its own look. The structure is the same in every game; the game gives it its theme.
+A template lays out the title, pause and results screens; the game's theme dresses them. Every game uses one of the kit's templates (*Menu templates* below), one made its own, or menus of its own.
 
-- `const theme = createTheme({ accent, info, … })` (colours over PushPlay's; `display`, `body`, `mono` name other fonts if the game bundles its own) and `const ui = createUI({ fit, input, settings, theme, name, tagline, minText: PHONE ? 32 : 0 })`.
+- `const theme = createTheme({ accent, info, … })` (colours over PushPlay's; `display`, `body`, `mono` name other fonts if the game bundles its own; `logo`, `radius`, `panel`, `texture`, `focus` if the template's own don't suit) and `const ui = createUI({ fit, input, settings, theme, template, name, tagline, minText: PHONE ? 32 : 0 })`.
+- `template` is the layout: `'console'` (the default, described below), `'marquee'` (arcade: a big centred name, chunky buttons), `'storybook'` (the key art full screen, the menu on a paper card), `'party'` (big tiles in a grid, the players along the bottom: pass `players`, `slots`, `join` to `ui.title`), `'cinematic'` (the scene full screen, a text-only menu low on the left) or `'zen'` (centred, quiet). The calls below are the same in every template; only the console draws the button beside the focused item, the others show the buttons along the bottom.
 - Menus are `createMenu(items, { style: 'console' })`. Items can carry `description` (up to two lines, shown under the rows while the item is focused; the rows themselves never move), `chips` (`['60 sec', { text: 'Best 340', accent: true }]`), `verb` (the word beside the button, default Select) and `secondary: true` (Settings and the like, smaller, under a rule). Use getters for text that changes (a best score, `input.label('a')`).
 - Each frame, by screen: `ui.title(ctx, { menu, art: drawKeyArt, status })`, where `drawKeyArt(ctx, rect)` draws the game's key art (what the game is about, large, in its colours) into the right side, or the top on a tall screen; `ui.pause(ctx, { menu, title, stats: [{ label, value, accent }], status })` after drawing the game; `ui.results(ctx, { menu, score, badge: 'New best', line, stats, aside })`, with the results menu `createMenu(items, { style: 'console', direction: 'row' })` and an item `{ button: 'b' }` for the one B does. `aside(ctx, rect)` draws something of the game's on the right (a chart, the map).
-- Settings: `createSettingsScreen({ settings, audio, style: 'console', name, extra })`; give each extra item a `section` (default 'Game') and a `description`, and draw it with `settingsScreen.draw(ctx, { ui })`.
+- Settings: `createSettingsScreen({ settings, audio, style: 'console', name, extra })`; give each extra item a `section` (default 'Game') and a `description`, and draw it with `settingsScreen.draw(ctx, { ui })`: it follows the template and theme.
+- Lobbies: `createLobby(net, input, { title, ui })`, `createPartyLobby(party, input, { title, ui })` and `drawJoinBadge(ctx, party, x, y, { ui })` wear the same look. Their own options (`accent`, `ink`, `quiet`, `panel`, `font`) still win over the theme.
 - The screens place their menus and follow the screen's shape (side by side on a wide screen, stacked on a tall one), so the game needs no menu layout code. The on-screen pause button: `ui.pauseButton(ctx, rect)`.
 - No prompt row along the bottom: the button that does the focused thing is drawn beside it, for a controller or a keyboard only.
+
+## Menu templates
+
+| Template | Looks like | Suggested for |
+|---|---|---|
+| `console` | PushPlay's own look: a list down the left, the key art on the right | Anything; the default |
+| `marquee` | Arcade: a big centred name, chunky buttons, scanlines | `pixel-art`, `retro`, `neon`; arcade, platformer, racing, rhythm |
+| `storybook` | The key art full screen, the menu on a framed paper card, a serif title | `cozy`, `wholesome`, `hand-drawn`, `story-rich`; adventure, RPG |
+| `party` | Big coloured tiles in a grid, the players along the bottom | Everyone on one screen: a party game, `phones`, `local-versus` or `local-coop`, 3+ local players; party, sports |
+| `cinematic` | The scene full screen, a text-only menu low on the left | `spooky`; horror, survival |
+| `zen` | A centred title, a small centred menu, a lot of space | `minimalist`, `relaxing`; puzzle, card & board, educational, trivia & word |
+
+- **Which one to suggest**, first match wins: everyone plays on one screen (`party: true`, a `phones`, `local-versus` or `local-coop` mode, or 3+ players in a game that isn't online) → `party`; then the first of the game's tags with a template (in the manifest's order); then its first genre with one; otherwise `console`. `pushplay menus` applies this to `pushplay.json` and says which field chose; `pushplay new-game --menus <template>` starts a game on one. It is only a suggestion: any template suits any game, and nothing checks it.
+- **Three ways in.** Use a template as it is (one word in `createUI`; the runtime keeps it up to date). Make one the game's own: `pushplay eject-menus <template> [id]` writes its drawing code into the game's `menus.js` and points `createUI` at it (`template: menus`); change anything there, and `update-runtime` never touches it. Or draw the menus from scratch.
+- **The theme's look tokens** (each the template's own when left out): `logo` (an image or a function `(ctx, rect)`, drawn in place of the game's name), `radius` (corners), `panel` (`flat` | `paper` | `glass`), `texture` (`grain` | `paper` | `scanline` | `none`), `focus` (`bar` | `soft` | `ring` | `line`: how a list marks its focused entry; with a `radius` above 0, `bar` is drawn as `soft`).
+
+## Menus of your own
+
+An ejected template, or menus drawn from scratch, keep these whatever they look like:
+
+- Every menu is a `menu.js` menu, placed with `menu.place({ x, y, width, look })` or drawn where `menu.rect(i)` says, so every input works and the check finds the items. Draw from `menu.items`, `menu.selected` and `menu.hovered`.
+- `window.__game` keeps `state`, `titleMenu`, `pauseMenu` and `pauseButton` (see *Flow*).
+- The pause menu keeps Resume (id `resume`), Restart (if the game has one), Settings and Quit to title, in that order.
+- Text at least 15 px (32 in a phone game; menus read best from 24 px up) through `ui.px()` / `ui.font()`, so the Text size setting applies; everything inside `fit.safe`.
+- Focus never moves or resizes an item, and an accent edge is a straight line on a square shape: a rounded item shows focus with a ring or a fill.
 
 ## Leaving your game
 
