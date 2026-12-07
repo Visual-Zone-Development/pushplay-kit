@@ -70,7 +70,19 @@ an announcer.
   head-high aim back down, and players feel the game aiming for them. Clamp the aim's own height to the span from
   the stomach to the middle of the head and assist toward that point: the pull then only brings the aim sideways
   onto the body, and moves it up or down only when it is above the head or below the stomach.
+- **Adding a respawn mode to a round-based game: check everything that is cleared when a round starts.** A respawn
+  mode is usually one long round, so whatever was only cleared at the next round (weapons and grenades dropped by
+  the dead, scorch marks, pings) now piles up for the whole match, and anything in the replicated state is sent
+  in every frame. Give each such thing its own lifetime in a mode with respawns (about 30 s for a dropped weapon)
+  and test that it goes, in that mode, without waiting for a round.
 
 ## In a web game
 
 Lock the pointer on the first click into the game, and release it on pause and in menus.
+
+The mouse wheel switches weapons, but count a burst as one switch. A trackpad or free-spinning wheel sends dozens
+of wheel events per flick, and with two weapons each extra switch undoes the last, so the weapon you end on is
+random. Switch on the first event, then ignore wheel events until the wheel has been still for about 0.15 s.
+Listen only while the pointer is locked, with `{ passive: false }` so `preventDefault()` stops the page
+scrolling. Take the request every frame even while the player is dead or the round isn't live, and drop it then,
+so a flick made while dead doesn't fire on respawn.
