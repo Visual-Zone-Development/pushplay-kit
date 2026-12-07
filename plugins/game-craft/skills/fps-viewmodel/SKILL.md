@@ -16,7 +16,7 @@ functions** (how things move over time), and check every **variant** by eye.
 
 ```
 camera
-└─ viewmodel root   own render layer drawn after the world, depth cleared, one uniform scale
+└─ viewmodel root   own render layer drawn after the world, depth cleared, one uniform scale, its own field of view
    └─ gun holder    sway, bob, recoil, reload and throw offsets go here
       └─ gun        the model, swapped per weapon
          └─ points  grip, fore, mag, sight, muzzle (named nodes, per gun, from a data table)
@@ -27,6 +27,20 @@ camera
   fields: `hip` (where the gun sits unzoomed), `oneHand`, `twist`, `reloadTilt`.
 - Arms are meshes with the **palm at their origin**, parented to `grip` (right)
   and `fore` (left), so the hands are on the gun by construction.
+
+- **Give the viewmodel its own field of view.** Drawn at the world's, the gun
+  shrinks and stretches toward the screen's edges as a player widens their
+  view, and every sprint or hit kick pulls it about. Either draw the layer
+  with a second camera at a fixed view, or keep one camera and scale the
+  viewmodel root across and up, not in depth, by
+  `tan(worldFov / 2) / tan(viewmodelFov / 2)` each frame: that draws exactly
+  what the second camera would, and costs nothing. Write the ratio as a pure
+  function and test it. Fix the view at the one the grips table was tuned in,
+  so the default looks as it did, and narrow it by the same zoom as the
+  world's, so aiming still magnifies the gun. Read the muzzle from the scaled
+  rig (§ 5), so shots leave the gun that is drawn. (In a 3D arena shooter with
+  a 65–110° setting, a point on the gun landed on the same pixel across at
+  65°, 82° and 110°.)
 
 ## 2. Hands on the gun
 

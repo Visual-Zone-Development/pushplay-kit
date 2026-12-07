@@ -159,6 +159,7 @@ How each kind of file fills a shape:
 More rules:
 
 - Show what the game is: its hero, ship or key object, in the game's own colours. Bold shapes, 2–4 main colours, one focal point. The cover must read at thumbnail size.
+- **The art must be honest.** It may look better than a frame of play: a dramatised moment, a cleaner render, concept art in the game's own style. It must show the game's real characters, world, camera and genre, and nothing the game doesn't have: no features, modes, characters or places that aren't in it, and no graphics quality it can't draw. Someone who picks the game for its cover should recognise it the moment it starts. The build can't check this, so check it yourself before you share a game.
 - Text in SVG or HTML art must use one of the bundled fonts, which look the same everywhere: `Chakra Petch` (600, 700), `Rubik` (400, 700, 900), `Bungee`, `Lilita One`, `Press Start 2P`. Other fonts aren't available when the art is rendered.
 - No external images or links inside an SVG. An embedded `<image href="data:...">` is fine.
 - **Size**: every shape is published as a PNG. The build warns (⚠) about one over 6 MB, because phones skip art over 8 MB. Noise, grain and very fine detail make big files; flatter areas of colour keep them small.

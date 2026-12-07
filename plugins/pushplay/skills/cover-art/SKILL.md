@@ -30,6 +30,8 @@ Add `art.banner` or `art.landscape` (same file types) only when the hero can't c
 
 Also: a full background to the edges (no transparency), 2–4 main colours from the game's palette plus a text colour, fonts only from `Chakra Petch` (600, 700), `Rubik` (400, 700, 900), `Bungee`, `Lilita One`, `Press Start 2P`, no external images or links (`data:` images are fine). Pixel-art games can use `art/cover.html` drawing with the game's own sprite code (set `"cover": "art/cover.html"`). **Phone games use the same shapes**: the cover and the wide shapes are landscape even for a portrait game (tiles and banners don't turn); compose the portrait game's hero object large in the frame rather than shrinking a tall screenshot into it.
 
+**Polished, never misleading.** The cover and the wide shapes are a promise about the game, and [the build guide](https://github.com/Visual-Zone-Development/pushplay-kit/blob/main/docs/pushplay-build.md#the-art) makes keeping it a requirement. They may be better looking than a frame of play: a dramatised moment, a cleaner render of the game's own models, concept art in the game's style. They must show the game's real characters, world, camera and genre. Never show a feature, mode, character, weapon or level the game doesn't have, a camera it doesn't use (a first-person game isn't sold with a third-person action shot, a top-down game with a side view), or a level of detail it can't draw: painted photorealism over a low-poly game misleads, a sharper render of the same low-poly soldier doesn't. Ask of every element: will a player meet this in the game, looking about like this? If not, take it out.
+
 **Best: draw both with the game's own art code.** If the game's drawing lives in one module (`art.js`, or the 3D model code), make `art/cover.html` and `art/hero.html` import it and compose a scene at the window's size (so the hero lays itself out again as the banner and the landscape), with the cover title as an HTML `<h1>` in a bundled font over a thick `-webkit-text-stroke` copy for the outline. The library art then always matches the game. Worked examples: [Arcade Sampler's `art/`](https://github.com/Visual-Zone-Development/arcade-sampler/tree/main/art) (cabinets drawn by each game's own `icon()`) and [Motion Lab's `art/`](https://github.com/Visual-Zone-Development/motion-lab/tree/main/art). Set `"art": { "cover": "art/cover.html", "hero": "art/hero.html" }`.
 
 ## 2. Compose for a thumbnail
@@ -38,10 +40,33 @@ Also: a full background to the edges (no transparency), 2–4 main colours from 
 3. **Value contrast:** light hero on a dark background or the reverse; the title the highest-contrast thing on the cover.
 4. **Title:** 70–130 px tall, one or two lines, a thick outline or drop shadow (an offset copy, not a filter blur) so it reads on any background.
 5. **Depth with few layers:** background gradient or shapes → mid-ground hint of the world → hero → title. Diagonals and a slight tilt give energy.
-6. **Hero:** a wide version of the same scene, with no text; key visual in the middle 40% of the width and the top 55% of the height, a calm, darker area in the lower left for the title the launcher and the app write there.
+6. **Lighting from the game:** light the scene as the game's own levels are lit (its key light's direction and colour, its glow, its fog), with a rim light or a darker backdrop to lift the subject off the background. Flat, evenly lit art looks like a placeholder.
+7. **Hero:** a wide version of the same scene, with no text; key visual in the middle 40% of the width and the top 55% of the height, a calm, darker area in the lower left for the title the launcher and the app write there.
+
+### The bar: would this sell the game on a store shelf?
+The aim is art that looks like a real game's store art and makes someone want to play. Before rendering, and again at each look in § 3, the cover and the hero each pass all of these:
+
+- [ ] **One focal point:** the eye lands on one thing first (the hero character, the ship, the ball in flight), and it is doing something.
+- [ ] **Strong silhouette:** filled with one flat colour, the subject is still recognisable, and it is clear of the title and the frame's clutter.
+- [ ] **Depth:** three planes that read apart: something in the foreground, the subject, the world behind. Overlap and size, darker or hazier with distance.
+- [ ] **The game's lighting:** the same mood, light direction and colours as play, pushed further, not a different game's.
+- [ ] **A title with real treatment (cover only):** a font chosen for this game's genre and look, with deliberate size, tracking, tilt or stacking, and an outline, shadow or plate that belongs to the art. Not the default face typed straight across the middle.
+- [ ] **Reads at the smallest tile:** at about 216×150 the subject and the title are both clear.
+- [ ] **Honest:** everything in it is in the game (§ 1).
+
+A cover that passes the first six and fails the last is the worst outcome: fix honesty first.
 
 ## Optional: painted key art with the user's own key
 With `OPENAI_API_KEY`, `GEMINI_API_KEY` or `REPLICATE_API_TOKEN` set, a painted backdrop or key-art scene can be generated (`pushplay art`, [generated-art.md](../pushplay-runtime/references/generated-art.md)) and embedded in `cover.html` / `hero.html` under the game-drawn hero and the title. Keep the title as real text, never generated. It costs the user money: run `--dry`, tell them the cost and only generate with `--approve <$>` once they've agreed to it.
+
+## Optional: key art from the game's own concept art or models
+For a 3D game, and for any game whose repo already has a concept-art pipeline (a `concept/` folder with key art, character sheets or prompts, or model files), a tile drawn from flat shapes undersells it. Compose the key art from what the game already owns, in this order:
+
+1. **The game's own renders.** Pose the game's real models in its real scene with its real lighting (a debug camera in the running game, or the model pipeline's own renderer), frame them more dramatically than play does, and save the frame at the shape's size or larger. This is the safest route: it can't show anything the game doesn't have.
+2. **The game's existing concept art.** If the repo's key art or character sheets match what shipped, crop and compose them into `cover.html` / `hero.html` (as embedded images, under a real-text title). Check them against the game as it is now: concept art often shows gear, enemies or places that were cut. Paint out or crop away what the game doesn't have.
+3. **New key art generated in the game's style.** With the user's key (above), generate a scene using the game's concept art, style sheet and screenshots as the reference, so it comes back in the game's own look and with its own characters. The honesty rule in § 1 applies to every generated picture: reject one that adds a character, weapon, vehicle or place the game lacks, or a finish the game can't match. It costs the user money, so the same rule holds: `--dry` first, tell them the cost, and generate only with `--approve <$>` for an amount they agreed to.
+
+Whichever route, the title stays real text in a bundled font, the picture is embedded (no external links), and the shapes still follow § 1's sizes and safe areas.
 
 ## 3. Render, look, iterate
 1. `pushplay art-shots` renders every shape as the build does (`cover.png`, `hero.png`, `banner.png`, `landscape.png`, plus `cover-thumb.png`) and prints their paths; `pushplay check` renders them too, in the build.
@@ -51,8 +76,13 @@ With `OPENAI_API_KEY`, `GEMINI_API_KEY` or `REPLICATE_API_TOKEN` set, a painted 
    - Do the banner and the landscape still show the key visual whole, not cut off at a side or the top?
    - Is the lower left of the hero, banner and landscape dark and empty enough for a light title? No text in any of them?
    - Did the check warn that any of them is over 6 MB?
-3. Fix and re-run until all of them look good: usually by enlarging the hero, simplifying the background and strengthening contrast.
-4. Commit (`<Name>: cover and hero art`) and push. Bump `version` if the game was already released.
+3. **Compare it in place, before shipping.** Art that looks fine alone can vanish or clash where players see it:
+   - **In the library:** put `cover-thumb.png` in a row with the covers of four or more other games (the maker's other games' `cover-thumb.png` from `pushplay art-shots <id>` in a workshop, or a screenshot of their library), all at tile size. Yours should be as finished as the best one there, be told apart at a glance (a different font and layout from the maker's other games, unless they are a series), and not be the dullest or the busiest in the row.
+   - **On the game's page:** look at `hero.png` and `landscape.png` as the page shows them, with the game's name written in the lower left in a light colour and the page's badges and buttons across about the bottom 110 px of the hero. Nothing that matters sits under either, and the name is easy to read over the art.
+   - **Against the game:** open the cover beside a screenshot of play. A player who picks it for the cover should recognise the game the moment it starts (§ 1).
+   If you can't show the user the comparison (no other covers to hand), say so and send them the pictures to judge.
+4. Fix and re-run until all of them pass the bar in § 2: usually by enlarging the hero, simplifying the background and strengthening contrast.
+5. Commit (`<Name>: cover and hero art`) and push. Bump `version` if the game was already released.
 
 ## 4. Screenshots and the clip
 A game's page shows up to 8 screenshots and, before them, a short clip: what playing is like, where the cover and hero sell the idea. The rules are under [Screenshots and clip in the build guide](https://github.com/Visual-Zone-Development/pushplay-kit/blob/main/docs/pushplay-build.md#screenshots-and-clip): 1920×1200 pictures (the build fits any other size to that, and warns when it crops or scales one up), a `.webm` clip of up to 15 s and 8 MB, listed as `art.screenshots` and `art.clip`. For a web game, `pushplay screenshots` takes them by playing the game from a shot list.

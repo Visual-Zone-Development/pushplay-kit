@@ -48,10 +48,28 @@ an announcer.
   start is better.
 - **Test the layout rules in code** (sightlines, reachability, ways up, lane spread), as the `level-design` skill
   describes, so moving one block can't quietly break them.
+- **A mode with respawns has no fixed spawn: score every spot each time.** When someone respawns, rate every spawn
+  spot on the map (both teams share them) against where the enemies are right then: a spot an enemy can see, or with
+  a live grenade by it, is out; an enemy within about 14 m costs more the closer they are, walls or not; near where
+  the player just died or a spot used in the last few seconds costs a little; a teammate nearby adds a little. Pick
+  at random among the best few so it can't be predicted. A team pinned at one end then spawns elsewhere, and there is
+  no base to camp. Add 2–3 s of invulnerability that ends the moment the player shoots, swings or throws, and show it
+  on the soldier.
+- **Give a respawn mode its own map shape: a ring, not two bases.** Three lanes between two bases let whoever holds
+  the middle watch a base's exits. A loop round an exposed centre, with many spots (about two per player) in several
+  walled or roofed pockets that each have two ways out, keeps a safe spot available. Measured in a 4v4 with bots: on
+  the ring map no respawn in a 40-kill match was in an enemy's sight, against about a third of them on a two-base
+  map using the same scoring; with four enemies placed at random, a spot none could see or stood near existed over
+  98 % of the time, against under 40 %. Test it as layout rules: no spot sees a spot in another pocket, no place on
+  the map sees more than a quarter of the spots, and that safe-spot percentage.
 - **Tell players their shield is gone by sound** as well as on the HUD: a quiet two-tone beep about three times a
   second until the recharge starts, so they know to break off without looking down.
 - **Rebalance a weapon by time to kill.** When fire rate or magazine size changes, change damage per shot so the
   shots to kill and the time to kill stay where the design wants them.
+- **Aim assist works toward the body's upright line, not one chest point.** A pull toward the chest drags a
+  head-high aim back down, and players feel the game aiming for them. Clamp the aim's own height to the span from
+  the stomach to the middle of the head and assist toward that point: the pull then only brings the aim sideways
+  onto the body, and moves it up or down only when it is above the head or below the stomach.
 
 ## In a web game
 

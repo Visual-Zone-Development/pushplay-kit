@@ -92,7 +92,7 @@ Build each character **once** from one source and derive every direction and fra
 | idle | 4 | 5 | 1-px breathe bob, arms drift; nothing else moves |
 | walk | 8 | 10 | contact (lowest, legs apart) → passing (highest), arms opposite legs, 1-px bob, cape trails |
 | run | 8 | 13 | forward lean, knees high, forearms bent, 2-px bob, both feet off the ground at passing |
-| attack | 6 | 12 | anticipation (wind-up, ≥ 2 frames) → strike (1 frame) → follow-through → recover |
+| attack | 6 | 12 | anticipation (wind-up, ≥ 2 frames; a player's quick attack starts on its last, most drawn-back frame) → strike (1 frame) → follow-through → recover |
 | cast | 6 | 10 | arms rise, hold at the top 2 frames, release |
 | hurt | 3 | 10 | snap back on frame 1, ease back |
 | jump | 6 | 10 | crouch → stretch up → tuck at the apex → land crouch |
