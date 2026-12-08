@@ -77,6 +77,8 @@ npx github:Visual-Zone-Development/pushplay-kit <command>
 | `art`, `art-shots` | Painted art from your own image API key (it asks before it costs anything); render your art to look at |
 | `screenshots [id]` | Play a web game from `art/shots.json` and take its page's screenshots and clip |
 | `update-runtime` | Refresh the runtime files of a game made with `new-game` |
+| `menus` | Which menu template each game uses, and the one its `pushplay.json` suggests |
+| `eject-menus` | Copy a menu template's drawing code into the game's own `menus.js`, to restyle freely |
 | `promote <id>` | Move a game out of a workshop repo into its own repo |
 
 The kit is unpacked once into a cache in your home folder. Nothing it does leaves a file in your repo.

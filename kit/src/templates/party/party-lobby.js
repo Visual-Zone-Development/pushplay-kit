@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v18 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v47 — shared runtime file, replaced by update-runtime; don't edit
 // The party lobby on the TV: the game's name, the room code and QR code to join, everyone who's
 // in, and Start. Phones join by scanning or typing the code; controllers on this machine press A.
 // Start: A on a joined controller, Space/Enter, the on-screen Start button, or the first phone's
@@ -8,26 +8,41 @@
 // drawn dimmed and ignored until then), and Back leaves. A controller or keyboard sees prompts.
 // Style it with the options, not by editing.
 //
-//   const lobby = createPartyLobby(party, input, { title: 'Fib Finder' })
+//   const lobby = createPartyLobby(party, input, { title: 'Fib Finder', ui })
 //   lobby.open()                                 // from the title screen
 //   in the lobby screen:  const result = lobby.update()   // 'start' | 'back' | null
 //                         lobby.draw(ctx, W, H)
-//   during play:          drawJoinBadge(ctx, party, x, y)  // so latecomers can still join
+//   during play:          drawJoinBadge(ctx, party, x, y, { ui })  // so latecomers can still join
 //   lobby.buttons         // { start, back, retry }: { x, y, w, h, disabled } of the on-screen
 //                         // buttons the last draw() showed (none for a controller or keyboard)
 //
 // Options: title, tagline (defaults to the player count), logo (a loaded image drawn in place of
-// the title), accent, ink, quiet, panel (the backdrop; '' to draw over your own), font.
+// the title); ui (the game's createUI: its theme's colours and logo, its template's fonts) or theme
+// (a createTheme); and accent, onAccent, ink, quiet, panel (the backdrop; '' to draw over your
+// own), font and display (font stacks), each over what ui or theme says.
 import { drawQr, makeQr } from './qr.js'
 import { drawPrompts } from './prompts.js'
 
 /** The launcher's name, filled in when the kit is exported. */
 const BRAND = '{{BRAND}}'.startsWith('{{') ? '' : '{{BRAND}}'
-const SURFACE = 'rgba(22,26,34,0.92)'
-const RAISED = 'rgba(255,255,255,0.06)'
-const LINE = 'rgba(255,255,255,0.09)'
+/** The shades of the kit's own dark lobby; a game's theme gives its own (themed). */
+const SHADES = { surface: 'rgba(22,26,34,0.92)', badge: 'rgba(13,15,20,0.78)', raised: 'rgba(255,255,255,0.06)', line: 'rgba(255,255,255,0.09)', wash: 'rgba(255,255,255,0.10)', edge: 'rgba(255,255,255,0.28)' }
 
-export function createPartyLobby(party, input, { title = '', tagline = '', logo = null, accent = '#ffb547', ink = '#eef0f5', quiet = '#9aa3b5', panel = '#0d0f14', font = 'system-ui, sans-serif' } = {}) {
+export function createPartyLobby(party, input, options = {}) {
+  const look = themed(options.ui, options.theme)
+  const {
+    title = '',
+    tagline = '',
+    logo = typeof look.logo === 'function' ? null : (look.logo ?? null),
+    accent = look.accent ?? '#ffb547',
+    onAccent = look.onAccent ?? '#1a1206',
+    ink = look.ink ?? '#eef0f5',
+    quiet = look.quiet ?? '#9aa3b5',
+    panel = look.ground ?? '#0d0f14',
+    font = look.font ?? 'system-ui, sans-serif',
+    display = options.font ?? look.display ?? font
+  } = options
+  const shades = look.shades ?? SHADES
   let startRequested = false
   let qr = null
   /** When each player arrived, for a little pop as they land in their seat. */
@@ -121,7 +136,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
       const t = now()
       hits = {}
       const pointer = pointerMode()
-      const button = (id, label, x, y, opts) => (hits[id] = pill(ctx, label, x, y, { font, accent, ink, quiet, hover: hovered === id, ...opts }))
+      const button = (id, label, x, y, opts) => (hits[id] = pill(ctx, label, x, y, { font, accent, onAccent, ink, quiet, shades, hover: hovered === id, ...opts }))
       ctx.save()
       ctx.textBaseline = 'alphabetic'
       ctx.textAlign = 'left'
@@ -137,7 +152,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
         ctx.drawImage(logo, M, 132 - h, (lw * h) / lh, h)
       } else {
         ctx.fillStyle = ink
-        ctx.font = `800 56px ${font}`
+        ctx.font = `800 56px ${display}`
         ctx.fillText(fit(ctx, title, W - M * 2 - 260), M, 116)
         titleBottom = 150
       }
@@ -151,7 +166,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
       const cardH = H - top - 104
 
       if (party.status === 'error' || !party.code) {
-        card(ctx, M, top, W - M * 2, cardH)
+        card(ctx, M, top, W - M * 2, cardH, shades)
         ctx.textAlign = 'center'
         if (party.status === 'error') {
           ctx.fillStyle = '#ff7a7a'
@@ -166,7 +181,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
             button('back', 'Back', W / 2 - total / 2 + retryW + BUTTON_GAP, y)
           } else drawPrompts(ctx, input, [['a', 'Try again'], ['b', 'Back']], { x: W / 2, y: top + cardH / 2 + 50, color: ink })
         } else {
-          spinner(ctx, W / 2, top + cardH / 2 - 40, accent, t)
+          spinner(ctx, W / 2, top + cardH / 2 - 40, accent, t, shades)
           ctx.fillStyle = ink
           ctx.font = `700 30px ${font}`
           ctx.fillText(party.status === 'reconnecting' ? 'Reconnecting…' : 'Opening the party…', W / 2, top + cardH / 2 + 30)
@@ -179,7 +194,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
 
       // Left: how to join.
       const joinW = 600
-      card(ctx, M, top, joinW, cardH)
+      card(ctx, M, top, joinW, cardH, shades)
       const ix = M + 32
       ctx.fillStyle = quiet
       ctx.font = `700 18px ${font}`
@@ -188,7 +203,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
       for (let i = 0; i < 4; i++) {
         const x = ix + i * (tileW + 16)
         const y = top + 64
-        ctx.fillStyle = RAISED
+        ctx.fillStyle = shades.raised
         roundRect(ctx, x, y, tileW, 132, 18)
         ctx.fill()
         ctx.fillStyle = accent
@@ -202,7 +217,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
       }
 
       const qy = top + 232
-      ctx.fillStyle = LINE
+      ctx.fillStyle = shades.line
       ctx.fillRect(ix, qy - 20, joinW - 64, 2)
       const qs = cardH - (qy - top) - 28
       if (party.joinUrl) {
@@ -239,7 +254,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
       // Right: who's in.
       const rx = M + joinW + 24
       const rw = W - M - rx
-      card(ctx, rx, top, rw, cardH)
+      card(ctx, rx, top, rw, cardH, shades)
       ctx.fillStyle = quiet
       ctx.font = `700 18px ${font}`
       spaced(ctx, 'PLAYERS', rx + 32, top + 46, 3)
@@ -264,7 +279,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
         const y = gy + Math.floor(i / cols) * (sh + gap)
         const p = party.players[i]
         if (!p) {
-          ctx.strokeStyle = LINE
+          ctx.strokeStyle = shades.line
           ctx.lineWidth = 2
           ctx.setLineDash([8, 8])
           roundRect(ctx, x + 1, y + 1, sw - 2, sh - 2, 14)
@@ -291,7 +306,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
         ctx.translate(x + sw / 2, y + sh / 2)
         ctx.scale(1 + pop * 0.04, 1 + pop * 0.04)
         ctx.translate(-(x + sw / 2), -(y + sh / 2))
-        ctx.fillStyle = RAISED
+        ctx.fillStyle = shades.raised
         roundRect(ctx, x, y, sw, sh, 14)
         ctx.fill()
         ctx.fillStyle = p.color
@@ -314,7 +329,7 @@ export function createPartyLobby(party, input, { title = '', tagline = '', logo 
         const nx = x + 22 + r * 2 + 16
         ctx.fillText(fit(ctx, p.name, x + sw - nx - chipW - 20), nx, y + sh / 2 + (big ? 9 : 7))
         if (chip) {
-          ctx.fillStyle = LINE
+          ctx.fillStyle = shades.line
           roundRect(ctx, x + sw - 16 - chipW, y + sh / 2 - 14, chipW, 28, 14)
           ctx.fill()
           ctx.fillStyle = quiet
@@ -367,18 +382,18 @@ function pillWidth(ctx, label, font) {
 }
 
 /** A pill button with its left edge at x and its middle at y. Returns its rect. */
-function pill(ctx, label, x, y, { font, accent, ink, quiet, primary = false, disabled = false, hover = false }) {
+function pill(ctx, label, x, y, { font, accent, onAccent, ink, quiet, shades, primary = false, disabled = false, hover = false }) {
   const w = pillWidth(ctx, label, font)
   const r = { x, y: y - BUTTON_H / 2, w, h: BUTTON_H, disabled }
   ctx.save()
   ctx.globalAlpha = disabled ? 0.45 : 1
-  ctx.fillStyle = primary && !disabled ? accent : 'rgba(255,255,255,0.10)'
+  ctx.fillStyle = primary && !disabled ? accent : shades.wash
   roundRect(ctx, r.x, r.y, r.w, r.h, BUTTON_H / 2)
   ctx.fill()
-  ctx.strokeStyle = hover && !disabled ? (primary ? ink : accent) : primary && !disabled ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0.28)'
+  ctx.strokeStyle = hover && !disabled ? (primary ? ink : accent) : primary && !disabled ? 'rgba(0,0,0,0)' : shades.edge
   ctx.lineWidth = hover && !disabled ? 3 : 1.5
   ctx.stroke()
-  ctx.fillStyle = primary && !disabled ? '#1a1206' : disabled ? quiet : ink
+  ctx.fillStyle = primary && !disabled ? onAccent : disabled ? quiet : ink
   ctx.font = `800 26px ${font}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -390,13 +405,16 @@ function pill(ctx, label, x, y, { font, accent, ink, quiet, primary = false, dis
 const inside = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
 
 /** The room code in a corner during play, so latecomers can still join. */
-export function drawJoinBadge(ctx, party, x, y, { ink = '#eef0f5', quiet = '#9aa3b5', accent = '#ffb547', font = 'system-ui, sans-serif' } = {}) {
+export function drawJoinBadge(ctx, party, x, y, options = {}) {
+  const look = themed(options.ui, options.theme)
+  const { ink = look.ink ?? '#eef0f5', quiet = look.quiet ?? '#9aa3b5', accent = look.accent ?? '#ffb547', font = look.font ?? 'system-ui, sans-serif' } = options
+  const shades = look.shades ?? SHADES
   if (!party.code || party.locked) return
   ctx.save()
-  ctx.fillStyle = 'rgba(13,15,20,0.78)'
+  ctx.fillStyle = shades.badge
   roundRect(ctx, x, y, 210, 58, 12)
   ctx.fill()
-  ctx.strokeStyle = LINE
+  ctx.strokeStyle = shades.line
   ctx.lineWidth = 1.5
   ctx.stroke()
   ctx.fillStyle = quiet
@@ -490,19 +508,19 @@ function backdrop(ctx, W, H, panel, accent) {
   ctx.fillRect(0, 0, W, H)
 }
 
-function card(ctx, x, y, w, h) {
-  ctx.fillStyle = SURFACE
+function card(ctx, x, y, w, h, shades) {
+  ctx.fillStyle = shades.surface
   roundRect(ctx, x, y, w, h, 24)
   ctx.fill()
-  ctx.strokeStyle = LINE
+  ctx.strokeStyle = shades.line
   ctx.lineWidth = 1.5
   ctx.stroke()
 }
 
-function spinner(ctx, x, y, color, t) {
+function spinner(ctx, x, y, color, t, shades) {
   ctx.save()
   ctx.lineWidth = 5
-  ctx.strokeStyle = LINE
+  ctx.strokeStyle = shades.line
   ctx.beginPath()
   ctx.arc(x, y, 22, 0, Math.PI * 2)
   ctx.stroke()
@@ -539,9 +557,9 @@ function splitAtDot(text) {
   return [text.slice(0, cut), text.slice(cut)]
 }
 
-function withAlpha(hex, a) {
+function withAlpha(hex, a, fallback = `rgba(255,181,71,${a})`) {
   const m = /^#([0-9a-f]{6})$/i.exec(hex)
-  if (!m) return `rgba(255,181,71,${a})`
+  if (!m) return fallback
   const n = parseInt(m[1], 16)
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`
 }
@@ -562,4 +580,20 @@ function fit(ctx, text, width) {
   if (ctx.measureText(text).width <= width) return text
   while (text.length > 1 && ctx.measureText(`${text}…`).width > width) text = text.slice(0, -1)
   return `${text}…`
+}
+
+/**
+ * The game's colours and fonts, from its ui (createUI: the template's fonts too, and words kept
+ * readable on the ground) or a theme (createTheme), for each option the game didn't give itself.
+ */
+function themed(ui, theme) {
+  const t = ui?.theme ?? theme
+  if (!t) return {}
+  const onGround = (c) => (ui ? ui.readable(c, t.ground) : c)
+  const family = (kind) => (ui ? ui.family(kind) : `"${t[kind] ?? t.body}", ${t.fallback ?? 'system-ui, sans-serif'}`)
+  const ink = onGround(t.text)
+  // The lobby's cards, lines and buttons, in shades of the ink: they show on a light ground as on a dark one.
+  // The cards are the theme's surface when the ink reads on it, else a shade of the ground (a theme of light cards on a dark scene).
+  const shades = { surface: ui && ui.readable(ink, t.surface) !== ink ? withAlpha(ink, 0.05, t.surface) : t.surface, badge: withAlpha(t.ground, 0.78, t.ground), raised: withAlpha(ink, 0.06, ink), line: withAlpha(ink, 0.09, ink), wash: withAlpha(ink, 0.1, ink), edge: withAlpha(ink, 0.28, ink) }
+  return { accent: t.accent, onAccent: t.onAccent, ink, quiet: onGround(t.muted), ground: t.ground, font: family('body'), display: family('display'), logo: t.logo, shades }
 }

@@ -1,14 +1,28 @@
-// {{SLUG}} runtime v10 — replaced by `update-runtime`; don't edit, extend from game.js.
+// {{SLUG}} runtime v47 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // The online lobby: Quick match / Host / Join, the open-games list and the waiting room, all
 // on a controller (A chooses, B goes back; the game's own pause menu handles Start / Esc).
 // Shared by every online game; style it with the options, not by editing.
 //
-//   const lobby = createLobby(net, input, { title: 'Tank Duel' })
+//   const lobby = createLobby(net, input, { title: 'Tank Duel', ui })
 //   in the lobby screen:  const result = lobby.update()   // 'start' | 'back' | null
 //                         lobby.draw(ctx, W, H)
+//
+// Options: title; ui (the game's createUI: its theme's colours, its template's fonts) or theme (a
+// createTheme); and accent, ink, quiet, panel (the backdrop), font and display (font stacks), each
+// over what ui or theme says.
 
-export function createLobby(net, input, { title = '', accent = '#ffb547', ink = '#eef0f5', quiet = '#9aa3b5', panel = 'rgba(13,15,20,0.85)' } = {}) {
+export function createLobby(net, input, options = {}) {
+  const look = themed(options.ui, options.theme)
+  const {
+    title = '',
+    accent = look.accent ?? '#ffb547',
+    ink = look.ink ?? '#eef0f5',
+    quiet = look.quiet ?? '#9aa3b5',
+    panel = look.backdrop ?? 'rgba(13,15,20,0.85)',
+    font = look.font ?? 'system-ui, sans-serif',
+    display = options.font ?? look.display ?? font
+  } = options
   const MENU = ['Quick match', 'Host a game', 'Join a game', 'Back']
   let screen = 'menu' // menu | browse | room
   let choice = 0
@@ -103,13 +117,13 @@ export function createLobby(net, input, { title = '', accent = '#ffb547', ink = 
       ctx.fillRect(0, 0, W, H)
       ctx.textAlign = 'center'
       ctx.textBaseline = 'alphabetic'
-      const text = (s, y, size = 28, color = ink, weight = 600) => {
-        ctx.font = `${weight} ${size}px system-ui, sans-serif`
+      const text = (s, y, size = 28, color = ink, weight = 600, family = font) => {
+        ctx.font = `${weight} ${size}px ${family}`
         ctx.fillStyle = color
         ctx.fillText(s, W / 2, y)
       }
       const hint = (s) => text(s, H - 72, 24, quiet, 500)
-      if (title) text(title, 120, 48, ink, 800)
+      if (title) text(title, 120, 48, ink, 800, display)
 
       if (net.status === 'connecting') {
         text('Connecting…', H / 2, 32)
@@ -157,4 +171,17 @@ export function createLobby(net, input, { title = '', accent = '#ffb547', ink = 
   }
 
   return lobby
+}
+
+/**
+ * The game's colours and fonts, from its ui (createUI: the template's fonts too, and words kept
+ * readable on the ground) or a theme (createTheme), for each option the game didn't give itself.
+ */
+function themed(ui, theme) {
+  const t = ui?.theme ?? theme
+  if (!t) return {}
+  const onGround = (c) => (ui ? ui.readable(c, t.ground) : c)
+  const family = (kind) => (ui ? ui.family(kind) : `"${t[kind] ?? t.body}", ${t.fallback ?? 'system-ui, sans-serif'}`)
+  const backdrop = ui ? ui.alpha(t.ground, 0.85) : /^#[0-9a-f]{6}$/i.test(t.ground) ? `${t.ground}d9` : t.ground
+  return { accent: t.accent, onAccent: t.onAccent, ink: onGround(t.text), quiet: onGround(t.muted), ground: t.ground, backdrop, font: family('body'), display: family('display'), logo: t.logo }
 }

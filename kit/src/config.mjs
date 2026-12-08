@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 46
+export const KIT_VERSION = 47
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -16,7 +16,7 @@ export const KIT_VERSION = 46
 export const RUNTIME_HEADER = `// ${brand.slug} runtime v`
 /** Matches the header whatever the product was called when the file was written. */
 export const RUNTIME_HEADER_RE = /^\/\/ \S+ runtime v/
-export const RUNTIME_FILES = ['input.js', 'menu.js', 'fit.js', 'audio.js', 'save.js', 'settings.js', 'prompts.js', 'touch.js', 'ui.js', 'fonts.js']
+export const RUNTIME_FILES = ['input.js', 'menu.js', 'fit.js', 'audio.js', 'save.js', 'settings.js', 'prompts.js', 'touch.js', 'ui.js', 'ui-templates.js', 'fonts.js']
 /** Party games' runtime modules (templates/party), refreshed the same way in games that have party.js. */
 export const PARTY_RUNTIME_FILES = ['party.js', 'party-lobby.js', 'qr.js', 'controller.js', 'controller-layouts.js', 'phone-menus.js']
 /** Party runtime modules only some games have (templates/party-motion): refreshed where present, never added. */

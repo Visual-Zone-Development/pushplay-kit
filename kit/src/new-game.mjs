@@ -1,4 +1,4 @@
-// <kit> new-game <game-id> [--workshop] [--vite] [--phone [portrait|landscape]] [--online | --party [--controller <layout>|custom]] [--players 2-4] [--name "Display Name"]
+// <kit> new-game <game-id> [--workshop] [--vite] [--phone [portrait|landscape]] [--online | --party [--controller <layout>|custom]] [--players 2-4] [--menus <template>] [--name "Display Name"]
 // Creates a game from the starter template: title, pause and settings screens that work with a
 // controller, a keyboard, a mouse and touch (keep the ones that suit the game), a manifest, and
 // placeholder art.
@@ -26,11 +26,17 @@
 //              "phone" manifest field, on-screen touch controls (touch.js), a layout inside the
 //              safe area and text at the phone minimum. Works with --online; not with --party
 //              (the TV runs a party game). The check adds the touch-only phone pass.
+//   --menus:   the layout of the title, pause and results screens: console (PushPlay's own look),
+//              marquee, storybook, party, cinematic or zen. Without it, the one pickTemplate
+//              suggests from what new-game knows (a party game gets party; the rest console).
+//              It is one word in game.js's createUI({ template }), so it is easy to change later
+//              (`menus` suggests one from pushplay.json once its genres and tags are in).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { brand, CMD, CONTROLLER_LAYOUTS, DOCS_URL, GAMES_DIR, MANIFEST_FILE, MANIFEST_SCHEMA_URL, PARTY_RUNTIME_FILES, PHONE_RUNTIME_FILES, RUNTIME_FILES, WORKFLOW_FILE } from './config.mjs'
 import { callerWorkflow } from './workflow.mjs'
+import { MENU_TEMPLATES, MENU_TEMPLATE_LOOKS, pickTemplate } from './menu-templates.mjs'
 import { layout, log, npmSpawn, ROOT } from './repo.mjs'
 
 const gamesRoot = join(ROOT, GAMES_DIR)
@@ -48,16 +54,23 @@ const players = valueOf('--players') ?? (party ? '2-8' : online ? '2' : '1')
 const ORIENTATIONS = ['portrait', 'landscape']
 const phoneValue = valueOf('--phone')
 const phone = args.includes('--phone') && ORIENTATIONS.includes(phoneValue) ? phoneValue : null
-const id = args.find((a, i) => !a.startsWith('--') && !['--name', '--players', '--controller'].includes(args[i - 1]) && !(args[i - 1] === '--phone' && ORIENTATIONS.includes(a)))
+const id = args.find((a, i) => !a.startsWith('--') && !['--name', '--players', '--controller', '--menus'].includes(args[i - 1]) && !(args[i - 1] === '--phone' && ORIENTATIONS.includes(a)))
 const [minPlayers, maxPlayers = minPlayers] = players.split('-').map(Number)
+/** The menu template: asked for, or suggested from what new-game knows of the game so far. */
+const picked = pickTemplate({ party, online, players, modes: party ? ['phones'] : [] })
+const menus = valueOf('--menus') ?? picked.template
 
 if (!id || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) {
-  log('Usage: ' + CMD + ' new-game <game-id> [--workshop] [--vite] [--phone portrait|landscape] [--online | --party [--controller <layout>|custom]] [--players 2-4] [--name "Display Name"]')
+  log('Usage: ' + CMD + ' new-game <game-id> [--workshop] [--vite] [--phone portrait|landscape] [--online | --party [--controller <layout>|custom]] [--players 2-4] [--menus <template>] [--name "Display Name"]')
   log('  game-id: lowercase letters, digits and dashes, e.g. tower-panic')
   process.exit(1)
 }
 if (!/^\d+(-\d+)?$/.test(players) || !(minPlayers >= 1 && maxPlayers >= minPlayers && maxPlayers <= (party ? 16 : 8)) || (online && minPlayers < 2)) {
   log('--players is a count or range like 2 or 2-4 (online games: 2 to 8; party games: up to 16)')
+  process.exit(1)
+}
+if (!MENU_TEMPLATES.includes(menus)) {
+  log(`--menus is a menu template: ${MENU_TEMPLATES.map((t) => `${t} (${MENU_TEMPLATE_LOOKS[t]})`).join('; ')}`)
   process.exit(1)
 }
 if (online && party) {
@@ -134,6 +147,7 @@ const fill = (text) =>
     .replaceAll('{{BRAND}}', brand.name)
     .replaceAll('{{MIN_PLAYERS}}', String(minPlayers))
     .replaceAll('{{MAX_PLAYERS}}', String(maxPlayers))
+    .replaceAll('{{TEMPLATE}}', menus)
     .replaceAll('{{CONTROLS}}', controller === 'custom' ? 'null' : `'${controller}'`)
 
 /** Copy a template folder, filling placeholders in text files. */
@@ -240,6 +254,7 @@ const kind = `${vite ? 'Vite' : 'plain HTML'}${phone ? `, ${phone} phone game ($
 log(single ? `Created ${title} at the root of this repo (${kind}). This repo is now that one game.` : `Created games/${id}/ (${kind}).${workshop ? ' This repo is a workshop: make more games with new-game, and move finished ones into their own repos with ' + CMD + ' promote.' : ''}`)
 log('Next:')
 log(`  1. Write the game in ${at}${vite ? 'src/' : ''}game.js. Keep its title, pause and settings screens:`)
+log(`     Menus: the ${menus} template, ${MENU_TEMPLATE_LOOKS[menus]}${valueOf('--menus') ? '' : ` (${picked.why})`}. Change it with one word, createUI({ template }); ${CMD} menus${single ? '' : ` ${id}`} suggests one once "genres" and "tags" are in.`)
 log(`     input.js, menu.js, fit.js, audio.js, save.js, settings.js and prompts.js make them work with every input.`)
 if (online) log(`     Online: the host runs the rules in hostUpdate() and writes net.state; everyone draws net.view. Don't edit net.js or lobby.js.`)
 if (phones) log(`     Phones: the title's "Connect a phone" shows a QR code; each phone that joins is a controller in input.pads. Change its layout with phones.controls(…) (${CMD} controllers shows them all).`)

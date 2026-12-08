@@ -3,7 +3,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import Ajv from 'ajv/dist/2020.js'
-import { ART, ART_FROM_HERO, ART_SHAPES, brand, CLIP, CMD, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MAX_SHOTS, MIN_DESCRIPTION, RUNTIME_HEADER_RE, SHOT } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, brand, CLIP, CMD, DOCS_URL, GAMES_DIR, IGNORE_FILE, MANIFEST_FILES, MAX_SHOTS, MIN_DESCRIPTION, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT } from './config.mjs'
+import { templateInCode } from './menu-templates.mjs'
 import { whatsNewAdvice } from './whats-new.mjs'
 
 /** The game repo being built: where commands run from (CI and npm scripts both use the root). */
@@ -485,3 +486,24 @@ export function log(message = '') {
   process.stdout.write(message + '\n')
 }
 
+
+/**
+ * The game's own code that calls createUI, and the menu template it names: { file, template }
+ * (see templateInCode), or null when no file does (the game draws its screens itself).
+ */
+export function menusInCode(dir, depth = 0) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || ['node_modules', 'dist', 'build', 'out', 'art'].includes(entry.name)) continue
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (depth < 3) {
+        const found = menusInCode(path, depth + 1)
+        if (found) return found
+      }
+    } else if (/\.(m?js|ts)$/.test(entry.name) && !RUNTIME_FILES.includes(entry.name)) {
+      const template = templateInCode(readFileSync(path, 'utf8'))
+      if (template) return { file: path, template }
+    }
+  }
+  return null
+}
