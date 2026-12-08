@@ -91,6 +91,12 @@ an announcer.
   rules for the starts (each base's starts out of sight of the other base, and the spawn rating sends respawns
   elsewhere while they are watched) and apply the watched-spot rule to the come-back spots alone. If the starts
   must be hidden, a head-high screen behind each opening does it; moving the start points doesn't.
+- **Lowering a wall between two raised places: measure eye heights first.** Asked to make part of the wall round
+  a raised middle "half height" so its top could shoot toward a base, lowering it to the middle's waist-high rail
+  (1.1 m over a 3.5 m floor) put its top at 4.6 m, just under the eyes of a player on a 3 m base roof (4.62 m), and
+  opened an 80 m line from one base's roof to the other's. Chest height (1.25 m, top 4.75 m) still let the middle
+  shoot over it and kept the roofs apart. Before lowering cover that stands between two raised places, work out the
+  eye height on each, keep the wall's top above both, and test the long line as well as the new low wall's height.
 - **Show the map in match setup with every pickup labelled where it sits.** Draw the chosen map's floor plan as
   large as the space allows, and put a label with the gun's silhouette and name beside each pad. A separate list of
   "on this map" chips makes players match names to dots. Place each label above its pad, else below, right or left,
