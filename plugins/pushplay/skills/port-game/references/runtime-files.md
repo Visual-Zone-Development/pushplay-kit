@@ -15,7 +15,7 @@ How the game reads input, how it sizes the canvas, its screens, its saves (`loca
 3. Bring the game's code and assets back beside them (`assets/` for media) and delete `original/` when done. Bundle CDN libraries and remote fonts into the repo (or `npm install` them in a `--vite` game): the check fails on network requests.
 4. Write `DESIGN.md` by reverse-engineering the game ([DESIGN.template.md](../../new-game/references/DESIGN.template.md)), with *Ported from <source>* in the Changelog.
 
-Never edit the runtime files; `pushplay update-runtime` replaces them with the kit's current ones.
+Never edit the runtime files; `pushplay update-runtime <id>` replaces them with the kit's current ones (with no id, in every game in the repo).
 
 ## 3. Convert, step by step (run `pushplay dev` after each)
 

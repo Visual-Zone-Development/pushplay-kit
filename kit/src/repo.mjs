@@ -150,6 +150,19 @@ export function ignored(rel, patterns, isDir = false) {
   })
 }
 
+/**
+ * The games a command was given by id, or every game when it was given none. An id that isn't a
+ * game here is an error that lists the games there is: it prints that and exits 1.
+ */
+export function gamesNamed(ids, games = listGames()) {
+  const unknown = ids.filter((id) => !games.some((g) => g.id === id))
+  if (unknown.length) {
+    log(`Unknown game(s): ${unknown.join(', ')}. Games: ${games.map((g) => g.id).join(', ') || 'none'}`)
+    process.exit(1)
+  }
+  return ids.length ? games.filter((g) => ids.includes(g.id)) : games
+}
+
 export function findGame(id, root = ROOT) {
   return listGames(root).find((g) => g.id === id)
 }
