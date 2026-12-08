@@ -51,6 +51,10 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v48: the TV pass counts drawn frames
+
+- The TV pass's frame time (condition 5) counts the frames a game draws, not the animation frames the page is offered. An animation frame counts when the game drew on a canvas in it (a 2D draw call, a WebGL `clear` or draw, an ImageBitmap transfer), so a game that caps itself at 30 by returning early from every other callback reads 30, and a page that asks for frames but never draws reads as slow. A page with no canvas (drawn with the DOM) is still counted by the frames it is offered. The frame-time line says "drawn frames a second".
+
 ## v47: menu templates
 
 - New runtime file `ui-templates.js` (in `RUNTIME_FILES`, so `update-runtime` brings it to every game). `createUI({ template })` takes `'console'` (the standard look, still the default), `'marquee'`, `'storybook'`, `'party'`, `'cinematic'` or `'zen'`, or a template object of the game's own (`{ title, pause, results }`, each `(ctx, opts, ui)`; any it leaves out are the console's). Each template lays out the title, the pause screen and the results, wide and tall, from the game's theme. The design: https://claude.ai/artifact/BoeXbYtJqYfnt44fiuTrKQ
