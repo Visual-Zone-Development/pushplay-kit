@@ -37,6 +37,24 @@ Read the views and write `parts.json` before modelling anything. One entry per p
 "outline"`, with `points` traced from the side view) straight from the list. A part it cannot express gets its
 own small script that adds an object with the part's name; the rest of the pipeline only needs the names.
 
+### Parts that move (weapons, doors, levers)
+
+Decide the animation before the parts: whatever a hand takes hold of, and whatever turns, slides or comes out
+(a magazine, a bolt, a pump, a rocket, a latch), must be its own piece. Give each its own node with a pivot
+where it turns, and list it in the parts list (`"nodes": {"clip": {"at": [x, y, z], "parent": "body"}}`, each part
+naming the node it belongs to). Nest nodes when one part moves on another, such as a handle that twists on a clip
+that slides. A gun built as one mesh can only move as a whole, so its reload can't show anything happening.
+
+- **Contact points are empties in the model** (grip, fore-grip, magazine, sight, muzzle), read by the game, with a
+  test that fails while the game's own table of hand positions differs from them.
+- **The accent is its own material**, found by name, not colour. Put it where the player looks along the object
+  and on the part the hand grabs: a dark glove on a dark part doesn't read.
+- **Bores and vents are cut right through**, so you see into them. A darker inside material sells depth.
+- Edit the list one line at a time. A script that rewrites the whole JSON reflows it and buries the change.
+
+A two-shot rocket weapon built this way (13,800 triangles, five moving nodes) went from 5 to 8 out of 10 with the critic, in
+three rounds.
+
 ## 3. One part per session
 
 Build a prop with more than a few parts one part at a time, each in a fresh session: read `parts.json`, build

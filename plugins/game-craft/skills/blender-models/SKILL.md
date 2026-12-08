@@ -29,7 +29,7 @@ in rounds, `STYLE.md`) is **model-asset**'s; what makes a subject look designed 
 
 | The object | Route | Why |
 |---|---|---|
-| Something you could measure with a ruler: props, weapons, furniture, vehicles, buildings | **Code** ([props.md](references/props.md)) | Exact sizes, few triangles, parts you can change by number. Free. |
+| Something you could measure with a ruler: props, weapons, furniture, vehicles, buildings | **Code** ([props.md](references/props.md)) | Exact sizes, few triangles, parts you can change by number, and moving parts on their own nodes so a reload can animate them. Free. |
 | Many of one kind: a street, a forest of crates | **A generator script** ([props.md](references/props.md)) | One rule change fixes every copy. |
 | Something you would sculpt: characters, creatures, organic shapes | **An image-to-3D generator**, then cleanup and rigging here ([characters.md](references/characters.md)) | Code copies an organic shape from a picture badly: a coded character comes out as a toy robot. |
 | Something a pack already has | **game-assets** | Finding beats making. |
