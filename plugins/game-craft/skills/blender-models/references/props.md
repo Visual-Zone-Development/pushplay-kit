@@ -44,6 +44,8 @@ Decide the animation before the parts: whatever a hand takes hold of, and whatev
 where it turns, and list it in the parts list (`"nodes": {"clip": {"at": [x, y, z], "parent": "body"}}`, each part
 naming the node it belongs to). Nest nodes when one part moves on another, such as a handle that twists on a clip
 that slides. A gun built as one mesh can only move as a whole, so its reload can't show anything happening.
+`build_parts.py` doesn't read `nodes` yet: until it does, add the nodes in a small script of your own after it
+builds the parts (an empty per node at its pivot, and each part parented to its node).
 
 - **Contact points are empties in the model** (grip, fore-grip, magazine, sight, muzzle), read by the game, with a
   test that fails while the game's own table of hand positions differs from them.
