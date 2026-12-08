@@ -51,6 +51,17 @@ All difficulty knobs (spawn rates, speeds, budgets, growth) go in `TUNING`. A di
   block where the curve is level. Neighbouring cells then disagree by less than a step: measured on a band 3 m wide
   between radii 3 and 6 m climbing 3.5 m over about 110°, every link a bot walks along it was a plain walk. It reads
   as stepped from above, like any round shape made of boxes.
+- **Draw round pieces smooth over their collision cells.** Boxes can only step round a circle, and every box drawn
+  with its own bevel makes a round deck or a curved ramp look lumpy. Keep the cells for collision and have the
+  renderer or bake draw the true shape instead: a list in the plan of rings (radii, heights, the arcs where cells
+  are) and curved ramps (radii, start and end angle, height), with the cells they stand for left out of the drawn
+  model. With 1 m cells the stepped outline strayed 0.5 to 0.7 m from the circle, which you notice at a deck's edge
+  or a wall you shoot over; 0.5 m cells (centres on whole multiples of the cell, so a walking grid on odd whole
+  metres still lands inside cells) kept it within about 0.3 m. Test it: sample points along each drawn shape and
+  check that collision agrees there, inside the tolerance. That test also found a hole: the deck's cut-outs for
+  two curved ramps were mirrored to the other half with the rest of the map, but the ramps are each other's half
+  turn, so one side's deck had gaps where it had no ramp. Build any piece that makes room for others with the
+  same symmetry as those others.
 - **After moving or removing a structure, check what was placed for it.** Cover in front of a door that is gone, or
   a crate on the spot a ramp now covers, stays behind. Test both in the plan: no block overlaps a ramp's footprint
   unless the plan says so, and every walkable place joins the rest of the walk graph. A waist-high block left across

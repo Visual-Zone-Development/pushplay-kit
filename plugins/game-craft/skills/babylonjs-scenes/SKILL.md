@@ -64,6 +64,7 @@ scene.environmentIntensity = 0.75                                           // c
 ```
 
 - **Characters and props** are PBR and take their light from `environmentTexture`. The map's surfaces take their light from the bake, so keep the map's own reflection faint: a second cube texture with a low `level` (about 0.06 for a bright studio HDRI), because a full-strength HDR reflection floods the walls.
+- **A box-projected reflection of the arena** (a `ReflectionProbe` rendered once from above the map's middle) shows on every glossy floor, so whatever sits close round the capture point colours them all. Coloured strips a few metres from it (round a centrepiece or a well) turned every floor on the map that colour. Keep strong colour away from the capture point, make the lights near it white, or move the capture point.
 - **Post-processing** comes from one `DefaultRenderingPipeline` that reads `scene.imageProcessingConfiguration`:
 
 ```js
