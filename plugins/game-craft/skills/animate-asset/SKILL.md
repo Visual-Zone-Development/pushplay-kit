@@ -94,6 +94,7 @@ If animation and simulation disagree, change the animation (or ask), not the phy
 | Everything moves in sync | per-instance phase/seed, ±5–10 % speed variation |
 | Snapping between actions | blend weights or cross-fade frames over ~0.1 s; don't reset cycle phase on state change |
 | Stiff cloth / hair | attach it to a lagging element (spring or delayed follow) that trails velocity |
+| A character blinks out, or flashes up at the middle of the map, for a frame | something left its root at the world origin for that frame. The usual cause: code that stands the rig at the origin in its rest pose to measure a hand or socket (to seat a new weapon or prop) and doesn't put it back, so every weapon change or respawn draws one frame there. Save the root's position and turn before measuring and restore them in the same call; test that a weapon change leaves the root where it was. To find it, log each frame where the drawn root is against where the game state puts the character: a frame at (0, 0, 0) is the tell |
 | Deaths pop out | finish the motion (fall, impact, settle), then fade or sink before removing |
 
 ## In a web game

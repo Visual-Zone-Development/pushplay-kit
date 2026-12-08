@@ -23,6 +23,7 @@ import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader'
 
 - **Side-effect imports are needed for some features**: the prefiltered `.env` loader (`@babylonjs/core/Materials/Textures/Loaders/envTextureLoader`) and the physics components. If a feature silently does nothing, check for the missing import first.
 - **Pin the versions exactly**, `@babylonjs/core` and `@babylonjs/loaders` to the same version, and `@babylonjs/havok` on its own. Upgrades change shader output and the look, so do them on purpose and re-check the screenshots.
+- **Testing scene code in Node:** the deep paths have no `.js` ending, which a bundler resolves and Node doesn't. Register a small resolve hook in the test (`register()` from `node:module`, adding `.js`, or `/index.js` for a folder, to `@babylonjs/` specifiers) before importing the module under test; it then runs on `NullEngine`, and a real GLB loads from its bytes with `LoadAssetContainerAsync(bytes, scene, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true } } })`. That is enough to test rigs, poses and attachments (where a bone or the root ends up) with no browser.
 - **Keep one copy of each helper.** Vectors and colours are created once and reused (`Vector3` scratch values at module level), not built each frame.
 
 ## 2. The render surface
