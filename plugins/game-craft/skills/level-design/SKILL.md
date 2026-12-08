@@ -42,3 +42,17 @@ All difficulty knobs (spawn rates, speeds, budgets, growth) go in `TUNING`. A di
 5. Progress goes in the game's save data (unlocked levels, best per level); saved on every level clear and on pause.
 6. Update DESIGN.md (pacing table, Changelog), then run the project's checks and finish the change the way its rules say.
 7. Tell the user where the new content starts and what to watch for ("does wave 6 feel like a spike?").
+
+## In 3D: blockout layouts
+
+- **A curved ramp in a format of boxes and straight ramps:** build it of 1 m cells along the arc. For each cell, read
+  the height the curve should have at the middle of each of its four edges (from the angle round the centre), make
+  the cell a straight ramp rising along whichever axis changes more, on a block up to its lower edge, and a flat
+  block where the curve is level. Neighbouring cells then disagree by less than a step: measured on a band 3 m wide
+  between radii 3 and 6 m climbing 3.5 m over about 110°, every link a bot walks along it was a plain walk. It reads
+  as stepped from above, like any round shape made of boxes.
+- **After moving or removing a structure, check what was placed for it.** Cover in front of a door that is gone, or
+  a crate on the spot a ramp now covers, stays behind. Test both in the plan: no block overlaps a ramp's footprint
+  unless the plan says so, and every walkable place joins the rest of the walk graph. A waist-high block left across
+  the mouth of the space between two ramp side walls closed it into a pocket the pathfinder couldn't leave, and bots
+  stood in it for 40 s of a test match.

@@ -84,6 +84,13 @@ an announcer.
   blocker so it still hides one base from the other. Then re-run the spawn sightline tests: on a bigger map, a door
   near a spawn room's corner sees much farther, out to the far corners. A head-high wall in the yard outside each
   side door fixed it.
+- **Start points on an open roof can't also be hidden.** With waist-high railings round a raised start terrace and
+  ramps opening onto it, the starts were in sight from 20–30 % of the map, and no placement of them on the roof
+  brought that under the 8 % a walled spawn met: lines come over the railings from anywhere higher, and through each
+  ramp's gap from the far corners. If the design wants an open top, say so to whoever owns it, then keep only two
+  rules for the starts (each base's starts out of sight of the other base, and the spawn rating sends respawns
+  elsewhere while they are watched) and apply the watched-spot rule to the come-back spots alone. If the starts
+  must be hidden, a head-high screen behind each opening does it; moving the start points doesn't.
 - **Show the map in match setup with every pickup labelled where it sits.** Draw the chosen map's floor plan as
   large as the space allows, and put a label with the gun's silhouette and name beside each pad. A separate list of
   "on this map" chips makes players match names to dots. Place each label above its pad, else below, right or left,
