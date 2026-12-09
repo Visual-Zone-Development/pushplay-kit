@@ -23,6 +23,7 @@ import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader'
 
 - **Side-effect imports are needed for some features**: the prefiltered `.env` loader (`@babylonjs/core/Materials/Textures/Loaders/envTextureLoader`) and the physics components. If a feature silently does nothing, check for the missing import first.
 - **Pin the versions exactly**, `@babylonjs/core` and `@babylonjs/loaders` to the same version, and `@babylonjs/havok` on its own. Upgrades change shader output and the look, so do them on purpose and re-check the screenshots.
+- **Testing scene code in Node:** the deep paths have no `.js` ending, which a bundler resolves and Node doesn't. Register a small resolve hook in the test (`register()` from `node:module`, adding `.js`, or `/index.js` for a folder, to `@babylonjs/` specifiers) before importing the module under test; it then runs on `NullEngine`, and a real GLB loads from its bytes with `LoadAssetContainerAsync(bytes, scene, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true } } })`. That is enough to test rigs, poses and attachments (where a bone or the root ends up) with no browser.
 - **Keep one copy of each helper.** Vectors and colours are created once and reused (`Vector3` scratch values at module level), not built each frame.
 
 ## 2. The render surface
@@ -36,6 +37,7 @@ engine.setSize(1280, 800)           // the logical size; the 4th argument false 
 
 - Keep the 3D canvas at pixel ratio 1. A high-density screen gains little readable detail and costs four times the pixels.
 - Draw the HUD and menus on a separate 2D canvas above it, sized at the screen's pixel ratio, so text stays sharp.
+- To put a HUD marker on a point in the world, project it with a viewport already in HUD pixels: `Vector3.Project(point, Matrix.IdentityReadOnly, scene.getTransformMatrix(), new Viewport(0, 0, w, h))`. `viewport.toGlobal(w, h)` is for a 0–1 viewport; on one in pixels it multiplies by the size again, every point lands hundreds of thousands of pixels off screen, and an "is it on screen" test then hides the marker without an error. After adding a projection, project the point straight ahead of the camera once and check it comes back at the centre.
 - The lower tier in section 6 halves the 3D resolution with `engine.setHardwareScalingLevel(2)`. Only the 3D view changes; the HUD does not.
 
 ## 3. Baked lighting
@@ -64,6 +66,7 @@ scene.environmentIntensity = 0.75                                           // c
 ```
 
 - **Characters and props** are PBR and take their light from `environmentTexture`. The map's surfaces take their light from the bake, so keep the map's own reflection faint: a second cube texture with a low `level` (about 0.06 for a bright studio HDRI), because a full-strength HDR reflection floods the walls.
+- **A box-projected reflection of the arena** (a `ReflectionProbe` rendered once from above the map's middle) shows on every glossy floor, so whatever sits close round the capture point colours them all. Coloured strips a few metres from it (round a centrepiece or a well) turned every floor on the map that colour. Keep strong colour away from the capture point, make the lights near it white, or move the capture point.
 - **Post-processing** comes from one `DefaultRenderingPipeline` that reads `scene.imageProcessingConfiguration`:
 
 ```js

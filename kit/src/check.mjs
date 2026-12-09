@@ -10,7 +10,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { ART, brand, CHECK_RUN_MS, CMD, DOCS_URL, MANIFEST_FILE, VIEWPORT, VIEWPORT_PHONE } from './config.mjs'
-import { display, listGames, log, layout, ROOT } from './repo.mjs'
+import { display, gamesNamed, listGames, log, layout, ROOT } from './repo.mjs'
 import { ART_DIR, buildGame, launchBrowser } from './pipeline.mjs'
 import { tvLines } from './tv-pass.mjs'
 
@@ -25,12 +25,7 @@ if (!games.length) {
   log(`  A new JavaScript game: ${CMD} new-game <id>`)
   process.exit(1)
 }
-const selected = wanted.length ? games.filter((g) => wanted.includes(g.id)) : games
-const unknown = wanted.filter((id) => !games.some((g) => g.id === id))
-if (unknown.length) {
-  log(`Unknown game(s): ${unknown.join(', ')}. Games: ${games.map((g) => g.id).join(', ')}`)
-  process.exit(1)
-}
+const selected = gamesNamed(wanted, games)
 
 let browser = null
 try {

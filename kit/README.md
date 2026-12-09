@@ -51,9 +51,14 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
-## v48: the TV pass counts drawn frames
+## v49: the TV pass counts drawn frames
 
 - The TV pass's frame time (condition 5) counts the frames a game draws, not the animation frames the page is offered. An animation frame counts when the game drew on a canvas in it (a 2D draw call, a WebGL `clear` or draw, an ImageBitmap transfer), so a game that caps itself at 30 by returning early from every other callback reads 30, and a page that asks for frames but never draws reads as slow. A page with no canvas (drawn with the DOM) is still counted by the frames it is offered. The frame-time line says "drawn frames a second".
+
+## v48: `update-runtime` takes game ids and `--help`
+
+- `update-runtime [id ...]` refreshes only the named games, as `check` and `dev` take ids; with none it updates every game, as before, and its last line names the games it updated. An id that isn't a game is an error that lists the games (the same helper as `check`, `gamesNamed` in `repo.mjs`).
+- `--help` / `-h` prints the usage and the games it would touch, and changes nothing; any other option is an error that changes nothing. Before, it ignored every argument and updated every game, `--help` included.
 
 ## v47: menu templates
 

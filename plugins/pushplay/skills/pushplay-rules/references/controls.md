@@ -22,6 +22,7 @@ Games are played on a Steam Deck or Legion Go with their built-in controls, on L
 
 - `input.x`, `input.y` (−1..1): left stick + d-pad + WASD/arrows. `input.aimX`, `input.aimY`: right stick. `input.navX`, `input.navY`: stepped with key repeat, for menus and grids. `input.pointer` (mouse or primary touch, in 1280×800 game space) and `input.pointers` for multitouch.
 - `input.held(b)`, `input.pressed(b)`, `input.released(b)`. Use `pressed()` for one-shot actions.
+- **A d-pad direction as an action button** (a ping, an emote, a quick slot) in a game that moves with WASD: `input.pressed('up')` also fires on W, because the keyboard shares the four direction names. Read the d-pad from the controllers alone, `input.pads.some((pad) => pad.pressed('up'))`, and give the keyboard its own key with a listener in `game.js`. The d-pad still adds to `input.x` / `input.y`, so a tap also nudges a character that moves with them.
 - **Pause is `menu`, back is `b`. They are different buttons.** Esc always pauses and never acts as B; B/Backspace never pauses. So B is a normal gameplay button and a stray Esc can't cancel a run.
 - **Never bind F10, Start+Select, or a held Esc.** The launcher uses them to open its own menu (see [menus-and-exit.md](menus-and-exit.md)). Nothing in the game may depend on a chord of two buttons.
 - Game-specific key aliases go through `input.extendKeys({ KeyR: 'y' })` in `game.js`, never through an edit to `input.js`.

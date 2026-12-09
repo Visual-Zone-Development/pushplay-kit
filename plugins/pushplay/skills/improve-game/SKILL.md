@@ -25,6 +25,7 @@ Follow the `pushplay-rules` skill. `pushplay` is the command the `pushplay-rules
 2. **Implement in the existing style.**
    - Numbers go in `TUNING`. If there isn't a `TUNING` object yet, gather the relevant numbers into one as you go.
    - A **new mechanic must meet the same bar as the rest of the game**: an onboarding prompt (`input.label()` / `drawPrompts`), visual and audio feedback through `audio.js`, a place in the difficulty ramp, and a free button from the table in the `pushplay-rules` skill's [controls.md](../pushplay-rules/references/controls.md) (never `menu`, F10 or a chord; `b` is fine).
+   - A **new pickup, weapon or item gets a place in the game in the same change**: where a player meets it in play, and in the practice area or first level if the game has one, so it can be tried without playing a whole match to reach it. Built and tuned but placed nowhere, it can't be tried at all, and a test that only gives it to the player through a debug hook won't show that.
    - Never edit the runtime files; add key aliases with `input.extendKeys`.
 3. **Check neighbouring systems:**
    - pause (Resume / Restart / Settings / Quit to title) and restart still reset everything correctly; `input.onPause` still lands on `paused`
@@ -41,7 +42,7 @@ Follow the `pushplay-rules` skill. `pushplay` is the command the `pushplay-rules
    - bump `version` in `pushplay.json`: patch for tuning or fixes, minor for features or content
    - update DESIGN.md (affected sections plus a Changelog line)
    - commit (`<Name>: <change>`) and push
-6. Report what changed and how to try it. Optionally suggest 1–2 related follow-ups, but don't build them unasked.
+6. Report what changed and how to try it: only steps you followed yourself in this build (where to go, what to press, what should happen), never steps worked out from the plan. Optionally suggest 1–2 related follow-ups, but don't build them unasked.
 
 ## Make it better
 1. **Look.** Run `pushplay check` and view the screenshot. If deeper states matter, use the repro script in [debugging.md](../pushplay-runtime/references/debugging.md) to capture screenshots at 10s, 60s and so on.

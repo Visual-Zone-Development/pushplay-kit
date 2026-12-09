@@ -37,6 +37,7 @@ Capture every state (title, gameplay at 60 s, pause, game over) at each target's
 - **TV:** nothing the player reads in the outer 5 %; no thin 1 px lines or fine detail in text; the focused item is obvious from 3 m (a filled highlight, not a thin outline).
 - **Icons and bars over numbers** where possible (hearts, a health bar); numbers pop (scale 1.2 → 1 over 150 ms) when they change.
 - **Diegetic hints:** a glow on the thing to interact with, an arrow to an off-screen objective.
+- **3D, a marker for a point out of view:** hold it a margin inside the screen's edge (about 5 % of the width). For a point ahead of the camera, slide its projected spot back along the line from the screen's centre. A point behind the camera projects mirrored, so don't use its projected spot at all: place it from its bearing (the angle to the right of where the player faces), along the bottom half of the screen, straight behind at bottom centre. Give the placement its own pure function and test ahead, each side and behind.
 - Colour is never the only signal: pair it with shape or icon (colourblind-safe).
 - All sizes scale with the text-size setting; test at the largest setting that nothing overlaps.
 
