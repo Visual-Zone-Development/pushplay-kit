@@ -1723,9 +1723,9 @@ describe('the TV pass in the check and the build', () => {
     expect(index.games.heavy).toMatchObject({ error: null, passes: { tv: 'fail' }, phonePads: false, motion: false })
     expect(Object.keys(index.games.heavy.assets)).toContain('web')
     const section = (id) => output.split(`▶ ${id}`)[1]?.split('▶ ')[0] ?? ''
-    expect(section('light')).toMatch(/TV label: earned\. Frame time with the CPU slowed 4×: median \d+(\.\d)? ms, 95th percentile \d+(\.\d)? ms \(\d+ frames a second over 18 s of play\)/)
+    expect(section('light')).toMatch(/TV label: earned\. Frame time with the CPU slowed 4×: median \d+(\.\d)? ms, 95th percentile \d+(\.\d)? ms \(\d+ drawn frames a second over 18 s of play\)/)
     expect(section('heavy')).toMatch(/TV label: not earned\. The game still passes and is published/)
-    expect(section('heavy')).toMatch(/- it runs too slowly for a TV: with the CPU slowed 4×.*it averaged \d+ frames a second over 18 s of play, and the app calls a game slow under 24/)
+    expect(section('heavy')).toMatch(/- it runs too slowly for a TV: with the CPU slowed 4×.*it averaged \d+ drawn frames a second over 18 s of play, and the app calls a game slow under 24/)
     expect(section('heavy')).toMatch(/Frame time with the CPU slowed 4×: median \d+(\.\d)? ms, 95th percentile \d+(\.\d)? ms/)
     expect(section('heavy')).not.toMatch(/bars|too small|Back on the remote|runtime files are from before/)
     // Between the build and publish stages: the result, the frame times and whether they were judged
