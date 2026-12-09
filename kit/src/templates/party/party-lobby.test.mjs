@@ -11,10 +11,11 @@ import { brand } from '../../config.mjs'
 const dir = join(import.meta.dirname, '../../../dist/party-lobby-test')
 mkdirSync(dir, { recursive: true })
 const fill = (text) => text.replaceAll('{{SLUG}}', brand.slug).replaceAll('{{BRAND}}', brand.name)
-for (const [group, name] of [['party', 'party-lobby.js'], ['party', 'qr.js'], ['shared', 'prompts.js'], ['shared', 'input.js']]) {
+for (const [group, name] of [['party', 'party-lobby.js'], ['party', 'qr.js'], ['shared', 'prompts.js'], ['shared', 'input.js'], ['shared', 'ui.js'], ['shared', 'ui-templates.js'], ['shared', 'fonts.js']]) {
   writeFileSync(join(dir, name), fill(readFileSync(join(import.meta.dirname, '..', group, name), 'utf8')))
 }
-const { createPartyLobby } = await import(/* @vite-ignore */ join(dir, 'party-lobby.js'))
+const { createPartyLobby, drawJoinBadge } = await import(/* @vite-ignore */ join(dir, 'party-lobby.js'))
+const { createTheme, createUI } = await import(/* @vite-ignore */ join(dir, 'ui.js'))
 
 /** A canvas context that accepts every call and measures text at 12 px a character. */
 function stubContext() {
@@ -138,5 +139,82 @@ describe('party-lobby.js', () => {
     input.mode = 'touch'
     tap(input, { x: 600, y: 300, w: 0, h: 0 })
     expect(lobby.update()).toBe(null)
+  })
+})
+
+describe('party-lobby.js: the game’s look', () => {
+  /** A context that draws nothing and remembers each word it wrote, in what font and colour, and each fill. */
+  function recorder() {
+    const words = []
+    const fills = []
+    const state = {
+      measureText: (text) => ({ width: String(text).length * 12 }),
+      createRadialGradient: () => ({ addColorStop() {} }),
+      createLinearGradient: () => ({ addColorStop() {} }),
+      fillText: (text) => words.push({ text, font: state.font, color: state.fillStyle }),
+      fillRect: () => fills.push(state.fillStyle),
+      fill: () => fills.push(state.fillStyle)
+    }
+    const ctx = new Proxy(state, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) })
+    return { ctx, words, fills, word: (text) => words.find((w) => w.text === text) }
+  }
+  // A cozy theme made for light cards: dark text, on a dark ground.
+  const cozy = createTheme({ ground: '#1d1a2a', surface: '#f3e8d2', text: '#2b2233', muted: '#6d6270', accent: '#c0532b', onAccent: '#fff6ea' })
+  const uiFor = (template, theme) => createUI({ fit: { w: 1280, h: 800 }, input: fakeInput(), settings: { data: {} }, template, theme, name: 'Test Party' })
+  const drawLobby = (options) => {
+    const lobby = createPartyLobby(fakeParty({ players: [phone] }), fakeInput(), { title: 'Test Party', ...options })
+    const out = recorder()
+    lobby.open()
+    lobby.draw(out.ctx, 1280, 800)
+    return out
+  }
+
+  it('wears the ui’s theme and template: its colours, its fonts, and words that read on its ground', () => {
+    const ui = uiFor('storybook', cozy)
+    const { word, fills } = drawLobby({ ui })
+    expect(word('Test Party').font).toMatch(/Georgia/) // storybook's serif title
+    expect(word('Test Party').color).toBe(ui.readable(cozy.text, cozy.ground))
+    expect(word('Test Party').color).not.toBe(cozy.text) // dark text would vanish on the dark ground
+    expect(word('Start').font).toMatch(/IBM Plex Sans/)
+    expect(word('Start').color).toBe(cozy.onAccent)
+    expect(fills).toContain(cozy.ground)
+    expect(fills).toContain(cozy.accent)
+    // The cards: not the theme's light paper, which the words (light, for the dark ground) wouldn't show on.
+    expect(fills).not.toContain(cozy.surface)
+    expect(fills.some((f) => /^rgba\(246,241,231,0\.05\)$/.test(f))).toBe(true)
+    const party = drawLobby({ ui: uiFor('party', createTheme({ surface: '#271a58', accent: '#ffcc33' })) })
+    expect(party.fills).toContain('#271a58') // a theme whose words read on its cards keeps them
+  })
+
+  it('takes a theme on its own, without a ui', () => {
+    const { word, fills } = drawLobby({ theme: createTheme({ accent: '#33cc99', display: 'Baloo 2' }) })
+    expect(word('Test Party').font).toMatch(/"Baloo 2"/)
+    expect(fills).toContain('#33cc99')
+  })
+
+  it('still takes its old options, over anything the theme says', () => {
+    const { word, fills } = drawLobby({ ui: uiFor('storybook', cozy), accent: '#00ff00', ink: '#ffffff', font: 'Comic Sans MS' })
+    expect(word('Test Party').font).toMatch(/Comic Sans MS/)
+    expect(word('Test Party').color).toBe('#ffffff')
+    expect(fills).toContain('#00ff00')
+    expect(fills).not.toContain(cozy.accent)
+  })
+
+  it('looks as it always did with no ui, theme or options', () => {
+    const { word, fills } = drawLobby({})
+    expect(word('Test Party').font).toBe('800 56px system-ui, sans-serif')
+    expect(word('Test Party').color).toBe('#eef0f5')
+    expect(fills).toContain('#0d0f14')
+    expect(fills).toContain('#ffb547')
+  })
+
+  it('draws the join badge in the same look', () => {
+    const party = fakeParty({ players: [phone] })
+    const ui = uiFor('party', createTheme({ accent: '#ff3fa4' }))
+    const out = recorder()
+    drawJoinBadge(out.ctx, party, 32, 700, { ui })
+    expect(out.word('A')?.color).toBe('#ff3fa4') // the code, a letter at a time
+    expect(out.word('Join with code').font).toMatch(/IBM Plex Sans/)
+    expect(out.fills[0]).toMatch(/^rgba\(13,15,20,0\.78\)$/) // the kit's ground, see-through
   })
 })

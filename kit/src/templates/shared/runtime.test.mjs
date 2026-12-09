@@ -866,3 +866,348 @@ describe('ui.js: the standard screens', () => {
     HTMLCanvasElement.prototype.getContext = getContext
   })
 })
+
+describe('ui.js: menu templates', async () => {
+  const { createUI, createTheme } = await load('ui.js', 'templates')
+  const { createMenu, QUIT_TO_LIBRARY } = await load('menu.js', 'templates')
+  const TEMPLATES = ['console', 'marquee', 'storybook', 'party', 'cinematic', 'zen']
+  const SHAPES = {
+    wide: { w: 1280, h: 800, safe: { top: 0, right: 0, bottom: 0, left: 0 } },
+    'wide, notched': { w: 1422, h: 800, safe: { top: 24, right: 60, bottom: 20, left: 60 } },
+    'wide, large text': { w: 1280, h: 800, safe: { top: 0, right: 0, bottom: 0, left: 0 }, textScale: 1.3 },
+    tall: { w: 800, h: 1600, safe: { top: 48, right: 0, bottom: 34, left: 0 } },
+    'tall phone': { w: 800, h: 1733, safe: { top: 60, right: 0, bottom: 40, left: 0 }, minText: 32 }
+  }
+
+  /** A canvas that draws nothing and remembers the calls it was asked for (text measures 10px a letter at 20px). */
+  const recorder = () => {
+    const calls = []
+    const stub = new Proxy(function () {}, { get: (t, k) => (k === 'width' ? 100 : stub), apply: () => stub })
+    const state = {
+      measureText(s) {
+        const size = Number(/(\d+)px/.exec(state.font ?? '')?.[1] ?? 20)
+        return { width: String(s).length * size * 0.5 }
+      }
+    }
+    const ctx = new Proxy(state, {
+      get: (t, k) => {
+        if (k in t) return t[k]
+        if (['fillRect', 'drawImage', 'fillText', 'roundRect'].includes(k)) return (...args) => calls.push({ op: k, args, fillStyle: t.fillStyle })
+        return stub
+      },
+      set: (t, k, v) => ((t[k] = v), true)
+    })
+    return { ctx, calls }
+  }
+
+  const withCanvas = (fn) => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} })
+    try {
+      return fn()
+    } finally {
+      HTMLCanvasElement.prototype.getContext = getContext
+    }
+  }
+
+  const makeUI = (template, shape, extra = {}) =>
+    createUI({
+      fit: { w: shape.w, h: shape.h, safe: shape.safe },
+      input: { mode: 'gamepad', label: (b) => b.toUpperCase() },
+      settings: { data: { textScale: shape.textScale ?? 1 } },
+      minText: shape.minText ?? 0,
+      template,
+      name: 'Lantern Keeper',
+      tagline: 'Keep the light alive through the long night.',
+      ...extra
+    })
+
+  /** The menus a game puts on each screen, inside the launcher (so Quit to library is there too). */
+  const menus = () => {
+    globalThis[brand.slug] = { quit: () => {} }
+    const made = {
+      title: createMenu(
+        [
+          { id: 'play', label: 'Play', description: 'Thirty seconds on the clock.' },
+          { id: 'levels', label: 'Choose a level' },
+          { id: 'daily', label: 'Daily puzzle' },
+          { id: 'settings', label: 'Settings', secondary: true }
+        ],
+        { style: 'console' }
+      ),
+      pause: createMenu(
+        [
+          { id: 'resume', label: 'Resume' },
+          { id: 'restart', label: 'Restart' },
+          { id: 'settings', label: 'Settings' },
+          { id: 'title', label: 'Quit to title' }
+        ],
+        { style: 'console' }
+      ),
+      results: createMenu(
+        [
+          { id: 'again', label: 'Play again' },
+          { id: 'levels', label: 'Choose a level', button: 'b' }
+        ],
+        { style: 'console', direction: 'row' }
+      )
+    }
+    delete globalThis[brand.slug]
+    return made
+  }
+
+  const draw = (ui, ctx, screen, menu) => {
+    if (screen === 'title') ui.title(ctx, { menu, status: { text: 'Ready', detail: 'Best 340' } })
+    if (screen === 'pause') ui.pause(ctx, { menu, title: 'Level 3', stats: [{ label: 'Score', value: 340 }, { label: 'Time', value: '1:02' }] })
+    if (screen === 'results')
+      ui.results(ctx, { menu, score: 412, badge: 'New best', line: '72 more than your best run.', stats: [{ label: 'Orbs', value: 41 }, { label: 'Streak', value: 9, accent: true }] })
+  }
+  const rects = (menu) => menu.items.map((_, i) => menu.rect(i))
+
+  for (const template of TEMPLATES) {
+    describe(template, () => {
+      for (const [shapeName, shape] of Object.entries(SHAPES)) {
+        for (const screen of ['title', 'pause', 'results']) {
+          it(`keeps the ${screen} menu inside the safe area, ${shapeName}, and never moves an item when the focus does`, () =>
+            withCanvas(() => {
+              const ui = makeUI(template, shape)
+              const { ctx } = recorder()
+              const menu = menus()[screen]
+              draw(ui, ctx, screen, menu) // the first frame measures the buttons
+              draw(ui, ctx, screen, menu)
+              const first = rects(menu)
+              const { top, right, bottom } = shape.safe
+              // The console's pause panel stands against the screen's edge, its rows with it; their words start well inside.
+              const left = template === 'console' && screen === 'pause' ? 0 : shape.safe.left
+              first.forEach((r, i) => {
+                const where = `${menu.items[i].label} at ${JSON.stringify(r)}`
+                expect(r.x, where).toBeGreaterThanOrEqual(left)
+                expect(r.y, where).toBeGreaterThanOrEqual(top)
+                expect(r.x + r.w, where).toBeLessThanOrEqual(shape.w - right)
+                expect(r.y + r.h, where).toBeLessThanOrEqual(shape.h - bottom)
+              })
+              // No two items overlap.
+              first.forEach((a, i) =>
+                first.slice(i + 1).forEach((b) => expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${JSON.stringify(a)} ${JSON.stringify(b)}`).toBe(true))
+              )
+              for (const it of menu.items) {
+                menu.select(it.id)
+                draw(ui, ctx, screen, menu)
+                expect(rects(menu)).toEqual(first)
+              }
+            }))
+        }
+      }
+
+      it('picks an item when it is tapped or clicked', () =>
+        withCanvas(() => {
+          const ui = makeUI(template, SHAPES.wide)
+          const { ctx } = recorder()
+          for (const screen of ['title', 'pause', 'results']) {
+            const menu = menus()[screen]
+            draw(ui, ctx, screen, menu)
+            draw(ui, ctx, screen, menu)
+            menu.items.forEach((item, i) => {
+              if (item.id === QUIT_TO_LIBRARY) return
+              const r = menu.rect(i)
+              const tap = fakeInput([], { mode: 'touch', pointer: { active: true, x: r.x + r.w / 2, y: r.y + r.h / 2, pressed: false, released: true } })
+              expect(menu.update(tap), `${screen}: ${item.label}`).toBe(item.id)
+            })
+          }
+        }))
+
+      it('keeps Resume, Restart, Settings, Quit to title and Quit to library on the pause screen, in that order', () =>
+        withCanvas(() => {
+          const ui = makeUI(template, SHAPES.wide)
+          const menu = menus().pause
+          draw(ui, recorder().ctx, 'pause', menu)
+          expect(menu.items.map((i) => i.label)).toEqual(['Resume', 'Restart', 'Settings', 'Quit to title', 'Quit to library'])
+        }))
+    })
+  }
+
+  it('moves between party tiles in all four directions, and down to the smaller items under them', () =>
+    withCanvas(() => {
+      const ui = makeUI('party', SHAPES.wide)
+      const menu = menus().title
+      draw(ui, recorder().ctx, 'title', menu)
+      const go = (navX, navY) => {
+        menu.update(fakeInput([], { navX, navY }))
+        return menu.selected.id
+      }
+      // play        levels
+      // daily
+      // [settings]  [quit to library]
+      expect(menu.selected.id).toBe('play')
+      expect(go(1, 0)).toBe('levels')
+      expect(go(-1, 0)).toBe('play')
+      expect(go(0, 1)).toBe('daily')
+      expect(go(0, 1)).toBe('settings')
+      expect(go(0, -1)).toBe('daily')
+      expect(go(0, -1)).toBe('play')
+      // Past an edge it wraps round in the same line.
+      expect(go(-1, 0)).toBe('levels')
+      expect(go(0, -1)).toBe(QUIT_TO_LIBRARY)
+      const r = (id) => menu.rect(menu.items.findIndex((i) => i.id === id))
+      expect(r('levels').y).toBe(r('play').y)
+      expect(r('daily').x).toBe(r('play').x)
+      expect(r('settings').y).toBeGreaterThan(r('daily').y + r('daily').h)
+    }))
+
+  it('moves along a row of buttons with left and right, and stays put on up and down', () =>
+    withCanvas(() => {
+      for (const template of ['marquee', 'storybook', 'party', 'cinematic', 'zen']) {
+        const ui = makeUI(template, SHAPES.wide)
+        const menu = menus().results
+        draw(ui, recorder().ctx, 'results', menu)
+        draw(ui, recorder().ctx, 'results', menu)
+        menu.update(fakeInput([], { navY: 1 }))
+        expect(menu.selected.id, template).toBe('again')
+        menu.update(fakeInput([], { navX: 1 }))
+        expect(menu.selected.id, template).toBe('levels')
+        menu.update(fakeInput([], { navX: 1 }))
+        expect(menu.selected.id, template).toBe('again') // wraps
+      }
+    }))
+
+  it('draws exactly the same with a template ejected into the game as with the kit’s own', async () => {
+    const { ejectedMenus } = await import('../../eject.mjs')
+    for (const template of TEMPLATES) {
+      writeFileSync(join(dir, `menus-${template}.js`), ejectedMenus(template))
+      const { menus: own } = await load(`menus-${template}.js`)
+      for (const shape of [SHAPES.wide, SHAPES.tall]) {
+        for (const screen of ['title', 'pause', 'results']) {
+          const calls = (t) =>
+            withCanvas(() => {
+              const { ctx, calls } = recorder()
+              const ui = makeUI(t, shape)
+              const menu = menus()[screen]
+              draw(ui, ctx, screen, menu)
+              draw(ui, ctx, screen, menu)
+              return { calls: JSON.stringify(calls), rects: rects(menu) }
+            })
+          const kit = calls(template)
+          expect(kit.calls.length, `${template} ${screen}`).toBeGreaterThan(100)
+          expect(calls(own), `${template} ${screen}`).toEqual(kit)
+        }
+      }
+    }
+  })
+
+  it('takes a template of the game’s own, and uses the console for any screen it leaves out', () =>
+    withCanvas(() => {
+      const seen = []
+      const own = { name: 'tidy', title: (ctx, opts, ui) => seen.push(['title', opts.title, opts.subtitle, ui.template]) }
+      const ui = makeUI(own, SHAPES.wide)
+      const { ctx } = recorder()
+      ui.title(ctx, {})
+      expect(seen).toEqual([['title', 'Lantern Keeper', 'Keep the light alive through the long night.', 'tidy']])
+      const menu = menus().pause
+      ui.pause(ctx, { menu })
+      expect(menu.rect(0).x).toBe(0) // the console's side panel
+    }))
+
+  it('says which templates there are when asked for one that isn’t', () => {
+    expect(() => makeUI('baroque', SHAPES.wide)).toThrow(/console, marquee, storybook, party, cinematic, zen/)
+  })
+
+  it('takes radius, panel, texture and focus mark from the theme, and the template’s own when the theme leaves them out', () => {
+    expect(makeUI('storybook', SHAPES.wide).look).toEqual({ radius: 18, panel: 'paper', texture: 'paper', focus: 'soft' })
+    expect(makeUI('marquee', SHAPES.wide).look).toEqual({ radius: 0, panel: 'flat', texture: 'scanline', focus: 'bar' })
+    expect(makeUI('party', SHAPES.wide).look.focus).toBe('ring')
+    expect(makeUI('zen', SHAPES.wide).look.focus).toBe('line')
+    const theme = createTheme({ radius: 8, panel: 'glass', texture: 'none', focus: 'ring' })
+    for (const template of TEMPLATES) expect(makeUI(template, SHAPES.wide, { theme }).look).toEqual({ radius: 8, panel: 'glass', texture: 'none', focus: 'ring' })
+  })
+
+  it('draws a bar focus as a soft fill once the theme rounds the corners (an accent bar never bends round one)', () => {
+    expect(makeUI('console', SHAPES.wide, { theme: createTheme({ radius: 12 }) }).look.focus).toBe('soft')
+    expect(makeUI('cinematic', SHAPES.wide, { theme: createTheme({ radius: 6 }) }).look.focus).toBe('soft')
+    expect(makeUI('console', SHAPES.wide).look.focus).toBe('bar')
+  })
+
+  it('draws the theme’s logo in place of the game’s name on the title, and words for any other title', () =>
+    withCanvas(() => {
+      const logo = { width: 400, height: 120 }
+      for (const template of TEMPLATES) {
+        const ui = makeUI(template, SHAPES.wide, { theme: createTheme({ logo }) })
+        const title = recorder()
+        ui.title(title.ctx, { menu: menus().title })
+        const drawn = title.calls.filter((c) => c.op === 'drawImage' && c.args[0] === logo)
+        expect(drawn.length, template).toBe(1)
+        const [, x, , w, h] = drawn[0].args
+        expect(w / h).toBeCloseTo(400 / 120)
+        expect(x).toBeGreaterThanOrEqual(0)
+        expect(x + w).toBeLessThanOrEqual(1280)
+        expect(title.calls.some((c) => c.op === 'fillText' && c.args[0] === 'Lantern Keeper'), template).toBe(false)
+        const pause = recorder()
+        ui.pause(pause.ctx, { menu: menus().pause, title: 'Level 3' })
+        expect(pause.calls.some((c) => c.op === 'drawImage'), template).toBe(false)
+      }
+    }))
+
+  describe('the settings screen', async () => {
+    const { createSettings } = await load('save.js', 'templates')
+    const { createSettingsScreen } = await load('settings.js', 'templates')
+    /** Draw the settings in `template`: once with the sections focused, once inside a section. */
+    const drawSettings = (template, shape, extra = {}) => {
+      const ui = makeUI(template, shape, extra)
+      const screen = createSettingsScreen({ settings: createSettings('demo'), style: 'console', name: 'Lantern Keeper' })
+      const sections = recorder()
+      screen.draw(sections.ctx, { ui })
+      screen.update(fakeInput(['a']))
+      const rows = recorder()
+      screen.draw(rows.ctx, { ui })
+      return { ui, sections: sections.calls, rows: rows.calls }
+    }
+    const accentBars = (ui, calls) => calls.filter((c) => c.op === 'fillRect' && c.fillStyle === ui.theme.accent && c.args[2] <= 8 && c.args[3] > 8)
+
+    it('marks the focused section and row with the console’s straight accent bar', () =>
+      withCanvas(() => {
+        const { ui, sections, rows } = drawSettings('console', SHAPES.wide)
+        expect(accentBars(ui, sections)).toHaveLength(1)
+        expect(accentBars(ui, rows)).toHaveLength(1)
+      }))
+
+    for (const template of ['storybook', 'party'])
+      it(`draws ${template}’s rounded panel and rounded focus, with no accent bar anywhere`, () =>
+        withCanvas(() => {
+          for (const shape of [SHAPES.wide, SHAPES.tall]) {
+            const { ui, sections, rows } = drawSettings(template, shape)
+            expect(accentBars(ui, [...sections, ...rows])).toEqual([])
+            expect(rows.some((c) => c.op === 'roundRect' && c.args[4] === ui.look.radius && c.args[2] > 400)).toBe(true) // the panel
+            // The focused row: a rounded mark inside it, in from its edges.
+            expect(rows.some((c) => c.op === 'roundRect' && c.args[4] > 0 && c.args[2] > 300 && c.args[3] >= 60)).toBe(true)
+          }
+        }))
+
+    it('marks zen’s focus with a straight line under the entry', () =>
+      withCanvas(() => {
+        const { ui, rows } = drawSettings('zen', SHAPES.wide)
+        expect(accentBars(ui, rows)).toEqual([])
+        expect(rows.some((c) => c.op === 'fillRect' && c.fillStyle === ui.theme.accent && c.args[3] === 3 && c.args[2] > 200)).toBe(true)
+      }))
+
+    it('wears the theme’s colours and the template’s fonts', () =>
+      withCanvas(() => {
+        const theme = createTheme({ accent: '#7ad3ff', ground: '#10161c' })
+        const { ui, rows } = drawSettings('storybook', SHAPES.wide, { theme })
+        expect(rows.some((c) => c.op === 'fillRect' && c.fillStyle === '#10161c')).toBe(true)
+        expect(ui.font('display', 700, 56)).toMatch(/Georgia/)
+      }))
+  })
+
+  it('never marks focus with a bar on a rounded item', () =>
+    withCanvas(() => {
+      for (const template of ['storybook', 'party']) {
+        const ui = makeUI(template, SHAPES.wide)
+        for (const screen of ['title', 'pause', 'results']) {
+          const { ctx, calls } = recorder()
+          const menu = menus()[screen]
+          draw(ui, ctx, screen, menu)
+          const bars = calls.filter((c) => c.op === 'fillRect' && c.fillStyle === ui.theme.accent && Math.min(c.args[2], c.args[3]) <= 8)
+          expect(bars, `${template} ${screen}`).toEqual([])
+        }
+      }
+    }))
+})

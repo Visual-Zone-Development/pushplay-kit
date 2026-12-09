@@ -68,11 +68,41 @@ A skill that is a catalogue (as `art-styles` is, with one style sheet per look) 
 - A sheet names where its techniques came from, with links. Take techniques from other people's skills and write-ups; copy no code or text without checking the licence.
 - `external.md` lists other people's skills as optional further reading. A skill may suggest one to the user; it never installs one unasked.
 
+## Lessons from making games
+
+Work on a game often teaches something the skills here didn't say: a number that had to be found by tuning, a
+pitfall that cost several tries, a skill that was wrong. Such a lesson comes back here as a pull request, and
+earns its place only if it passes all three:
+
+- **It would have changed what an agent did.** A number, a technique, a pitfall, an order of steps or a check:
+  not something any careful agent already does, and not already in a skill (search first: if a skill says it,
+  there is nothing to add; if a skill says the opposite, fixing it *is* the lesson).
+- **It holds beyond the game it came from.** Another game of the same kind (any game, 2D or 3D, an engine, a
+  genre, an art style) would hit it too. Write the principle, not the instance: leave out the source's names, roles
+  and setting, and keep one of its numbers only as a starting point, with its condition.
+- **It held in the game.** A test, a render, a playtest or the user's verdict showed it, not a guess.
+
+Where it goes, first match wins:
+
+| The lesson holds for | It goes in |
+|---|---|
+| Any game, on one topic | That topic's craft skill (`game-feel`, `camera`, `enemy-ai`, `game-ui`…), at the step where an agent needs it. Only 2D or only 3D: under the skill's 2D or 3D heading, adding one if it has none |
+| One engine or tool | That stack skill (`canvas2d-assets`, `threejs-models`, `character-models`, `babylonjs-scenes`, `blender-models`) |
+| One genre | *Lessons* in its sheet in the `genres` skill; a genre with no sheet gets one from the template |
+| One art style | Its sheet in the `art-styles` skill |
+| Only games on PushPlay's runtime files | The `pushplay` plugin: the skill's page in `pushplay-runtime/references/craft/`, or `pushplay-rules` |
+| Only that game | Nowhere here: it belongs in the game's own docs |
+
+Write it to the rules above: change an existing line before adding a section, say the condition a number was
+measured under, and keep it engine-neutral in a craft skill. A new skill only when the lessons clearly fit no
+existing one; the pull request says why. Never name the game a lesson came from or copy its code: games can be
+private and this repo is not.
+
 ## Extra rules for `pushplay`
 
 - **The plugin is optional.** What PushPlay requires of a game is written in `docs/pushplay-build.md`, for people with no agent. A skill can explain more and do the work, but a requirement that exists only in a skill is a bug.
 - **A game repo holds only the game:** its files, `pushplay.json`, its art and one workflow file. No skill tells an agent to add anything else for PushPlay's sake: no `AGENTS.md`, no kit folder, no npm scripts, no skills.
-- **One command.** Everything runs through `pushplay <command>` (`check`, `dev`, `controllers`, `new-game`, `setup`, `art`, `art-shots`, `update-runtime`, `promote`, `where`), which the `pushplay-rules` skill defines as `node <skill-dir>/scripts/pushplay.mjs`. Other skills say once, near the top, "`pushplay` is the command the `pushplay-rules` skill gives you", and then just write the command. Never `npm run check` and the like: game repos have no such scripts.
+- **One command.** Everything runs through `pushplay <command>` (`check`, `dev`, `controllers`, `new-game`, `setup`, `art`, `art-shots`, `screenshots`, `update-runtime`, `menus`, `eject-menus`, `promote`, `where`), which the `pushplay-rules` skill defines as `node <skill-dir>/scripts/pushplay.mjs`. Other skills say once, near the top, "`pushplay` is the command the `pushplay-rules` skill gives you", and then just write the command. Never `npm run check` and the like: game repos have no such scripts.
 - **Rules live in `pushplay-rules`.** Other skills start with "Follow the `pushplay-rules` skill" and link to its reference files for detail.
 - **Any kind of game.** PushPlay takes engine exports and native builds as well as JavaScript. A skill that only applies to JavaScript games built on the runtime files says so at the top, and says what to do otherwise.
 - **PushPlay must not change a game's normal release.** Where a skill adds something for the launcher (an exit item, no analytics, a key that is reserved), it shows how to keep it out of the normal release: `if (window.pushplay)` in a web game, `PUSHPLAY=1` in a native one, `PUSHPLAY_BUILD=1` at build time.

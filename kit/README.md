@@ -1,6 +1,6 @@
 # Build kit
 
-The tools that build, check and publish games: `check.mjs` (validate, build, play headlessly, render art), `ci.mjs` (the same on GitHub Actions, then publish), `new-game.mjs`, `dev.mjs`, `promote.mjs`, `update-runtime.mjs` and the art tools, plus the runtime files a JavaScript game imports (`src/templates/shared/`: `input.js`, `menu.js`, `fit.js`, `audio.js`, `save.js`, `settings.js`, `prompts.js`, `touch.js`; `src/templates/online/`: `net.js`, `lobby.js`; `src/templates/party/`, including the shared phone layouts and `phone-pads.js`), and `controllers.mjs`, the gallery of phone layouts. This folder is its source.
+The tools that build, check and publish games: `check.mjs` (validate, build, play headlessly, render art), `ci.mjs` (the same on GitHub Actions, then publish), `new-game.mjs`, `dev.mjs`, `promote.mjs`, `update-runtime.mjs` and the art tools (`art/`: `art`, `art-shots`, and `screenshots`, which plays a game from its shot list), plus the runtime files a JavaScript game imports (`src/templates/shared/`: `input.js`, `menu.js`, `fit.js`, `audio.js`, `save.js`, `settings.js`, `prompts.js`, `touch.js`; `src/templates/online/`: `net.js`, `lobby.js`; `src/templates/party/`, including the shared phone layouts and `phone-pads.js`), and `controllers.mjs`, the gallery of phone layouts. This folder is its source.
 
 **The kit is never copied into a game repo.** A game repo keeps one small workflow file (`src/workflow.yml`) that calls the shared build (`src/build.yml`), and the kit runs against the repo from outside it: `KIT_REPO_ROOT` (or the working directory) is the repo, and its scratch files go to `KIT_WORK_DIR` (by default a folder under the system's temp folder), so nothing it does leaves a file in the repo.
 
@@ -51,13 +51,53 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
-## v42: more fonts for covers, a game's own font, and an error for a font that isn't there
+## v50: more fonts for covers, a game's own font, and an error for a font that isn't there
 
 - `ART_FONTS` (`src/config.mjs`) goes from 5 families to 23, grouped by the kind of game they suit (cartoon, sci-fi, military, horror, fantasy, retro, serif, brush, condensed). Each is a pinned `@fontsource` package under the SIL Open Font License; `src/art/FONT-LICENSES.md` lists every copyright, and a test fails for a font added without a line there or under another licence. Only the Latin woff2 files of the listed weights are served (about 0.6 MB in all).
 - Art may bring its own font: an `@font-face` in the SVG or HTML file that points at a font file in the game's repo. It always loaded; it is now documented and checked.
 - New check, `src/art/fonts.mjs`: after the art's fonts load, each piece of text is judged by the first family it names. One that is neither bundled nor loaded from the file's own `@font-face` fails the build (✗) with the art file, the font and the bundled list; before, it was silently drawn in a fallback font. Text that names no font or a generic one is left alone. `art-shots` prints the same lines.
 - `pipeline.mjs` and `art/shots.mjs` share one `fontFaces()`, so the build and `art-shots` can't drift.
 - Games: a cover or hero that names a font the kit never had (`Impact`, `Arial`) now fails its next build. Switch to a bundled font or add the font file.
+
+## v48: `update-runtime` takes game ids and `--help`
+
+- `update-runtime [id ...]` refreshes only the named games, as `check` and `dev` take ids; with none it updates every game, as before, and its last line names the games it updated. An id that isn't a game is an error that lists the games (the same helper as `check`, `gamesNamed` in `repo.mjs`).
+- `--help` / `-h` prints the usage and the games it would touch, and changes nothing; any other option is an error that changes nothing. Before, it ignored every argument and updated every game, `--help` included.
+
+## v47: menu templates
+
+- New runtime file `ui-templates.js` (in `RUNTIME_FILES`, so `update-runtime` brings it to every game). `createUI({ template })` takes `'console'` (the standard look, still the default), `'marquee'`, `'storybook'`, `'party'`, `'cinematic'` or `'zen'`, or a template object of the game's own (`{ title, pause, results }`, each `(ctx, opts, ui)`; any it leaves out are the console's). Each template lays out the title, the pause screen and the results, wide and tall, from the game's theme. The design: https://claude.ai/artifact/BoeXbYtJqYfnt44fiuTrKQ
+- `ui.js` (v47): the theme takes `logo` (an image or a function, drawn in place of the game's name), `radius`, `panel` (`flat` | `paper` | `glass`), `texture` (`grain` | `paper` | `scanline` | `none`) and `focus`, how a list marks its focused entry (`bar` | `soft` | `ring` | `line`; a `bar` on a rounded look is drawn `soft`, so an accent bar never bends round a corner); left out, each template uses its own. New helpers for templates: `ui.look`, `ui.radius()`, `ui.tall()`, `ui.safe()`, `ui.texture()`, `ui.panel()`, `ui.focusMark()`, `ui.name()`, `ui.usesLogo()`, `ui.defaultArt()`, `ui.readable()`, `ui.family()`, and `ui.status()` takes colours. The console's screens are unchanged.
+- `menu.js` (v47): `menu.place({ ..., look })` gives a menu a template's look: the look says where each item sits and draws it, the menu still does every input. Its `nav` is `'list'` (as before), or `'row'` / `'grid'`, which move to the nearest item in each of the four directions (the Party tiles). New `menu.hovered`, `menu.row`, `menu.contentWidth`. A row of buttons (`direction: 'row'`) keeps its width whichever button is focused: the focused one no longer pushes the others along.
+- `settings.js` (v47): the settings screen wears the ui's template and theme: its panel, corner radius, texture and focus mark, and words on the ground that stay readable (a theme of dark text for light cards). The console's is unchanged.
+- `lobby.js` and `party-lobby.js` (v47) take `ui` (the game's `createUI`) or `theme`: the theme's colours and logo, the template's fonts. Their old options (`accent`, `ink`, `quiet`, `panel`, `font`) still work and win; with none of them, they look as before. `drawJoinBadge` takes `{ ui }` too. The online and party starters pass `ui`.
+- `new-game --menus <template>` picks the starter's template; without it, `pickTemplate` (`menu-templates.mjs`) suggests one from what the game is (everyone on one screen: party; then its look and mood tags; then its genre; else the console). `pushplay menus [id]` says which template a game uses and which its `pushplay.json` suggests, and why. `pushplay eject-menus <template> [id]` writes the template's drawing code into the game's own `menus.js` and points `createUI` at it, for a game that wants to change its menus freely; `update-runtime` leaves that file alone.
+
+## v46: a re-run publishes, and a slow 3D game gets time to start its online match
+
+- **A re-run of a failed build now publishes.** The build job uploads its results with `overwrite: true`. Before, a run whose first attempt failed kept that attempt's results beside the re-run's, and the publish job downloaded the failed ones: the re-run's build was green and its publish said "✗ failed", every time, until a fresh run was started.
+- **The two-copy online check waits longer where it has to** (`NET_START_MS`, `NET_STATE_MS` in `config.mjs`): once both copies are in a room, the host gets 30 s to start the match (was 10), and the second copy 10 s more for the first game state (was none, after the 3 s of play). A 3D game on a CI runner's software renderer draws a few frames a second with two copies open, and failed one build in three on builds that then passed unchanged. The waits end as soon as the copies meet, so a game that works is checked as fast as before, and one that never meets fails as before.
+
+## v45: What's new is written in pushplay.json
+
+- What's new comes from the manifest's new `whatsNew`, one line per version (`{ "1.4.0": "…" }`, ADR 0028): the index entry's `notes` is the line for the manifest's `version` (`whatsNewLine` in `whats-new.mjs`), and a game without one gets no `notes`. Git isn't read any more (kit 43 took the commit subject and kit 44 a merge's pull request title; `release-note.mjs` is gone): commit messages are written for developers, and every push made one.
+- The check (`whatsNewAdvice`): a game with a `version` but no line for it gets a ⚠ and "What's new" on its list before sharing; a line that names a file, says WIP, TODO or FIXME, names an issue (`#12`), is a merge message, is only a version number or is under 12 characters gets a ⚠ saying so. `manifest.schema.json` is copied again from the launcher (`whatsNew`: up to 500 characters a line, 20 versions). `howToPlay` and `whatsNew` join the fields a misspelt one is matched to.
+- `new-game` writes a starter line for its `0.1.0` ("The first playable version"), so a fresh game passes untouched and shows the format to follow with the next version.
+
+## v43: screenshots and a clip for the game page
+
+- The manifest's `art.screenshots` is the maker's now: up to 8 PNG, JPG or WebP pictures (`MAX_SHOTS`), and a new `art.clip`, one WebM of up to 15 s and 8 MB (`CLIP`, from `brand.json` `media`, a copy of the launcher's). New `howToPlay`: the game page's How to play lines. `manifest.schema.json`, `kit-index.schema.json` and `brand.json` are copied again from the launcher (`packages/shared`).
+- The check (`mediaProblems` in `repo.mjs`): more than 8 screenshots, one that isn't a picture or isn't there, a clip that isn't `.webm`, isn't there or is over 8 MB are ✗. A web game with no screenshots gets a ⚠ and "screenshots" on its list before sharing.
+- The build (`renderShot` in `pipeline.mjs`) fits each screenshot to exactly 1920×1200 (`SHOT`) as a JPEG (cover, centred), with a ⚠ when its shape is more than 2% off 16:10 (it is cropped) or it is smaller (it is scaled up), and copies the clip as it is. They are `__art/shot-N.jpg` and `__art/clip.webm` in the build, which the shipped manifest's `art.screenshots` and `art.clip` point at, and `<id>-shot-N.jpg` and `<id>-clip.webm` in the release, under the index keys `shot-1` … `shot-8` and `clip`. A static game's build leaves out their sources and `art/shots.json`. A game without screenshots of its own ships the controller pass's `__art/screenshot.png` as before, and every game still publishes `<id>-screenshot.png`.
+- The index entry gains `notes` (What's new: from v45 the manifest's `whatsNew` line for the version; before, a line from git) and `howToPlay` (the manifest's lines).
+- New command `screenshots` (`art/screenshots.mjs`, the shot list's format in `art/shot-list.mjs`): builds the game as the check does, plays each entry of `art/shots.json` in a fresh window at 1280×800 and 1.5× (so the PNG is 1920×1200) with the launcher's object and a controller the steps drive (`press`, `hold`, `stick`, `key`, `wait`, `snap`, `roll`), and saves `art/screenshots/<name>.png`; the entry with `record` is recorded with Playwright's screencast as `art/clip.webm` at 1280×800. Then it lists them in the manifest with `--yes` or when asked in a terminal, and otherwise prints what to add. The command line fetches the browser on its first run, as for `check`.
+- `buildFiles` (step 1 of `buildGame`) and `asInLauncher` (the launcher's object and the frame clock every played page gets) are exported for it. No runtime file changed.
+
+## v42: `update-runtime` for a TypeScript game
+
+- `update-runtime` finds a game whose code is in `src/` by the runtime files there, not only by `src/game.js`, so a game with a TypeScript entry (`src/main.ts`) gets its files refreshed where they are. A game with runtime files in its own folder is treated as before.
+- It gives a game phones when any source file under the code folder imports `phone-pads.js` (`.js`, `.mjs`, `.jsx`, `.ts` or `.tsx`, at any depth, as `./phone-pads.js` or `../phone-pads.js`), not only `game.js`.
+- No runtime file changed.
 
 ## v41: a phone layout shaped like a whole controller
 

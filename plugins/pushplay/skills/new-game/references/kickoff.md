@@ -13,7 +13,7 @@ Rules:
 
 | Topic | Ask | Typical options | Notes |
 |---|---|---|---|
-| **Concept / genre** | "What kind of game?" | 2–4 genre loops from genres.md (in the `game-design` skill's `references/`) that fit the idea | For a vague request ("make a fun game"), pitch **3 concepts** instead, each *familiar genre + one twist + theme*, each aimed at a different feel |
+| **Concept / genre** | "What kind of game?" | 2–4 genre loops from the `genres` skill's sheets that fit the idea | For a vague request ("make a fun game"), pitch **3 concepts** instead, each *familiar genre + one twist + theme*, each aimed at a different feel |
 | **2D or 3D** | "Flat 2D or 3D?" | 2D canvas (Recommended unless the idea needs depth) / 3D with three.js | 3D means `--vite` and the budgets in [3d.md](../../pushplay-runtime/references/3d.md) |
 | **Art style** | "What should it look like?" | styles from the `art-styles` skill's picker that suit 2D or 3D. 2D: lit vector, storybook gouache, comic halftone, watercolour, neon, pixel art. 3D: low-poly, toon, claymation, papercraft, voxel, retro 3D. Or the user's own reference | Preview the palette and mood |
 | **Players** | "Who's playing?" | Solo / local 2–4 on one screen / online 2–N, one device each / party on a TV with phones | See [multiplayer.md](../../pushplay-runtime/references/multiplayer.md) and [party.md](../../pushplay-runtime/references/party.md) for what plays well |
@@ -35,7 +35,7 @@ Follow-ups that replace a round-2 slot when they apply:
 - **Local multiplayer:** co-op or versus, shared camera or one screen arena.
 - **Phone:** one thumb or two (that mostly decides portrait vs landscape), stick and buttons or tap / swipe (`touch-controls` skill), and whether it should also play on the Deck (it must: ask what the controller form of each touch verb is).
 
-## Round 3: details (ask only what's still open, skip the round if nothing is)
+## Round 3: details (ask only what's still open, plus Menus)
 
 | Topic | Ask | Typical options |
 |---|---|---|
@@ -45,6 +45,7 @@ Follow-ups that replace a round-2 slot when they apply:
 | **Theme and name** | "Any setting or name in mind?" | 2–3 themes or names that fit; Other for their own |
 | **Progression** | "What keeps you coming back?" | Beat your best score / unlock characters or upgrades / new levels / daily challenge |
 | **Inputs** | only if the idea leans on aiming or dragging | Controller and keyboard only / also playable by mouse and touch (Recommended; required for a phone game) |
+| **Menus** (always ask, last) | "How should the menus look?" | The template the rule picks for this game (Recommended), 1–2 others that suit its look, and always **Draw our own** (start from a template and restyle it, or from scratch). The rule and the six templates are *Menu templates* in the `pushplay-rules` skill's [menus-and-exit.md](../../pushplay-rules/references/menus-and-exit.md); say in a few words what each looks like, and preview the layout if your question tool can |
 
 ## After the interview
 

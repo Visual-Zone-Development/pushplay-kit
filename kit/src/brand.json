@@ -25,6 +25,16 @@
       "height": 1080
     }
   },
+  "media": {
+    "screenshot": {
+      "width": 1920,
+      "height": 1200
+    },
+    "clip": {
+      "maxSeconds": 15,
+      "maxBytes": 8000000
+    }
+  },
   "topic": "pushplay-game",
   "domain": "pushplay.gg",
   "launcherRepo": "Visual-Zone-Development/pushplay",

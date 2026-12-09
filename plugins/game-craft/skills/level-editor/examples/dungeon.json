@@ -1,0 +1,166 @@
+{
+ "config": {
+  "title": "Crypt, floor 2",
+  "intro": "Paint walls, water and doors, drag the stairs, keys and enemies, and leave notes. Press Save when it shows what you want.",
+  "shape": "tiles",
+  "unit": "tile",
+  "bounds": {
+   "x0": 0,
+   "y0": 0,
+   "x1": 24,
+   "y1": 16
+  },
+  "snap": [
+   1,
+   0.5
+  ],
+  "kinds": [
+   {
+    "id": "wall",
+    "label": "Wall",
+    "tile": true,
+    "char": "#",
+    "colour": "#495057"
+   },
+   {
+    "id": "water",
+    "label": "Water",
+    "tile": true,
+    "char": "~",
+    "colour": "#4dabf7",
+    "solid": false
+   },
+   {
+    "id": "door",
+    "label": "Locked door",
+    "tile": true,
+    "char": "D",
+    "colour": "#a0522d"
+   },
+   {
+    "id": "stairs-up",
+    "label": "Stairs up",
+    "marker": true,
+    "symbol": "flag",
+    "colour": "#2b9348"
+   },
+   {
+    "id": "stairs-down",
+    "label": "Stairs down",
+    "marker": true,
+    "symbol": "square",
+    "colour": "#7209b7"
+   },
+   {
+    "id": "key",
+    "label": "Key",
+    "marker": true,
+    "symbol": "diamond",
+    "colour": "#f4c430",
+    "r": 0.35
+   },
+   {
+    "id": "skeleton",
+    "label": "Skeleton",
+    "marker": true,
+    "colour": "#d62828"
+   },
+   {
+    "id": "chest",
+    "label": "Chest",
+    "size": [
+     1,
+     1
+    ],
+    "colour": "#bc6c25",
+    "labelled": true
+   }
+  ],
+  "rules": {
+   "count": {
+    "stairs-up": [
+     1,
+     1
+    ],
+    "stairs-down": [
+     1,
+     1
+    ],
+    "key": [
+     0,
+     3
+    ]
+   },
+   "noOverlap": [
+    "chest"
+   ]
+  },
+  "keyHelp": "One stairs up and one down per floor; at most three keys."
+ },
+ "level": {
+  "rows": [
+   "########################",
+   "#......#.......#.......#",
+   "#......#.......#.......#",
+   "#......D.......#...~~..#",
+   "#......#.......#...~~..#",
+   "####.###.......####.####",
+   "#..............#.......#",
+   "#..............D.......#",
+   "#..............#.......#",
+   "####.########.##########",
+   "#.......#..............#",
+   "#.......#....~~~~......#",
+   "#.......#....~~~~......#",
+   "#..............~~......#",
+   "#.......#..............#",
+   "########################"
+  ],
+  "items": [
+   {
+    "kind": "stairs-up",
+    "x": 2.5,
+    "y": 2.5
+   },
+   {
+    "kind": "stairs-down",
+    "x": 21.5,
+    "y": 13.5
+   },
+   {
+    "kind": "key",
+    "x": 11.5,
+    "y": 3.5
+   },
+   {
+    "kind": "key",
+    "x": 3.5,
+    "y": 12.5
+   },
+   {
+    "kind": "skeleton",
+    "x": 10.5,
+    "y": 7.5
+   },
+   {
+    "kind": "skeleton",
+    "x": 19.5,
+    "y": 7.5
+   },
+   {
+    "kind": "skeleton",
+    "x": 17.5,
+    "y": 12.5
+   },
+   {
+    "kind": "chest",
+    "x0": 20,
+    "x1": 21,
+    "y0": 1,
+    "y1": 2,
+    "label": "healing potion"
+   }
+  ],
+  "notes": []
+ }
+}

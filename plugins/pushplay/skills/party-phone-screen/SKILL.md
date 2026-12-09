@@ -46,4 +46,4 @@ Drive the phone with a single `party.public.phase` value and switch the whole sc
 2. Reload one phone mid-round: it gets its seat and screen back.
 3. Every phase has a phone screen; no phone ever shows another player's secret.
 4. `pushplay check` (headless phones join, press a button on the shared layout if the game uses one, play and reconnect), fix every ✗.
-5. Bump `version`, update DESIGN.md (phase table, Changelog), commit (`<Name>: phone screen`) and push.
+5. Bump `version` and add its `whatsNew` line for players (`Your phone now shows your own screen`), update DESIGN.md (phase table, Changelog), commit (`<Name>: phone screen`) and push.

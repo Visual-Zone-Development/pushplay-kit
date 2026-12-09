@@ -23,8 +23,9 @@ Targets: a steady 16.7 ms frame; no hitch during play; no growth in memory over 
 | Cost | Usual fix |
 |---|---|
 | **Draw calls:** many separate objects, materials or state changes | batch: one atlas or shared material per group, instancing for repeated objects, merge static geometry; under ~150 draw calls on a handheld or phone |
-| **Overdraw and fill rate:** full-screen layers, alpha overlays, big soft particles, post-processing; cost grows with pixels, so worst on high-density phones and 4K TVs | fewer full-screen passes, smaller or fewer transparent layers, render below native resolution and scale up, cap the render scale |
-| **Redrawing what doesn't change** (static background, glows, text) | render once to a cached texture and draw that |
+| **Overdraw and fill rate:** full-screen layers, alpha overlays, big soft particles, post-processing; cost grows with pixels, so worst on high-density phones and 4K TVs | fewer full-screen passes, smaller or fewer transparent layers, render below native resolution and scale up, cap the render scale; trim the transparent margin around pre-rendered glow sprites, since a transparent pixel costs as much to draw as a visible one; drop grain and other cosmetic full-screen overlays on the lowest graphics setting |
+| **Redrawing what doesn't change** (static background, glows, text) | render once to a cached texture and draw that; again only when the screen size changes |
+| **Redrawing what changes slowly** (a far skyline, a starfield, a distant crowd) | cache it in its own texture and re-render that a few times a second (~6 Hz reads as smooth for far motion); put every moving part's step in the cache key, or it re-renders every frame |
 | **Per-frame allocation** (new objects, lists, closures, string building) | pool entities and particles, reuse lists, build HUD strings only when the value changes |
 | **Garbage-collection hitch** (a periodic long frame in a managed language) | the row above; rate-limit bulk creation such as sound voices |
 | **Unbounded lists** | hard caps (particles ≤ 300 alive), remove dead entities by swap-and-pop |
@@ -48,9 +49,13 @@ Targets: a steady 16.7 ms frame; no hitch during play; no growth in memory over 
 
 **Software renderers** (SwiftShader, llvmpipe) run many times slower than a GPU. Use them to compare before and after, never as the budget.
 
+**A canvas 2D game on a weak device pays for pixels, not script.** With the CPU slowed 4× (CDP `Emulation.setCPUThrottlingRate`, a stand-in for a TV box), the games' own code took 3–5 ms of a frame; the rest was drawing. When the profile looks like that, cut pixels: full-screen layers drawn every frame, images scaled on every draw, transparent sprite area. Measured that way, the rows below took a heavy 2D shooter's late swarm from 13 to 20 fps, a screen of a dozen small arcade games from 11 to 31–60 fps, and a party lobby from 6 to 34 fps.
+
 | Cost | Fix |
 |---|---|
 | Canvas: `shadowBlur`, filters, large gradients each frame | pre-render glows and gradients to an offscreen canvas **at 2×** once and `drawImage` them |
+| Canvas: a full-screen image (a backdrop baked at 2×) scaled down to the canvas every frame | resample it once per screen size to the canvas's real pixel size (logical size × scale × device pixel ratio) and copy it 1:1 each frame; scaling a full-screen image costs far more than copying it |
+| Canvas: full-screen gradient fills, a vignette, an `'overlay'` grain pass every frame | draw them once per screen size into a cached canvas and copy that, or fold them into the backdrop's cache; leave grain out on the lowest graphics setting |
 | Canvas: lots of `fillText` | cache static text to a 2× canvas; fewer font changes |
 | Canvas: many small paths | batch same-colour shapes into one `beginPath` / `fill` |
 | Fill cost at device pixel ratio 2 and above | fewer full-screen layers; have the game's scaling layer cap the ratio at 2 |

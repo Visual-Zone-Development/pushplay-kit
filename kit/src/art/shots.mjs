@@ -21,7 +21,7 @@ if (!game) {
 }
 const artDir = join(game.dir, 'art')
 const manifest = JSON.parse(readFileSync(game.manifestPath, 'utf8'))
-// The files the shapes are drawn from (art.screenshots, a list the build writes, is not one).
+// The files the shapes are drawn from (the game page's art.screenshots and art.clip are not shapes).
 const inUse = new Set(ART_SHAPES.map((shape) => artSource(manifest, shape)).filter((p) => typeof p === 'string').map((p) => p.replace(/^art\//, '')))
 // Other pages: any .html or .svg in art/ that no shape uses and isn't named after a shape (an old cover.svg next to cover.html).
 const shapeName = new RegExp(`^(${ART_SHAPES.join('|')})\\.`, 'i')

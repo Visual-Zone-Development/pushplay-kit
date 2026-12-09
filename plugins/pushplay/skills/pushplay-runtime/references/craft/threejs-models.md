@@ -24,18 +24,9 @@ The general `threejs-models` skill covers 3D models built in three.js code, with
 
 ## Screen and scaling
 
-- Render to a fixed **1280×800** surface at pixel ratio ≤ 1 and let `fit.js` scale and letterbox it, the same as the 2D starter. The 3D canvas is never rendered at DPR 2: a Legion Go at 2560×1600 would be four times the pixels for no readable gain.
-
-  ```js
-  import { fitCanvas } from './fit.js'
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1))
-  renderer.setSize(1280, 800, false) // false = don't touch the CSS size; fitCanvas owns it
-  fitCanvas(renderer.domElement, { w: 1280, h: 800, maxDpr: 1, letterbox: '#000' })
-  ```
-
-- Keep `camera.aspect = 1280 / 800` and don't add your own `resize` handler.
-- Use the game's background colour for `letterbox`, so bars disappear on 16:9 windows.
-- **HUD:** draw the HUD and every menu on a 2D canvas overlaid on the WebGL canvas, positioned in the same 1280×800 space and sized with its own `fitCanvas(hud, { w: 1280, h: 800, maxDpr: 2 })`, so text stays crisp. This is simpler than 3D text. The usual rules apply: text ≥ 24 px, kept away from the outer 32 px.
+- Render at the game's space, `fit.w` × `fit.h`, at pixel ratio ≤ 1, with `fitCanvas(renderer.domElement, { w: 1280, h: 800, maxDpr: 1, fill: true })`: in `fit.onResize`, `renderer.setSize(fit.w, fit.h, false)`, `camera.aspect = fit.w / fit.h` with the vertical field of view kept, and `camera.zoom = Math.min(1, camera.aspect / 1.6)` so a screen narrower than 16:10 keeps the view's width. A fixed 1280×800 surface shows bars on every TV. The whole recipe, antialiasing included, is *Render size and scaling* in [3d.md](../3d.md). The 3D canvas is never rendered at DPR 2: a Legion Go at 2560×1600 would be four times the pixels for no readable gain.
+- Don't add your own `resize` handler.
+- **HUD:** draw the HUD and every menu on a 2D canvas overlaid on the WebGL canvas, in the same space and sized with its own `fitCanvas(hud, { w: 1280, h: 800, maxDpr: 2, fill: true })`, so text stays crisp. This is simpler than 3D text. The usual rules apply: text ≥ 24 px, kept away from the outer 32 px.
 - **Budget:** the Steam Deck's and Legion Go's GPUs are roughly low-end laptop GPUs, and the Legion Go drives a 2560×1600 panel. Stay well under the budget numbers in [3d.md](../3d.md) for a steady 60 fps.
 
 ## Debug hooks and the check

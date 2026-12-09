@@ -54,7 +54,10 @@ Run it from the game's repo. It never leaves a file in the repo except what the 
 | `pushplay setup` | Install the headless browser the check uses (the first `check` tries by itself) |
 | `pushplay art [id] [--dry] [--approve <$>]` | Painted art from the user's own image API key (asks before any cost) |
 | `pushplay art-shots [id]` | Render every art shape (cover, hero, banner, landscape) as the build does, and the other art pages, to PNG and print their paths |
+| `pushplay screenshots [id] [--yes]` | Play a web game from `art/shots.json` and save the game page's 1920×1200 screenshots and its clip; `--yes` lists them in `pushplay.json` (the `cover-art` skill) |
 | `pushplay update-runtime` | Replace the runtime files in JavaScript games with the kit's current ones |
+| `pushplay menus [id]` | Which menu template a game uses, and the one its `pushplay.json` suggests, with why |
+| `pushplay eject-menus <template> [id]` | Make a menu template the game's own: its drawing code in the game's `menus.js`, which `update-runtime` leaves alone |
 | `pushplay promote <id> [--repo owner/name] [--private] [--keep]` | Move a workshop game into its own repo |
 | `pushplay where` / `pushplay version` | The folder the kit is unpacked in (`templates/`, `node_modules/playwright`) / the kit version |
 
@@ -62,7 +65,7 @@ Run it from the game's repo. It never leaves a file in the repo except what the 
 
 1. Read the game's `DESIGN.md` if there is one, and keep the change consistent with it.
 2. Make the change.
-3. Bump `version` in `pushplay.json` (and add a Changelog line to `DESIGN.md` when it has one).
+3. Bump `version` in `pushplay.json`, add the new version's line to `whatsNew` in a player's words (what they will notice, never file names or the commit message; it is the game page's What's new), and add a Changelog line to `DESIGN.md` when it has one.
 4. Run `pushplay check` and fix every ✗. Read the ⚠ notes.
 5. Open the PNGs it prints and look at them: the screenshot must show the game, the cover must read at tile size.
 6. Commit and push. The default branch publishes; a branch named `beta` publishes to `pushplay-beta`, and a branch a `channels` entry in `pushplay.json` names to its own release; other branches only run the check.
@@ -99,7 +102,7 @@ Broken most often:
 | A finished workshop game ready for Discover or its own repo | `promote-game` |
 | `pushplay.json`, genres, modes, tags, inputs, the Plays on and Plays with labels | [manifest.md](references/manifest.md) in this skill |
 | The runtime files' calls, or refreshing them | `pushplay-runtime` |
-| Cover, banner, library screenshot, shots and clips | `cover-art` |
+| Cover, banner, the game page's screenshots and clip, the check's screenshot | `cover-art` |
 | Every screen with each input alone / phone and tablet play | `input-walkthrough` / `mobile-port` |
 | Black bars on a TV, tablet or ultrawide; filling every screen shape | `screen-shapes` |
 | A party game's phone screen / phone motion controls | `party-phone-screen` / `motion-controls` |

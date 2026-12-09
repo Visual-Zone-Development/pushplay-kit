@@ -53,7 +53,7 @@ Follow the `touch-controls` skill. In short: `import { createTouchControls } fro
 2. `pushplay check`: the phone pass runs touch-only at 390×844 / 844×390, DPR 3, taps through the menus and the pause button, fires `visibilitychange` and fails on text under 32 game px; the mouse-only pass runs for every game. Fix every ✗, then **look at the phone pass's screenshot** as well as the usual one: thumbs would cover what? is anything under the notch? Fix any ⚠ that says the phone app blocks something (an inline `<script>`, `eval()`, an iframe): the app's content policy stops the game starting on a phone even though it plays in the launcher.
 3. Redo the **Verification** passes ([verification.md](../pushplay-rules/references/verification.md) in the `pushplay-rules` skill) the port touched: touch on a phone-sized device-mode window, plus controller and keyboard (nothing may have regressed on the Deck), plus the Scaling pass at 1920×1080 (a landscape phone game fills it; a portrait one gets wide bars in the letterbox colour).
 4. On a real phone if you can: `pushplay dev --host`, open the address on a phone on the same Wi-Fi, play a minute with thumbs, lock the screen and come back.
-5. `DESIGN.md`: fill the *Devices* row (which labels the game earns and the space), update *Controls* (touch scheme, on-screen buttons) and the *Scaling and inputs* items, add a Changelog line (`Plays on a phone: landscape layout, on-screen controls`). Commit (`<Name>: phone and tablet`) and push.
+5. `DESIGN.md`: fill the *Devices* row (which labels the game earns and the space), update *Controls* (touch scheme, on-screen buttons) and the *Scaling and inputs* items, add a Changelog line (`Plays on a phone: landscape layout, on-screen controls`). Bump `version` and give it a `whatsNew` line for players (`Now plays on phones and tablets, with on-screen controls`). Commit (`<Name>: phone and tablet`) and push.
 6. Tell the user which labels the game now earns, what changed for Deck players (ideally nothing), how to get it onto their phone (in the PushPlay app, **Library → Add game → Connect GitHub**, then pick the repo), and 2–3 things to feel for there: "can you see the next enemy with both thumbs down?", "does the jump button sit under your right thumb without looking?".
 
 ## The reverse: a phone-first game for the Deck and a PC
@@ -75,4 +75,4 @@ A game made with `--phone` already earns PC & handheld, Controller and Keyboard 
 - [ ] Manifest: `phone.orientation`, `"touch"` in `inputs`, `version` bumped
 - [ ] `pushplay check` green including the phone and mouse-only passes; phone screenshot looked at
 - [ ] Verified by hand: touch at phone size, controller, keyboard, 1920×1080
-- [ ] DESIGN.md *Devices* row, *Controls*, Changelog
+- [ ] DESIGN.md *Devices* row, *Controls*, Changelog; `version` and its `whatsNew` line

@@ -49,14 +49,18 @@ Each thing on screen is one of three kinds:
 
 - **Pinned to an edge or corner:** score, health, timers, minimap, the pause button, on-screen touch controls, button prompts. Place them from `0`, `W`, `H` and `fit.safe` (`W - fit.safe.right - 88`), never from 1280×800's corners. On a TV that's what makes it look native.
 - **Centred:** titles, menus, dialogs, the settings screen, cards to draft, results. Keep their 1280×800 layout and centre it: `menu.place({ x: W / 2, y: H / 2 + 20 })`, `settingsScreen.place({ x: W / 2 })`, or draw a block inside `ctx.translate((W - MIN_W) / 2, (H - MIN_H) / 2)`. Anything that hit-tests its own rectangles (custom buttons, cards, arrows) must subtract the same offset from `input.pointer`, or keep its rectangles in screen units.
-- **Covering everything:** backgrounds, the world, starfields, grids, dims behind pause, flashes, fades. Draw them over the whole `W` × `H` (`ctx.fillRect(0, 0, W, H)`), not 1280×800.
+- **Covering everything:** backgrounds, the world, starfields, grids, dims behind pause, flashes, fades, vignettes. Draw them over the whole `W` × `H` (`ctx.fillRect(0, 0, W, H)`), not 1280×800.
+
+**A game written for a fixed 1280×800** (every screen placed from literal coordinates) is quickest to fill with one **stage**: a 1280×800 box centred in the space (`ox = (W - MIN_W) / 2`, `oy = (H - MIN_H) / 2`, set in `fit.onResize`), so rules, play area and every layout stay exactly as they were. Draw the covering layers first over all of `W` × `H`, then `ctx.translate(ox, oy)` for the game, then the pinned things (HUD, prompts, the pause button) from the real edges. Menus drawn inside the stage keep working without edits if they get a pointer in stage units: `const stageInput = Object.create(input, { pointer: { get: () => ({ ...input.pointer, x: input.pointer.x - ox, y: input.pointer.y - oy }) } })`, then `menu.update(stageInput, dt)`. Then fix the game's own tests: any that turn a tap into game units through a fixed 1280×800 (or click at hard-coded page positions) must use the live `fit` space and the stage offset.
+
+**A baked backdrop image** made for 1280×800 can be widened without new art: extend each side with mirrored copies of a thin strip from its edge, narrow enough to miss any panel or feature baked into it. Snap the offset and the strip widths to whole device pixels (`Math.round(x * fit.scale * fit.dpr) / (fit.scale * fit.dpr)`) and never overlap the copies, or seams show. Draw vignettes live over the whole visible area (a baked one creases where it is mirrored), and keep text out of baked images (it shows reversed in the copy).
 
 ## 3. Keep it the same game
 
 What decides difficulty or fairness stays inside `fit.minW` × `fit.minH`, so a TV or ultrawide player sees more, never gets more:
 
 - **A camera over a big world** (twin-stick, platformer, top-down): the view grows (Hor+ on a TV, more height on a tablet). Keep spawn distances, "just off screen" spawns and aggro ranges measured from the 1280×800 middle of the view, not its live edges, or a TV player gets enemies spawning further away. Clamp the camera so a view bigger than the world centres the world.
-- **One fixed screen** (arena, puzzle board, single-screen platformer, breakout): the play area stays `MIN_W` × `MIN_H` in the middle; the extra room is background and decoration (extend the floor, the sky, the walls' art), never playable space.
+- **One fixed screen** (arena, puzzle board, single-screen platformer, breakout): the play area stays `MIN_W` × `MIN_H` in the middle; the extra room is background and decoration (extend the floor, the sky, the walls' art), never playable space. Show the play area's edge faintly (a thin line or a change of floor that brightens as the player nears it): a player who stops short of the screen's edge otherwise reads it as a bug.
 - **Locked rooms** (a boss arena "one screen big", a camera that locks): lock to the 1280×800 box, centred in the view.
 - **Online:** the world is in shared units (`MIN_W` × `MIN_H`) for everyone; the host never uses its own `W` / `H`. Each player draws the world centred on their own screen, with the HUD on their edges. Two players on a phone and a TV play the same match.
 - **Party (on a TV):** the TV is the whole game, so fill matters most there; the phones are `controller.html` and lay themselves out.
@@ -65,7 +69,7 @@ What decides difficulty or fairness stays inside `fit.minW` × `fit.minH`, so a 
 
 Text and targets: keep the rule sizes from screens.md in game units (24 px text, 32 px from the edges for important HUD in a 800-tall space; 32 px text in a phone space). They scale with the screen's height, which is what reads across a room on a TV; don't shrink the UI on wider screens, and don't scale it by width.
 
-3D: render at `fit.w` × `fit.h` (`renderer.setSize(fit.w, fit.h, false)` in `fit.onResize`), set `camera.aspect = fit.w / fit.h` and keep the vertical field of view, so wider screens see more to the sides.
+3D: render at `fit.w` × `fit.h` (`renderer.setSize(fit.w, fit.h, false)` in `fit.onResize`), set `camera.aspect = fit.w / fit.h` and keep the vertical field of view, so wider screens see more to the sides. On a screen narrower than 16:10 (an iPad) that would crop the sides, so also set `camera.zoom = Math.min(1, camera.aspect / 1.6)` and `camera.updateProjectionMatrix()`: it keeps 16:10's view width. *Render size and scaling* in [3d.md](../pushplay-runtime/references/3d.md) has the whole recipe.
 
 Pixel art with `integer: true`: the integer scale leaves a few spare pixels; with fill they become extra world instead of bars.
 
@@ -91,7 +95,7 @@ The launcher fills any screen with its own layout, but it can only use the pictu
 
 - `shapes.mjs` prints `✓ fills` for every shape and every captured screen, and you looked at each screenshot: nothing cut off, the HUD in the real corners, menus centred.
 - `pushplay check <id>` no longer notes "has bars at the sides" and passes every pass it passed before.
-- At 1280×800 the game looks exactly as it did.
+- At 1280×800 the game looks exactly as it did, and the game's own tests pass.
 - On a TV and an iPad, enemies, spawns, boss rooms and the board are the same as on the Deck (compare a frame of play at each).
 - A touch tablet still plays: the on-screen controls sit on the real edges (run the `input-walkthrough` skill's touch setup at an iPad size if the game takes touch).
 - The design brief (`DESIGN.md`) says which screens the game was checked on.

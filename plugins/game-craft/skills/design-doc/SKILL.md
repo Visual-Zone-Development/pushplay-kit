@@ -35,7 +35,7 @@ Take the sections of [outline.md](references/outline.md) in order. Each one says
 5. **Look up facts yourself:** what an engine can do, a licence, a platform's rules. Only decisions go to the owner.
 6. **Never decide silently.** Something you fill in yourself is marked *(assumed)* and listed when you show the section. An item the owner can't decide yet goes into **Open questions**, with what would settle it.
 
-Use [framework.md](../game-design/references/framework.md) for the fun targets, the 8 formal elements and the core loop, [genres.md](../game-design/references/genres.md) for the genre's usual loop and controls, [inspiration.md](../game-design/references/inspiration.md) for what to borrow from reference games, and [kickoff.md](../game-design/references/kickoff.md) for the platform and input questions.
+Use [framework.md](../game-design/references/framework.md) for the fun targets, the 8 formal elements and the core loop, the [genres](../genres/SKILL.md) sheets for the genre's usual loop and controls, [inspiration.md](../game-design/references/inspiration.md) for what to borrow from reference games, and [kickoff.md](../game-design/references/kickoff.md) for the platform and input questions.
 
 ## 4. Sign off each section
 

@@ -12,7 +12,7 @@ The general `prototype-sprint` skill covers building two or three small playable
 - Scaffold one game for all the prototypes: `pushplay new-game <id> --name "<Name> Prototypes"`. Add `--vite` if any direction is 3D.
 - When a winner is picked, rename the game if it had "Prototypes" in it: `name` in `pushplay.json`, and the title. Keep the id unless the user wants a new one: a new id means a new folder and a new library entry.
 - To grow the winner, rewrite DESIGN.md as a full brief (Status: approved) and continue with step 5 of the `new-game` skill (build in milestones) through to shipping.
-- Bump `version` to `1.0.0` at release, and record the sprint in the Changelog.
+- Bump `version` to `1.0.0` at release, give it a `whatsNew` line for players, and record the sprint in the Changelog.
 
 ## Debug hooks and the check
 

@@ -7,7 +7,8 @@ import { basename, dirname, join } from 'node:path'
 import { chromium } from 'playwright'
 import { deflateSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ART, ART_SHAPES, BETA_RELEASE_TAG, brand, branchReleaseTag, BUILD_WORKFLOW, IGNORE_FILE, INDEX_ASSET, KIT_VERSION, MANIFEST_FILE, MANIFEST_SCHEMA_URL, RELEASE_TAG, releaseTagFor, RUNTIME_FILES, RUNTIME_HEADER, WORKFLOW_FILE } from './config.mjs'
+import { MENU_TEMPLATES } from './menu-templates.mjs'
+import { ART, ART_SHAPES, BETA_RELEASE_TAG, brand, branchReleaseTag, BUILD_WORKFLOW, IGNORE_FILE, INDEX_ASSET, KIT_VERSION, MANIFEST_FILE, MANIFEST_SCHEMA_URL, RELEASE_TAG, releaseTagFor, RUNTIME_FILES, RUNTIME_HEADER, RUNTIME_HEADER_RE, WORKFLOW_FILE } from './config.mjs'
 import { buildWorkflow, kitFiles, kitTree } from './kit.mjs'
 import { channelBranches } from './repo.mjs'
 import { tvPassOf } from './tv-pass.mjs'
@@ -59,6 +60,8 @@ const NO_PAUSE = `<canvas id=c width=320 height=200></canvas><script>
   const x=c.getContext('2d');x.fillStyle='#0af';x.fillRect(10,10,200,100)
   window.__game = { state: { screen: 'playing' }, TUNING: {} }
 </script>`
+/** A screenshot for the game page, as a finished game has (the tests that need one write it as a 1920×1200 PNG). */
+const SHOT_FILE = 'art/screenshots/play.png'
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500"><rect width="720" height="500" fill="#123"/><circle cx="360" cy="250" r="120" fill="#fb4"/></svg>`
 const manifest = (id, extra = {}) => ({
   id,
@@ -280,9 +283,10 @@ describe('build kit', () => {
     const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
     expect(m.inputs).toEqual(['gamepad', 'keyboard', 'mouse', 'touch'])
     // What a person (or the AI) fills in before the first check.
-    write(join(dir, MANIFEST_FILE), { ...m, description: 'Collect orbs before the clock runs out.', tags: ['arcade'] })
+    write(join(dir, MANIFEST_FILE), { ...m, description: 'Collect orbs before the clock runs out.', tags: ['arcade'], art: { ...m.art, screenshots: [SHOT_FILE] } })
     write(join(dir, 'art/cover.svg'), SVG)
     write(join(dir, 'art/hero.svg'), SVG)
+    write(join(dir, SHOT_FILE), solidPng(1920, 1200, [0, 0, 255]))
     const { status, output, index } = runCi(root)
     expect(status, output).toBe(0)
     expect(index.games['orb-run']).toMatchObject({ inputs: ['gamepad', 'keyboard', 'mouse', 'touch'], error: null })
@@ -354,6 +358,84 @@ describe('build kit', () => {
     expect(second.status, second.output).toBe(0)
     expect(existsSync(join(root, 'games/tower-panic', MANIFEST_FILE))).toBe(true)
   })
+
+  it('starts a game on the menu template asked for, or the one suggested, and `menus` says which it uses and suggests', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    const code = (id) => readFileSync(join(root, 'games', id, 'game.js'), 'utf8')
+    const calm = runKit('new-game.mjs', root, ['calm', '--menus', 'zen'])
+    expect(calm.status, calm.output).toBe(0)
+    expect(code('calm')).toContain("template: 'zen'")
+    expect(calm.output).toMatch(/Menus: the zen template/)
+    const crowd = runKit('new-game.mjs', root, ['crowd', '--party', '--players', '2-6'])
+    expect(crowd.status, crowd.output).toBe(0)
+    expect(code('crowd')).toContain("template: 'party'")
+    expect(crowd.output).toMatch(/Menus: the party template.*party game/)
+    expect(runKit('new-game.mjs', root, ['plain']).status).toBe(0)
+    expect(code('plain')).toContain("template: 'console'")
+    for (const id of ['calm', 'crowd', 'plain']) expect(code(id)).not.toContain('{{TEMPLATE}}')
+    const bad = runKit('new-game.mjs', root, ['fancy', '--menus', 'baroque'])
+    expect(bad.status).toBe(1)
+    expect(bad.output).toMatch(/--menus is a menu template: console .*marquee .*storybook .*party .*cinematic .*zen/)
+    expect(existsSync(join(root, 'games/fancy'))).toBe(false)
+
+    // Once pushplay.json says what the game is, `menus` suggests from it.
+    const manifestPath = join(root, 'games/plain', MANIFEST_FILE)
+    write(manifestPath, { ...JSON.parse(readFileSync(manifestPath, 'utf8')), tags: ['pixel-art'] })
+    const told = runKit('menus.mjs', root, ['plain', 'calm'])
+    expect(told.status, told.output).toBe(0)
+    expect(told.output).toMatch(/plain\n {2}Now: {7}console, .*\(game\.js\)\n {2}Suggested: marquee, .*"tags" has "pixel-art"/)
+    expect(told.output).toMatch(/To switch: template: 'marquee' in createUI/)
+    expect(told.output).toMatch(/calm\n {2}Now: {7}zen, [^\n]*\n {2}Suggested: console/)
+    expect(runKit('menus.mjs', root, ['nope']).output).toMatch(/nope: no game with that id here/)
+  })
+
+  it('ejects a menu template into the game as its own menus.js, which update-runtime leaves alone and nothing overwrites', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    expect(runKit('new-game.mjs', root, ['orbs', '--menus', 'zen']).status).toBe(0)
+    const dir = join(root, 'games/orbs')
+    const ejected = runKit('eject-menus.mjs', root, ['marquee', 'orbs'])
+    expect(ejected.status, ejected.output).toBe(0)
+    expect(ejected.output).toMatch(/Wrote games\/orbs\/menus\.js: the marquee template/)
+    const own = readFileSync(join(dir, 'menus.js'), 'utf8')
+    expect(own).toMatch(/export const menus = MARQUEE/)
+    expect(own).not.toMatch(RUNTIME_HEADER_RE)
+    const game = readFileSync(join(dir, 'game.js'), 'utf8')
+    expect(game).toMatch(/import \{ createTheme, createUI[^\n]*\nimport \{ menus \} from '\.\/menus\.js'\n/)
+    expect(game).toContain('template: menus,')
+    expect(game).not.toContain("template: 'zen'")
+    expect(runKit('menus.mjs', root, ['orbs']).output).toMatch(/Now: {7}a template of its own \(game\.js\)/)
+
+    // Never over the game's own file; update-runtime doesn't touch it either.
+    writeFileSync(join(dir, 'menus.js'), own + '// changed by the game\n')
+    const again = runKit('eject-menus.mjs', root, ['zen', 'orbs'])
+    expect(again.status).toBe(1)
+    expect(again.output).toMatch(/games\/orbs\/menus\.js is already there/)
+    expect(runKit('update-runtime.mjs', root).status).toBe(0)
+    expect(readFileSync(join(dir, 'menus.js'), 'utf8')).toBe(own + '// changed by the game\n')
+    expect(runKit('eject-menus.mjs', root, ['baroque', 'orbs']).output).toMatch(/Usage: .*eject-menus <template>/)
+  })
+
+  it('passes the check with the starter on every menu template, and on one ejected into the game', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    const ids = []
+    for (const template of MENU_TEMPLATES) {
+      const id = `on-${template}`
+      ids.push(id)
+      expect(runKit('new-game.mjs', root, [id, '--menus', template]).status).toBe(0)
+    }
+    expect(runKit('new-game.mjs', root, ['own-menus', '--menus', 'storybook']).status).toBe(0)
+    expect(runKit('eject-menus.mjs', root, ['cinematic', 'own-menus']).status).toBe(0)
+    ids.push('own-menus')
+    for (const id of ids) {
+      const path = join(root, 'games', id, MANIFEST_FILE)
+      // Placeholder art fails the check on purpose; generated art is fine for this test.
+      const { art: _art, ...rest } = JSON.parse(readFileSync(path, 'utf8'))
+      write(path, { ...rest, description: 'Collect the orbs before the time runs out.', genres: ['arcade'] })
+    }
+    const { status, output, index } = runCi(root)
+    expect(status, output).toBe(0)
+    for (const id of ids) expect(index.games[id], id).toMatchObject({ error: null })
+  }, 900_000)
 
   it('scaffolds an online game whose two copies meet and sync through the local relay', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))
@@ -447,6 +529,29 @@ describe('build kit', () => {
     expect(existsSync(join(root, 'games/takes-phones/party-lobby.js'))).toBe(false)
   })
 
+  it('update-runtime finds a TypeScript game in src/ and gives it phones when a .ts file imports phone-pads.js', () => {
+    const root = makeRepo((r) => {
+      write(join(r, 'games/typed/index.html'), '<script type="module" src="/src/main.ts"></script>')
+      write(join(r, 'games/typed/src/main.ts'), "import { Game } from './core/Game'")
+      write(join(r, 'games/typed/src/core/Game.ts'), "import { input } from '../input.js'\nimport { connectPhones } from '../phone-pads.js'")
+      write(join(r, 'games/typed/src/input.js'), `${RUNTIME_HEADER}1 — old\nexport const input = {}`)
+      write(join(r, 'games/typed', MANIFEST_FILE), manifest('typed'))
+      // The same game without the import gets its runtime files refreshed in src/, and no phone files.
+      write(join(r, 'games/typed-no-phones/src/main.ts'), "import { input } from './input.js'")
+      write(join(r, 'games/typed-no-phones/src/input.js'), `${RUNTIME_HEADER}1 — old\nexport const input = {}`)
+      write(join(r, 'games/typed-no-phones', MANIFEST_FILE), manifest('typed-no-phones'))
+    })
+    const { status, output } = runKit('update-runtime.mjs', root)
+    expect(status, output).toBe(0)
+    const tree = kitTree()
+    expect(readFileSync(join(root, 'games/typed/src/input.js'), 'utf8')).toBe(tree['templates/shared/input.js'])
+    for (const file of ['phone-pads.js', 'party.js', 'qr.js', 'controller.js', 'controller-layouts.js', 'net.js']) expect(existsSync(join(root, 'games/typed/src', file)), file).toBe(true)
+    expect(existsSync(join(root, 'games/typed/input.js'))).toBe(false)
+    expect(output).toMatch(/added: .*games\/typed\/src\/phone-pads\.js/)
+    expect(readFileSync(join(root, 'games/typed-no-phones/src/input.js'), 'utf8')).toBe(tree['templates/shared/input.js'])
+    expect(existsSync(join(root, 'games/typed-no-phones/src/phone-pads.js'))).toBe(false)
+  })
+
   it('scaffolds a phone game that passes the touch-only phone pass, and fails one whose text is too small', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))
     const bare = runKit('new-game.mjs', root, ['tap-tap', '--phone'])
@@ -465,9 +570,10 @@ describe('build kit', () => {
     expect(existsSync(join(dir, 'touch.js'))).toBe(true)
     const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
     expect(m).toMatchObject({ phone: { orientation: 'portrait' }, inputs: ['gamepad', 'keyboard', 'mouse', 'touch'] })
-    write(join(dir, MANIFEST_FILE), { ...m, description: 'Collect orbs on your phone before the clock runs out.', tags: ['arcade'] })
+    write(join(dir, MANIFEST_FILE), { ...m, description: 'Collect orbs on your phone before the clock runs out.', tags: ['arcade'], art: { ...m.art, screenshots: [SHOT_FILE] } })
     write(join(dir, 'art/cover.svg'), SVG)
     write(join(dir, 'art/hero.svg'), SVG)
+    write(join(dir, SHOT_FILE), solidPng(1920, 1200, [0, 0, 255]))
 
     // A second phone game, landscape, whose HUD text is Deck-sized: the phone pass must say so.
     const small = runKit('new-game.mjs', root, ['tiny', '--phone', 'landscape'])
@@ -1004,8 +1110,22 @@ const pngSize = (file) => {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
 }
 
-/** A solid-colour PNG, written by hand so the tests need no image package. */
-function solidPng(width, height, [r, g, b]) {
+/** Width and height from a JPEG's frame header (the first SOF marker). */
+const jpegSize = (file) => {
+  const bytes = readFileSync(file)
+  if (bytes.readUInt16BE(0) !== 0xffd8) return null
+  for (let i = 2; i + 9 < bytes.length; i += 2 + bytes.readUInt16BE(i + 2)) {
+    const marker = bytes[i + 1]
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { width: bytes.readUInt16BE(i + 7), height: bytes.readUInt16BE(i + 5) }
+  }
+  return null
+}
+
+/**
+ * A solid-colour PNG, written by hand so the tests need no image package. `edges` paints a stripe
+ * `edges.width` px wide down the left and right sides in `edges.color`.
+ */
+function solidPng(width, height, [r, g, b], edges = null) {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
     let c = n
     for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
@@ -1028,7 +1148,8 @@ function solidPng(width, height, [r, g, b]) {
   header.writeUInt32BE(width, 0)
   header.writeUInt32BE(height, 4)
   header.set([8, 2, 0, 0, 0], 8) // 8-bit RGB
-  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, () => [r, g, b]).flat())])
+  const colourAt = (x) => (edges && (x < edges.width || x >= width - edges.width) ? edges.color : [r, g, b])
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, (_, x) => colourAt(x)).flat())])
   const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))])
 }
@@ -1182,6 +1303,269 @@ describe('art in every shape', () => {
   })
 })
 
+describe("the game page's screenshots and clip", () => {
+  /** A 16:9 picture, red with green stripes 60 px wide at its sides: the crop to 16:10 cuts them off. */
+  const WIDE = solidPng(1600, 900, [255, 0, 0], { width: 60, color: [0, 255, 0] })
+  let root, run, browser
+  const shot = (n) => join(root, KIT_DIR, `.work/dist/media-shot-${n}.jpg`)
+  /** The colour of one pixel of a rendered picture, as [r, g, b], read back in the browser. */
+  const pixel = async (file, fx, fy) => {
+    const page = await browser.newPage()
+    try {
+      const type = file.endsWith('.png') ? 'png' : 'jpeg'
+      return await page.evaluate(
+        async ({ src, fx, fy }) => {
+          const img = new Image()
+          img.src = src
+          await img.decode()
+          const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+          const x = c.getContext('2d')
+          x.drawImage(img, 0, 0)
+          return [...x.getImageData(Math.floor(fx * (img.width - 1)), Math.floor(fy * (img.height - 1)), 1, 1).data.slice(0, 3)]
+        },
+        { src: `data:image/${type};base64,${readFileSync(file).toString('base64')}`, fx, fy }
+      )
+    } finally {
+      await page.close()
+    }
+  }
+  /** Near enough to a colour, for a JPEG. */
+  const near = (got, want) => got.every((v, i) => Math.abs(v - want[i]) < 24)
+
+  beforeAll(async () => {
+    root = makeRepo((r) => {
+      write(join(r, 'games/media/index.html'), DRAW)
+      write(join(r, 'games/media/art/screenshots/fight.png'), solidPng(1920, 1200, [0, 0, 255]))
+      write(join(r, 'games/media/art/wide.png'), WIDE)
+      write(join(r, 'games/media/art/clip.webm'), Buffer.from('1a45dfa3', 'hex'))
+      write(
+        join(r, 'games/media', MANIFEST_FILE),
+        manifest('media', {
+          art: { screenshots: ['art/screenshots/fight.png', 'art/wide.png'], clip: 'art/clip.webm' },
+          howToPlay: [{ action: 'Jump', gamepad: 'A', keyboard: 'Space' }],
+          version: '1.4.0',
+          whatsNew: { '1.4.0': ' Faster menus and a new map ', '1.3.0': 'A second map: Dockside' }
+        })
+      )
+      write(join(r, 'games/plain/index.html'), DRAW)
+      write(join(r, 'games/plain', MANIFEST_FILE), manifest('plain'))
+    })
+    // What's new comes from pushplay.json, never git: this merge's message must not reach players.
+    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'Merge pull request #7 from owner/faster-menus', '-m', 'Refactor the menu code (menus.js)'], { cwd: root })
+    // The build reads What's new from the commit it builds; on GitHub Actions GITHUB_SHA is the kit's own commit, not this repo's.
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+    run = runCi(root, { GITHUB_SHA: head })
+    browser = await chromium.launch({ executablePath: process.env.KIT_BROWSER || undefined })
+  }, 300_000)
+  afterAll(async () => browser?.close())
+
+  it('renders every screenshot as a 1920×1200 JPEG, whatever its size', () => {
+    expect(run.status, run.output).toBe(0)
+    expect(jpegSize(shot(1))).toEqual({ width: 1920, height: 1200 })
+    expect(jpegSize(shot(2))).toEqual({ width: 1920, height: 1200 })
+  })
+
+  it('crops a 16:9 screenshot to 16:10 and says so', async () => {
+    // The green stripes at the sides are cut off: the edges are the red middle.
+    expect(near(await pixel(shot(2), 0, 0.5), [255, 0, 0]), 'left edge').toBe(true)
+    expect(near(await pixel(shot(2), 1, 0.5), [255, 0, 0]), 'right edge').toBe(true)
+    expect(run.output).toMatch(/⚠ art\.screenshots "art\/wide\.png" is 1600 × 900 \(16:9\); the build crops it to 16:10 \(1920 × 1200\)\. Take it again with \S+ screenshots to keep the edges/)
+    expect(run.output).not.toMatch(/fight\.png" is/)
+  })
+
+  it('publishes the screenshots and the clip as release assets, with What\'s new for this version and How to play in the index', () => {
+    const game = run.index.games.media
+    expect(Object.keys(game.assets).sort()).toEqual(['banner', 'clip', 'cover', 'hero', 'landscape', 'screenshot', 'shot-1', 'shot-2', 'web'])
+    expect(game.assets['shot-1'].name).toBe('media-shot-1.jpg')
+    expect(game.assets['shot-2'].name).toBe('media-shot-2.jpg')
+    expect(game.assets.clip.name).toBe('media-clip.webm')
+    expect(readFileSync(join(root, KIT_DIR, '.work/dist/media-clip.webm'))).toEqual(Buffer.from('1a45dfa3', 'hex'))
+    expect(game.notes).toBe('Faster menus and a new map')
+    expect(game.howToPlay).toEqual([{ action: 'Jump', gamepad: 'A', keyboard: 'Space' }])
+    // A game without them has none: no shot keys, no How to play and no What's new (git isn't read).
+    expect(Object.keys(run.index.games.plain.assets)).not.toContain('shot-1')
+    expect(run.index.games.plain.howToPlay).toBeUndefined()
+    expect(run.index.games.plain.notes).toBeUndefined()
+  })
+
+  it("points the shipped manifest at the rendered screenshots and the clip, and keeps their sources out of the build", () => {
+    const zip = join(root, KIT_DIR, '.work/dist/media-web.zip')
+    const shipped = JSON.parse(execFileSync('unzip', ['-p', zip, MANIFEST_FILE], { encoding: 'utf8' }))
+    expect(shipped.art.screenshots).toEqual(['__art/shot-1.jpg', '__art/shot-2.jpg'])
+    expect(shipped.art.clip).toBe('__art/clip.webm')
+    const zipped = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).split('\n')
+    expect(zipped).toContain('__art/shot-1.jpg')
+    expect(zipped).toContain('__art/clip.webm')
+    expect(zipped).not.toContain('art/wide.png')
+    expect(zipped).not.toContain('art/clip.webm')
+    // Without screenshots of its own, a game ships the controller pass's, as before.
+    const plain = JSON.parse(execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist/plain-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
+    expect(plain.art.screenshots).toEqual(['__art/screenshot.png'])
+    expect(plain.art.clip).toBeUndefined()
+  })
+
+  it('asks a web game with no screenshots for some before it is shared', () => {
+    const section = run.output.split('▶ plain')[1]?.split('▶ ')[0] ?? ''
+    expect(section).toMatch(/⚠ games\/plain\/pushplay\.json: add screenshots for the game's page: write the moments to show in art\/shots\.json and run \S+ screenshots/)
+    expect(run.output.split('▶ media')[1]?.split('▶ ')[0]).not.toMatch(/add screenshots/)
+  })
+
+  it("asks for a What's new line for the game's version, and says when one reads like a note for developers", () => {
+    const check = (extra) => {
+      const repo = makeRepo((r) => {
+        write(join(r, 'index.html'), DRAW)
+        write(join(r, MANIFEST_FILE), manifest('news', { version: '1.4.0', ...extra }))
+      })
+      return runKit('check.mjs', repo, [], { KIT_BROWSER: '/nonexistent/chromium' }).output
+    }
+    expect(check({ whatsNew: { '1.3.0': 'A second map: Dockside' } })).toMatch(/⚠ pushplay\.json: add a What's new line for 1\.4\.0: "whatsNew": \{ "1\.4\.0": "…" \}, what a player will notice/)
+    expect(check({ whatsNew: { '1.4.0': 'Play online screen in lobby-screen.js' } })).toMatch(/⚠ pushplay\.json: What's new for 1\.4\.0 reads like a note for developers \(it names a file \(lobby-screen\.js\)\)/)
+    const good = check({ whatsNew: { '1.4.0': 'A shooting range to warm up in' } })
+    expect(good).not.toMatch(/What's new line for|What's new for 1\.4\.0/)
+  })
+
+  it('refuses a ninth screenshot, a missing one, a clip that is not WebM and a clip that is too big', () => {
+    const check = (art, files = {}) => {
+      const repo = makeRepo((r) => {
+        write(join(r, 'index.html'), DRAW)
+        for (const [file, contents] of Object.entries(files)) write(join(r, file), contents)
+        write(join(r, MANIFEST_FILE), manifest('bad-media', { art }))
+      })
+      return runKit('check.mjs', repo, [], { KIT_BROWSER: '/nonexistent/chromium' })
+    }
+    const nine = Array.from({ length: 9 }, (_, i) => `art/s${i}.png`)
+    const many = check({ screenshots: nine }, Object.fromEntries(nine.map((f) => [f, solidPng(16, 10, [0, 0, 0])])))
+    expect(many.status).toBe(1)
+    expect(many.output).toMatch(/✗ .*art\.screenshots lists 9 pictures, and the game's page shows up to 8: keep your best 8/)
+    expect(many.output).not.toMatch(/must NOT have more than 8 items/)
+
+    const missing = check({ screenshots: ['art/screenshots/boss.png'] })
+    expect(missing.status).toBe(1)
+    expect(missing.output).toMatch(/art\.screenshots "art\/screenshots\/boss\.png" doesn't exist: run \S+ screenshots to take it/)
+
+    const mp4 = check({ clip: 'art/clip.mp4' }, { 'art/clip.mp4': 'not a webm' })
+    expect(mp4.status).toBe(1)
+    expect(mp4.output).toMatch(/art\.clip "art\/clip\.mp4" must be a \.webm video/)
+
+    const big = check({ clip: 'art/clip.webm' }, { 'art/clip.webm': Buffer.alloc(brand.media.clip.maxBytes + 1) })
+    expect(big.status).toBe(1)
+    expect(big.output).toMatch(/art\.clip "art\/clip\.webm" is 8\.0 MB, over the 8\.0 MB a clip may be/)
+  })
+})
+
+describe('pushplay screenshots', () => {
+  /** A game that turns green when A is pressed and moves its square with the left stick. */
+  const PADDED = `<!doctype html><style>html,body{margin:0;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id=c></canvas><script>
+  c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio
+  const x = c.getContext('2d'); let playing = false, px = 0
+  ;(function frame() {
+    const pad = navigator.getGamepads()[0]
+    if (pad?.buttons[0].pressed) playing = true
+    if (pad) px += pad.axes[0] * 20
+    x.fillStyle = playing ? '#00ff00' : '#0000ff'; x.fillRect(0, 0, c.width, c.height)
+    x.fillStyle = '#ffffff'; x.fillRect(px, 0, 50, 50)
+    requestAnimationFrame(frame)
+  })()
+</script>`
+  const SHOTS = [
+    { name: 'title', steps: [{ wait: 200 }] },
+    { name: 'playing', steps: [{ press: 'a' }, { stick: 'left', x: 1, y: 0, ms: 600 }, { snap: true }] }
+  ]
+  const game = (shots, extra = {}) =>
+    makeRepo((r) => {
+      write(join(r, 'index.html'), PADDED)
+      if (shots) write(join(r, 'art/shots.json'), shots)
+      write(join(r, MANIFEST_FILE), manifest('snapper', extra))
+    })
+  let browser
+  beforeAll(async () => {
+    browser = await chromium.launch({ executablePath: process.env.KIT_BROWSER || undefined })
+  })
+  afterAll(async () => browser?.close())
+  const colour = async (file, fx, fy) => {
+    const page = await browser.newPage()
+    try {
+      return await page.evaluate(
+        async ({ src, fx, fy }) => {
+          const img = new Image()
+          img.src = src
+          await img.decode()
+          const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+          c.getContext('2d').drawImage(img, 0, 0)
+          return [...c.getContext('2d').getImageData(Math.floor(fx * (img.width - 1)), Math.floor(fy * (img.height - 1)), 1, 1).data.slice(0, 3)]
+        },
+        { src: `data:image/png;base64,${readFileSync(file).toString('base64')}`, fx, fy }
+      )
+    } finally {
+      await page.close()
+    }
+  }
+
+  it('plays the shot list and takes each screenshot at 1920×1200, then lists them in the manifest with --yes', async () => {
+    const root = game(SHOTS)
+    const { status, output } = runKit('art/screenshots.mjs', root, ['--yes'])
+    expect(status, output).toBe(0)
+    for (const name of ['title', 'playing']) expect(pngSize(join(root, `art/screenshots/${name}.png`)), name).toEqual({ width: 1920, height: 1200 })
+    // The title before A; after A, the game is playing and the stick has moved the square.
+    expect(await colour(join(root, 'art/screenshots/title.png'), 0.5, 0.5)).toEqual([0, 0, 255])
+    expect(await colour(join(root, 'art/screenshots/playing.png'), 0.5, 0.5)).toEqual([0, 255, 0])
+    expect(await colour(join(root, 'art/screenshots/playing.png'), 0, 0)).not.toEqual([255, 255, 255])
+    const written = JSON.parse(readFileSync(join(root, MANIFEST_FILE), 'utf8'))
+    expect(written.art.screenshots).toEqual(['art/screenshots/title.png', 'art/screenshots/playing.png'])
+    expect(output).toMatch(/Listed them in pushplay\.json/)
+    // And the build takes them as they are: no warning about their size or shape.
+    const checked = runKit('check.mjs', root)
+    expect(checked.status, checked.output).toBe(0)
+    expect(checked.output).not.toMatch(/art\.screenshots/)
+  }, 120_000)
+
+  it('without --yes and nowhere to ask, prints what to add and leaves the manifest alone', () => {
+    const root = game([SHOTS[0]])
+    const { status, output } = runKit('art/screenshots.mjs', root)
+    expect(status, output).toBe(0)
+    expect(output).toMatch(/set this in pushplay\.json \(or run again with --yes\)/)
+    expect(output).toMatch(/"art\/screenshots\/title\.png"/)
+    expect(JSON.parse(readFileSync(join(root, MANIFEST_FILE), 'utf8')).art).toBeUndefined()
+  }, 120_000)
+
+  it('says what is wrong with a shot list before it plays anything', () => {
+    const nine = Array.from({ length: 9 }, (_, i) => ({ name: `s${i}` }))
+    const cases = [
+      [[{ name: 'a', steps: [{ jump: true }] }], /✗ art\/shots\.json: "a", step 1: unknown step "jump"\. Steps are "press", "hold", "stick", "key", "wait", "snap", "roll"/],
+      [[{ steps: [{ wait: 100 }] }], /✗ art\/shots\.json: shot 1 has no "name"/],
+      [[{ name: 'a', steps: [{ press: 'z' }] }], /"z" isn't a controller button/],
+      [[{ name: 'a', steps: [{ hold: 'rt' }] }], /"hold" needs "ms"/],
+      [nine, /has 9 screenshots, and the game's page shows up to 8/],
+      [[{ name: 'clip', record: 20000 }], /"record" is how long the clip runs in ms, up to 15000/]
+    ]
+    for (const [shots, message] of cases) {
+      const { status, output } = runKit('art/screenshots.mjs', game(shots))
+      expect(status, output).toBe(1)
+      expect(output).toMatch(message)
+    }
+    const none = runKit('art/screenshots.mjs', game(null))
+    expect(none.status).toBe(1)
+    expect(none.output).toMatch(/There is no art\/shots\.json yet/)
+  })
+
+  // Recording needs Playwright's video encoder (ffmpeg), which `playwright install chromium` fetches.
+  const encoder = (() => {
+    const { browsers } = JSON.parse(readFileSync(join(SRC, '../node_modules/playwright-core/browsers.json'), 'utf8'))
+    const revision = browsers.find((b) => b.name === 'ffmpeg')?.revision
+    const home = process.env.PLAYWRIGHT_BROWSERS_PATH || join(process.env.HOME ?? '', '.cache/ms-playwright')
+    return existsSync(join(home, `ffmpeg-${revision}`))
+  })()
+  it.skipIf(!encoder)('records the clip from the entry with "record" and lists it as art.clip', () => {
+    const root = game([{ name: 'clip', record: 1500, steps: [{ press: 'a' }, { roll: true }, { stick: 'left', x: 1, y: 0, ms: 500 }] }])
+    const { status, output } = runKit('art/screenshots.mjs', root, ['--yes'])
+    expect(status, output).toBe(0)
+    const clip = readFileSync(join(root, 'art/clip.webm'))
+    expect(clip.subarray(0, 4).toString('hex')).toBe('1a45dfa3')
+    expect(JSON.parse(readFileSync(join(root, MANIFEST_FILE), 'utf8')).art).toEqual({ clip: 'art/clip.webm' })
+  }, 120_000)
+})
+
 describe('a brand-new game', () => {
   it('passes the check untouched and is published, with what is left to do before sharing it', () => {
     const root = makeRepo(() => {})
@@ -1190,7 +1574,7 @@ describe('a brand-new game', () => {
     expect(checked.output).not.toMatch(/✗/)
     expect(checked.output).toMatch(/⚠ .*add a "description"/)
     expect(checked.output).toMatch(/⚠ .*is still the placeholder/)
-    expect(checked.output).toMatch(/Before you share it, give it a description, your own cover, your own banner and genres\./)
+    expect(checked.output).toMatch(/Before you share it, give it a description, your own cover, your own banner, genres and screenshots\./)
     expect(checked.status).toBe(0)
     const { status, index } = runCi(root)
     expect(status).toBe(0)
@@ -1223,7 +1607,7 @@ describe('the template repo', () => {
     for (const file of list(fresh).filter((f) => f !== MANIFEST_FILE)) expect(readFileSync(join(out, file), 'utf8'), file).toBe(readFileSync(join(fresh, file), 'utf8'))
     const checked = runKit('check.mjs', out)
     expect(checked.output).toMatch(/All 1 game\(s\) passed/)
-    expect(checked.output).toMatch(/Before you share it, give it your own cover and your own banner\./)
+    expect(checked.output).toMatch(/Before you share it, give it your own cover, your own banner and screenshots\./)
     expect(checked.status).toBe(0)
     const readme = readFileSync(join(out, 'README.md'), 'utf8')
     expect(readme).toMatch(/Add game → Connect GitHub/)
@@ -1319,9 +1703,10 @@ describe('the TV pass in the check and the build', () => {
       expect(runKit('new-game.mjs', root, [id]).status).toBe(0)
       const dir = join(root, 'games', id)
       const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
-      write(join(dir, MANIFEST_FILE), { ...m, description: 'Collect orbs before the clock runs out.', tags: ['arcade'] })
+      write(join(dir, MANIFEST_FILE), { ...m, description: 'Collect orbs before the clock runs out.', tags: ['arcade'], art: { ...m.art, screenshots: [SHOT_FILE] } })
       write(join(dir, 'art/cover.svg'), SVG)
       write(join(dir, 'art/hero.svg'), SVG)
+      write(join(dir, SHOT_FILE), solidPng(1920, 1200, [0, 0, 255]))
     }
     // The same starter doing 25 ms of work a frame: fine for every required pass on this machine
     // (40 frames a second), 100 ms a frame once the TV pass slows the CPU 4×.

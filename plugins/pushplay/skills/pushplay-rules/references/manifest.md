@@ -45,8 +45,11 @@ A game with its own build adds where its finished files are (any engine; here a 
 | `genres` | Asked for with a ⚠; a finished game has them. 1–3 from the build guide's list, the main one first. See below. |
 | `modes` | How it's played together: `single`, `local-coop`, `online-coop`, `local-versus`, `online-versus`, `phones`. List every one that applies. |
 | `tags` | Optional: up to 8 words from the curated list (mood, look, setting, play). A word on no list is dropped and the check names it. See below. |
-| `version` | Bump it on every notable change (`1.0.0` → `1.1.0` for something a player would notice, `1.0.1` for a fix or a change to the description, tags or art), with a line in DESIGN.md's Changelog. Online games: only builds with the same version play together, so bump it whenever the netcode changes. |
-| `art` | `cover` (720×500, with the title) and `hero` (3840×900, no text), and optionally `banner` (3840×640) and `landscape` (1920×1080), both without text: `.svg`, `.html`, `.png`, `.jpg` or `.webp` paths inside the game folder, made with the `cover-art` skill. Without their own, the banner and the landscape are drawn from the hero's file at their sizes, so its key visual goes in the middle 40% of the width and the top 55% of the height, with the lower left dark and free of text. Placeholder art is a ⚠, and so is a rendered shape over 6 MB (phones skip art over 8 MB). A game with a web build and no art gets every shape generated from a screenshot (⚠); **a game with no web build needs `cover` and `hero`**. The build writes `art.screenshots` itself: never set it by hand. |
+| `version` | Bump it on every notable change (`1.0.0` → `1.1.0` for something a player would notice, `1.0.1` for a fix or a change to the description, tags or art), with a line in DESIGN.md's Changelog. Online games: only builds with the same version play together, so bump it whenever the netcode changes. Each bump a player would notice also gets its line in `whatsNew`. |
+| `art` | `cover` (720×500, with the title) and `hero` (3840×900, no text), and optionally `banner` (3840×640) and `landscape` (1920×1080), both without text: `.svg`, `.html`, `.png`, `.jpg` or `.webp` paths inside the game folder, made with the `cover-art` skill. Without their own, the banner and the landscape are drawn from the hero's file at their sizes, so its key visual goes in the middle 40% of the width and the top 55% of the height, with the lower left dark and free of text. Placeholder art is a ⚠, and so is a rendered shape over 6 MB (phones skip art over 8 MB). A game with a web build and no art gets every shape generated from a screenshot (⚠); **a game with no web build needs `cover` and `hero`**. `screenshots`: the game page's pictures, up to 8 `.png`, `.jpg` or `.webp` files in the order shown, taken at 1920×1200 (the build fits each to exactly that, cropping another shape with a ⚠); `clip`: one `.webm` of up to 15 s and 8 MB. `pushplay screenshots` takes both from `art/shots.json` and lists them here (the `cover-art` skill, section 4). A web game without screenshots is a ⚠ before sharing. |
+| `whatsNew` | What's new on the game page, one line per version: `{ "1.4.0": "A shooting range to warm up in, and faster menus" }`. Whenever you raise `version` for something a player would notice, add its line, in a player's words: what they will see or feel, never file names, code, issue numbers, "WIP" or the commit message. Up to 500 characters; keep the older lines (up to 20 versions). The build publishes the current version's line and never reads git. |
+| `channels` | Other versions players can add beside the main one, up to 8: `[{ "id": "beta", "name": "Beta", "about": "New changes first. May break.", "branch": "beta" }]`. Each follows a `branch` (pushes to it publish to their own release, `pushplay-<branch>`) or releases (`prerelease`, `tag`, `release`), not both. See [Other versions](#other-versions-a-beta-before-the-default-branch). |
+| `howToPlay` | The game page's How to play card, up to 12 lines: `{ "action": "Jump", "gamepad": "A", "keyboard": "Space", "touch": "Tap" }`. `action` is required (up to 40 characters); `gamepad` names a button by its place on the pad (`A` `B` `X` `Y` `L1` `R1` `L2` `R2` `LS` `RS` `L3` `R3` `DPAD` `START` `SELECT`; `A` is the bottom face button), `keyboard` and `touch` are words (up to 40 characters). Write the actions a new player needs, in the game's own words, and only inputs the game lists. |
 | `controls` | `"gamepad"` once the game works with a controller (every game on the runtime files); `"keyboard-mapped"` only for an existing game with no controller support yet. |
 | `players` | `"1"`, or a range like `"1-4"` or `"2-4"`. |
 | `online`, `party` | `true` only for a game scaffolded with `--online` (it may then connect to the relay) or `--party`. |
@@ -64,6 +67,21 @@ A game with its own build adds where its finished files are (any engine; here a 
 - **Genres:** 1–3 from the list in the build guide's *Genres, modes and tags* (also `schema/categories.json`), the main one first. Players browse by them.
 - **Modes:** every way it's played together (`local-coop`, `online-versus`, `phones`…). Never put `co-op`, `multiplayer` or `party` in `tags`.
 - **Tags:** only words from the curated list: mood (`cozy`, `funny`), look (`pixel-art`, `neon`), setting (`space`, `fantasy`) and play (`roguelike`, `physics`). Anything else, like `3d` or `score attack`, is dropped; controls go in `inputs`.
+
+## Other versions: a beta before the default branch
+
+The default branch is what everyone plays. To try a change in the launcher first, without publishing it to everyone:
+
+1. Push the change to a branch named `beta`. With the workflow file it publishes to its own release, `pushplay-beta`; no manifest change is needed for that.
+2. List it in `channels` **on the default branch too** (the row above), so it is offered by name with its `about` line. A change that only adds the entry is a patch version with its own `whatsNew` line.
+3. In the launcher the player adds it from **Version** on the game's page. It is its own game in their library, with its own saves, and updates on its own.
+4. When the change is approved, merge the branch into the default branch. Leave `beta` where it is between rounds: players who chose it keep it.
+
+- **Online games:** only builds with the same `version` play together, so a beta at a newer version never meets the main one. That is usually what you want while testing.
+- **No build started for a new branch?** A branch created at a commit that was already built can start none. Start the workflow once by hand (Actions → PushPlay → Run workflow, on that branch); later pushes build by themselves.
+- **A failed build that passes on a re-run** publishes with kit 46 and later. With an older workflow tag, start a fresh run instead of re-running the failed one.
+
+The build guide's "Other versions: channels" has every field.
 
 ## Which fields for which kind of game
 
@@ -120,6 +138,8 @@ Run `pushplay check` (with the game id in a workshop) and read what it prints ab
 | `entry.<platform> needs "build": { "outputs": { … } }` | A native entry without `build.outputs`: add the folder the build writes. |
 | `entry.<platform> "…" isn't a Linux program` / `a Windows program (.exe)` / `a Mac program` | The entry points at something that can't be started: a `.pck`, a `.love`, a data file, the `.app` folder itself. Point it at the executable. |
 | `a game with no web build needs art.cover and art.hero` | Make both (`cover-art`): there is no screenshot to generate them from. |
+| ⚠ `add screenshots for the game's page …` | The `cover-art` skill, section 4: write `art/shots.json` and run `pushplay screenshots`. |
+| `art.screenshots …` / `art.clip …` (too many, missing, wrong type, a clip over 8 MB) | Fix the list, or take them again with `pushplay screenshots`. A ⚠ that one is cropped or scaled up: take it at 1920×1200. |
 | `the build command … failed` | Run the command yourself in the game's folder with `PUSHPLAY_BUILD=1` set and fix what it prints. |
 | ⚠ `<platform> not played: only web builds are play-tested` | Nothing to fix: a native build was only checked to be a real program. Try it on the device. |
 | `(root) must NOT have additional properties "…"` | Remove the field: the schema doesn't know it. |

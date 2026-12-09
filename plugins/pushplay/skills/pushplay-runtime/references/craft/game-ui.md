@@ -14,10 +14,15 @@ The general `game-ui` skill covers the audit questions, HUD rules, onboarding by
 ## Menus
 
 - Every menu is `createMenu()` from `menu.js`: title, pause, settings, game over, level select, shop. That gives controller, keyboard, mouse and touch for free.
-- The standard look is `ui.js` with `createMenu(items, { style: 'console' })` (*The standard screens* in the `pushplay-rules` skill's [menus-and-exit.md](../../../pushplay-rules/references/menus-and-exit.md)). Polish a game's screens through its theme and its key art rather than by drawing new menus: the title's `art` callback, the pause `stats`, the results `stats`, `line` and `aside`.
+- The screens are `ui.js` with `createMenu(items, { style: 'console' })` (*The standard screens* in the `pushplay-rules` skill's [menus-and-exit.md](../../../pushplay-rules/references/menus-and-exit.md)), in whichever template the game uses.
+- **The look of the menus, in this order** (stop at the first that gives the game its look):
+  1. **A template that fits** the game: `createUI({ template })`, one of `console`, `marquee`, `storybook`, `party`, `cinematic`, `zen` (*Menu templates* in the `pushplay-rules` skill's [menus-and-exit.md](../../../pushplay-rules/references/menus-and-exit.md); `pushplay menus` suggests one from `pushplay.json`).
+  2. **The theme**: its colours and fonts, and the look tokens `logo`, `radius`, `panel` (`flat` | `paper` | `glass`), `texture` (`grain` | `paper` | `scanline` | `none`) and `focus` (`bar` | `soft` | `ring` | `line`); then the game's own art through the screens' callbacks: the title's `art`, the pause `stats`, the results `stats`, `line` and `aside`. The settings screen and the lobbies follow the same template and theme (pass them `ui`).
+  3. **The template made the game's own**: `pushplay eject-menus <template>` writes its drawing code into the game's `menus.js`, to restyle freely (panels on the game's material, headers on a brush stroke, the selection in the hero colour). `update-runtime` leaves that file alone.
+  4. **Menus of the game's own from scratch**, drawn from `menu.items`, `menu.selected`, `menu.hovered` and `menu.rect(i)`, keeping everything in *Menus of your own* in [menus-and-exit.md](../../../pushplay-rules/references/menus-and-exit.md).
 - The pause menu stays exactly **Resume, Restart, Settings, Quit to title**.
 - Menus that end at the bottom leave room for the launcher's extra "Quit to library" row.
-- Use `menu.selected` and `menu.items` for custom drawing: a panel shape, a highlight bar, a small easing on selection change.
+- Focus never moves or resizes an item, and an accent bar marking it is straight and only on a square shape: a rounded item shows focus with a ring or a fill (`ui.focusMark()` draws the theme's).
 
 ## Settings
 

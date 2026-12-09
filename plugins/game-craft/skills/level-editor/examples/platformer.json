@@ -1,0 +1,178 @@
+{
+ "config": {
+  "title": "Level 1-2: Rooftops",
+  "intro": "Paint tiles, drag the start, exit, coins and enemies, and leave notes. Green ledges are ones the player can reach. Press Save when it shows what you want.",
+  "shape": "tiles",
+  "unit": "tile",
+  "grid": 1,
+  "snap": [
+   0.5,
+   1
+  ],
+  "bounds": {
+   "x0": 0,
+   "y0": 0,
+   "x1": 40,
+   "y1": 14
+  },
+  "views": [
+   {
+    "id": "side",
+    "label": "Side view",
+    "rotate": 0,
+    "flipV": false
+   }
+  ],
+  "emptyChar": ".",
+  "kinds": [
+   {
+    "id": "ground",
+    "label": "Ground",
+    "tile": true,
+    "char": "#",
+    "colour": "#6b705c"
+   },
+   {
+    "id": "brick",
+    "label": "Brick",
+    "tile": true,
+    "char": "B",
+    "colour": "#bc6c25"
+   },
+   {
+    "id": "ledge",
+    "label": "Ledge",
+    "tile": true,
+    "char": "=",
+    "colour": "#8d99ae"
+   },
+   {
+    "id": "spikes",
+    "label": "Spikes",
+    "tile": true,
+    "char": "^",
+    "colour": "#e63946",
+    "solid": false,
+    "deadly": true
+   },
+   {
+    "id": "start",
+    "label": "Start",
+    "marker": true,
+    "symbol": "flag",
+    "colour": "#2b9348"
+   },
+   {
+    "id": "exit",
+    "label": "Exit",
+    "marker": true,
+    "symbol": "square",
+    "colour": "#7209b7"
+   },
+   {
+    "id": "coin",
+    "label": "Coin",
+    "marker": true,
+    "symbol": "circle",
+    "colour": "#f4c430",
+    "r": 0.35
+   },
+   {
+    "id": "walker",
+    "label": "Walker enemy",
+    "marker": true,
+    "symbol": "diamond",
+    "colour": "#d62828"
+   },
+   {
+    "id": "mover",
+    "label": "Moving platform",
+    "size": [
+     3,
+     0.5
+    ],
+    "colour": "#4cc9f0"
+   }
+  ],
+  "rules": {
+   "jump": {
+    "up": 3,
+    "across": 4,
+    "start": "start",
+    "reach": [
+     "exit",
+     "coin"
+    ]
+   },
+   "count": {
+    "start": [
+     1,
+     1
+    ],
+    "exit": [
+     1,
+     1
+    ]
+   }
+  },
+  "keyHelp": "A jump rises 3 tiles and clears a 4-tile gap (this game's jump numbers)."
+ },
+ "level": {
+  "rows": [
+   "........................................",
+   "........................................",
+   "........................................",
+   "........................................",
+   "......................====..............",
+   "........................................",
+   "...............====.....................",
+   "........................................",
+   ".........====...........................",
+   "...................................B....",
+   ".....................^^...........BB....",
+   "######....######...#########...#########",
+   "######....######...#########...#########",
+   "######^^^^######^^^#########...#########"
+  ],
+  "items": [
+   {
+    "kind": "start",
+    "x": 2.5,
+    "y": 10.5
+   },
+   {
+    "kind": "exit",
+    "x": 38.5,
+    "y": 10.5
+   },
+   {
+    "kind": "coin",
+    "x": 12.5,
+    "y": 7.5
+   },
+   {
+    "kind": "coin",
+    "x": 17.5,
+    "y": 5.5
+   },
+   {
+    "kind": "coin",
+    "x": 24.5,
+    "y": 3.5
+   },
+   {
+    "kind": "walker",
+    "x": 23.5,
+    "y": 10.5
+   },
+   {
+    "kind": "mover",
+    "x0": 6.5,
+    "x1": 9.5,
+    "y0": 11,
+    "y1": 11.5
+   }
+  ],
+  "notes": []
+ }
+}

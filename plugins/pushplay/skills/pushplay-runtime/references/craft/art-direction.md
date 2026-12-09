@@ -8,8 +8,12 @@ The general `art-direction` skill covers the look of the whole screen: materials
 
 ## Menus
 
-- Keep `menu.js` for behaviour and draw its items yourself from `menu.items` and `menu.selected`, with the selection in the hero colour.
-- Panels become `paperCard()` (or the game's equivalent material) and headers sit on a `brush()` stroke.
+- **The look of the menus, in this order** (stop at the first that gives the game its look):
+  1. **A template that fits** the game: `createUI({ template })`, one of `console`, `marquee`, `storybook`, `party`, `cinematic`, `zen` (*Menu templates* in the `pushplay-rules` skill's [menus-and-exit.md](../../../pushplay-rules/references/menus-and-exit.md); `pushplay menus` suggests one from `pushplay.json`).
+  2. **The theme**: its colours and fonts, and the look tokens `logo`, `radius`, `panel` (`flat` | `paper` | `glass`), `texture` (`grain` | `paper` | `scanline` | `none`) and `focus` (`bar` | `soft` | `ring` | `line`); then the game's own art through the screens' callbacks: the title's `art`, the pause `stats`, the results `stats`, `line` and `aside`. The settings screen and the lobbies follow the same template and theme (pass them `ui`).
+  3. **The template made the game's own**: `pushplay eject-menus <template>` writes its drawing code into the game's `menus.js`, to restyle freely (panels on the game's material, headers on a brush stroke, the selection in the hero colour). `update-runtime` leaves that file alone.
+  4. **Menus of the game's own from scratch**, drawn from `menu.items`, `menu.selected`, `menu.hovered` and `menu.rect(i)`, keeping everything in *Menus of your own* in [menus-and-exit.md](../../../pushplay-rules/references/menus-and-exit.md).
+- Restyling (step 3 or 4): `menu.js` keeps all the behaviour; draw the items with the selection in the hero colour, panels become `paperCard()` (or the game's equivalent material) and headers sit on a `brush()` stroke. Focus never moves or resizes an item, and an accent edge is straight and only on a square shape.
 
 ## Settings
 

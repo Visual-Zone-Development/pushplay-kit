@@ -92,6 +92,7 @@ Physics and goals differ per game: read DESIGN.md first and let the animation fo
   and text stay crisp automatically; bitmaps don't: bake procedural frames at `scale: 2`, supply 2× sprite sheets, or
   use pixel art at whole-number scales.
 - Avoid `shadowBlur` and per-frame `filter`; cap particles; cache static backgrounds in an offscreen canvas.
+- `shadowBlur` (and the shadow offsets) are in the canvas's own pixels and ignore `scale()` and the rest of the transform. A live glow on a canvas scaled to device pixels is therefore the same number of device pixels at any scale. When you bake that glow to match it, use the same `shadowBlur` if the bake is copied 1:1 to device pixels, and divide it by the scale the bake is drawn at otherwise; never multiply it by the bake's own `scale()`, or the baked glow comes out twice as soft at 2×.
 
 ## Rendering for comparison
 

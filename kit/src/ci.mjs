@@ -10,8 +10,13 @@
 //
 // The release holds one index (INDEX_ASSET) plus, per game: <id>-web.zip (and a zip per native
 // platform), the art as <id>-cover.png, <id>-hero.png, <id>-banner.png and <id>-landscape.png,
-// and <id>-screenshot.png. A failed build keeps the game's last good build
+// and <id>-screenshot.png (the controller pass's). A game with screenshots of its own adds
+// <id>-shot-1.jpg … <id>-shot-8.jpg (index keys shot-1 … shot-8, in order) and with a clip
+// <id>-clip.webm (key clip). A failed build keeps the game's last good build
 // and records the error, so the launcher can show "build failed" instead of losing the game.
+//
+// Each game's entry also carries `notes` (What's new: the line pushplay.json's `whatsNew` gives the
+// game's `version`, whats-new.mjs) and `howToPlay` (the manifest's lines) when there are any.
 //
 // A game's entry in the index also carries what its labels are worked out from at ingest:
 // `passes.tv` ('pass' | 'fail' | 'skipped': the TV pass, which never fails a build), `phonePads`
@@ -24,6 +29,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from 'node:path'
 import { INDEX_ASSET, INDEX_INPUTS, KIT_VERSION, RELAY_URL, RELEASE_TAG, releaseTagFor, WORKFLOW_FILE } from './config.mjs'
 import { categoryAdvice, channelBranches, distDir, layout, listGames, log, readManifest, ROOT, usesPhonePads, validateIndex, WORK_DIR } from './repo.mjs'
+import { whatsNewLine } from './whats-new.mjs'
 import { tvLines } from './tv-pass.mjs'
 
 const env = process.env
@@ -145,6 +151,9 @@ async function build() {
             builtAt: new Date().toISOString(),
             // Promoted out of a workshop: the launcher moves players' copies here, saves and all.
             ...(m.movedFrom ? { movedFrom: m.movedFrom } : {}),
+            // The game page: What's new (pushplay.json's line for this version) and the How to play card.
+            ...(whatsNewLine(m) ? { notes: whatsNewLine(m) } : {}),
+            ...(m.howToPlay?.length ? { howToPlay: m.howToPlay } : {}),
             assets: Object.fromEntries(Object.entries(built.files).map(([k, f]) => [k, { name: f.name, size: f.size, sha256: f.sha256 }])),
             error: null
           },

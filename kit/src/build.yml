@@ -139,6 +139,9 @@ jobs:
           name: {{SLUG}}-builds
           path: work/dist
           if-no-files-found: ignore
+          # A re-run of a failed build replaces the first attempt's results: without this the run
+          # keeps both, and publish downloads the failed one.
+          overwrite: true
           retention-days: 3
 
   # Uploads what build produced. Only this job can write, and only from the default branch or a

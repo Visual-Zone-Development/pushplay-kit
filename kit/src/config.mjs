@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 42
+export const KIT_VERSION = 50
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -16,7 +16,7 @@ export const KIT_VERSION = 42
 export const RUNTIME_HEADER = `// ${brand.slug} runtime v`
 /** Matches the header whatever the product was called when the file was written. */
 export const RUNTIME_HEADER_RE = /^\/\/ \S+ runtime v/
-export const RUNTIME_FILES = ['input.js', 'menu.js', 'fit.js', 'audio.js', 'save.js', 'settings.js', 'prompts.js', 'touch.js', 'ui.js', 'fonts.js']
+export const RUNTIME_FILES = ['input.js', 'menu.js', 'fit.js', 'audio.js', 'save.js', 'settings.js', 'prompts.js', 'touch.js', 'ui.js', 'ui-templates.js', 'fonts.js']
 /** Party games' runtime modules (templates/party), refreshed the same way in games that have party.js. */
 export const PARTY_RUNTIME_FILES = ['party.js', 'party-lobby.js', 'qr.js', 'controller.js', 'controller-layouts.js', 'phone-menus.js']
 /** Party runtime modules only some games have (templates/party-motion): refreshed where present, never added. */
@@ -102,6 +102,17 @@ export const ART_SHAPES = ['cover', 'hero', 'banner', 'landscape']
 export const ART = Object.fromEntries(ART_SHAPES.map((shape) => [shape, brand.art[shape]]))
 /** Shapes made from the hero's source when the manifest names none of their own. */
 export const ART_FROM_HERO = ['banner', 'landscape']
+/**
+ * The game page's screenshots (brand.json media.screenshot, the launcher's copy is the source):
+ * the build fits every one to this size, 16:10 like the game's own screen, and `screenshots`
+ * takes them at it. A page shows up to MAX_SHOTS.
+ */
+export const SHOT = brand.media.screenshot
+export const MAX_SHOTS = 8
+/** How far a screenshot's shape may be from SHOT's before the build says it crops it (2%). */
+export const SHOT_SHAPE_SLACK = 0.02
+/** The game page's clip (brand.json media.clip): a WebM of up to `maxSeconds`, at most `maxBytes`. */
+export const CLIP = brand.media.clip
 /** Above this a rendered art PNG gets a warning: phones skip art over 8 MB. */
 export const ART_WARN_BYTES = 6 * 1024 * 1024
 
@@ -187,6 +198,14 @@ export const LOCAL_RELAY_PORT = 5174
 /** The two-copy online check: how long the copies get to meet, and how long they then play. */
 export const NET_MEET_MS = 10_000
 export const NET_PLAY_MS = 3000
+/**
+ * Once both copies are in a room: how long the host gets to start the match and the second copy to
+ * hear of it, and how much longer the second copy then gets for the first game state. A 3D game on
+ * a CI runner's software renderer draws a few frames a second with two copies open, so the start can
+ * take over 10 s there. A game that works never waits this long; one that is broken fails as before.
+ */
+export const NET_START_MS = 30_000
+export const NET_STATE_MS = 10_000
 /** Above this, the check warns that a game sends more than it needs to (bytes/s through the relay). */
 export const NET_WARN_BYTES_PER_SEC = 20 * 1024
 

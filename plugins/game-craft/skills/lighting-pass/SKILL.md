@@ -19,6 +19,8 @@ Use the engine's own baker where it has one (Godot's LightmapGI, Unity's Progres
 - **Shape:** bevel block edges a little. Bevels catch light and make simple blocks read as built, at almost no cost.
 - **UVs:** UV 0 holds world-aligned tiling coordinates for small panel or detail textures. UV 1 holds a lightmap atlas, with margin between islands.
 - **Lights:** a graded sky, one sun, and emissive trims, so the bake carries coloured bounce from the scene's glowing parts.
+- **Shade never goes black:** grade the bake's sky brighter below the horizon than a real sky, so every surface facing away from the sun still gets fill. Black shade hides players and reads as a hole.
+- **Bounce in the map's own colours:** give the bake scene's surfaces the tints they get at runtime, even though the bake stores light only. Bounce then carries them (a pale floor lifts the shade above it), where grey stand-in materials bounce grey.
 - **Light only:** bake light without surface colour (in Blender, Cycles Diffuse with direct and indirect on and colour off), and tint surfaces at runtime.
 - **Range:** an 8-bit map clips every highlight. Store `(light / 4) ^ (1 / 2.2)` and decode it in the material, or use the engine's HDR lightmap format.
 - **Axes:** Blender is Z-up, and most game engines are Y-up. Write down the mapping once, in the script.
@@ -35,7 +37,9 @@ Take a CC0 HDRI (Poly Haven's studio and indoor sets suit arenas), prefilter it 
 
 ## 4. Post-processing
 
-ACES (or the engine's filmic) tone mapping, a little bloom on emissives only, anti-aliasing, and a soft vignette. Grain and chromatic aberration only on the highest setting. Offer a **Graphics High / Low** setting, and default handhelds and phones to Low.
+ACES (or the engine's filmic) tone mapping, a little bloom on emissives only, anti-aliasing, and a soft vignette.
+
+Bloom bleaches a bright colour toward white. Set its threshold above the brightest lit surface (about 0.7 when pale walls are in shot, so they never bloom), and keep a coloured accent's glow faint, under about 0.8, so a colour that means something (gold for a pickup, a team colour) still reads as that colour. A small lamp keeps a small halo; at full strength it blooms into a white disc. Judge it in the High tier, where bloom is on. Grain and chromatic aberration only on the highest setting. Offer a **Graphics High / Low** setting, and default handhelds and phones to Low.
 
 ## 5. A low tier for weak machines
 
@@ -45,7 +49,7 @@ Software renderers, integrated GPUs and many headless build checks take seconds 
 - **Detect** a software renderer from the graphics adapter's name where the platform reports it.
 - **On either, drop to the low tier:** no post-processing, glow or reflections, and the 3D view at half resolution. Draw the HUD at full resolution on its own layer, so text stays crisp.
 - Put the detection and the frame-time rule in a pure module with tests, and show the tier in a debug overlay so a headless run can confirm it.
-- **Ease before you drop:** a High setting that can't hold a smooth frame rate should first ease to a Low look (no bloom, grain or extra passes) with its own, gentler watch. Only a much slower frame rate sends the game to the light tier. Choosing High again in Settings starts over.
+- **Ease before you drop:** a High setting that can't hold a smooth frame rate should first ease to a Low look (no bloom, grain or extra passes) with its own, gentler watch: an average under about 45 fps for about 3 s, after the same settle, eases it for the rest of the session. Only a much slower frame rate sends the game to the light tier. Without the gentler watch, a tablet that manages 20 to 30 fps at High never crosses the harsh line and stays slow for good. Choosing High again in Settings starts over.
 
 ## 6. Check it
 

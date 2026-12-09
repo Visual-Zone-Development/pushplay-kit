@@ -29,7 +29,7 @@ in rounds, `STYLE.md`) is **model-asset**'s; what makes a subject look designed 
 
 | The object | Route | Why |
 |---|---|---|
-| Something you could measure with a ruler: props, weapons, furniture, vehicles, buildings | **Code** ([props.md](references/props.md)) | Exact sizes, few triangles, parts you can change by number. Free. |
+| Something you could measure with a ruler: props, weapons, furniture, vehicles, buildings | **Code** ([props.md](references/props.md)) | Exact sizes, few triangles, parts you can change by number, and moving parts on their own nodes so a reload can animate them. Free. |
 | Many of one kind: a street, a forest of crates | **A generator script** ([props.md](references/props.md)) | One rule change fixes every copy. |
 | Something you would sculpt: characters, creatures, organic shapes | **An image-to-3D generator**, then cleanup and rigging here ([characters.md](references/characters.md)) | Code copies an organic shape from a picture badly: a coded character comes out as a toy robot. |
 | Something a pack already has | **game-assets** | Finding beats making. |
@@ -140,6 +140,7 @@ Rules that never change belong in the project, so they are not repeated in every
 | Head or hips tear when turning | A rigid part meets another bone's weights at a seam | Let the neck's neighbour bone through in the head rule; check with `pose_test.py` |
 | Twisted knees in a clip | The clip was written for a rig with a different rest pose | Write clips on the rig they play on |
 | Feet slide | The clip's foot speed does not match the speed the game moves the character | `check_clips.py --speed`; build the walk from the planted foot, as `example_clips.py` does |
+| A clip read back for a preview has its hips metres away or its bones in a heap | Blender's glTF importer merged the second file's clips into the armature already in the scene | Render previews in the same session that builds the clips, before export; check the exported file in the engine itself |
 | A foot dips through the floor mid-step | The knee is still bent when the leg is forward | Straighten the knee before the leg passes under the hips |
 | A lifted foot is reported as sliding | It clears the floor by less than a centimetre, usually on short legs | Build the walk from foot positions, as `example_clips.py` does, and give the swing more lift |
 | A leg walks through a skirt or tabard | The cloth no longer follows the legs and nothing else moves it | Swing the cloth bones with the thighs in each clip |

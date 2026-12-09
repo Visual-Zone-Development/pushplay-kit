@@ -75,7 +75,10 @@ npx github:Visual-Zone-Development/pushplay-kit <command>
 | `new-game <id>` | Start a JavaScript game with working title, pause and settings screens for every input |
 | `setup` | Install the headless browser the check plays games in |
 | `art`, `art-shots` | Painted art from your own image API key (it asks before it costs anything); render your art to look at |
-| `update-runtime` | Refresh the runtime files of a game made with `new-game` |
+| `screenshots [id]` | Play a web game from `art/shots.json` and take its page's screenshots and clip |
+| `update-runtime [id]` | Refresh the runtime files of a game made with `new-game` (every game with no id) |
+| `menus` | Which menu template each game uses, and the one its `pushplay.json` suggests |
+| `eject-menus` | Copy a menu template's drawing code into the game's own `menus.js`, to restyle freely |
 | `promote <id>` | Move a game out of a workshop repo into its own repo |
 
 The kit is unpacked once into a cache in your home folder. Nothing it does leaves a file in your repo.
@@ -86,16 +89,16 @@ Two plugins of [Agent Skills](https://agentskills.io):
 
 | Plugin | What it is |
 |---|---|
-| **game-craft** | 36 skills of game-making craft: design briefs and full design docs, building in checked pieces, game feel, physics, camera, enemy AI, levels, bosses, progression, story and dialogue, art direction, twelve art styles (papercraft, claymation, toon, voxel, comic, watercolour and more), pixel art, 2D and 3D assets, 3D models from Blender scripts (props from a parts list, generated characters cleaned and rigged), finding and licensing assets, lighting, first-person viewmodels, environments, audio, UI, touch controls, multiplayer, playtesting, performance, accessibility, localization. It never mentions PushPlay. |
+| **game-craft** | 37 skills of game-making craft: design briefs and full design docs, building in checked pieces, game feel, physics, camera, enemy AI, levels and a visual level editor for the owner to mark up, bosses, progression, story and dialogue, art direction, twelve art styles (papercraft, claymation, toon, voxel, comic, watercolour and more), pixel art, 2D and 3D assets, 3D models from Blender scripts (props from a parts list, generated characters cleaned and rigged), finding and licensing assets, lighting, first-person viewmodels, environments, audio, UI, touch controls, multiplayer, playtesting, performance, accessibility, localization. It never mentions PushPlay. |
 | **pushplay** | 11 skills for the PushPlay side: the rules every PushPlay game follows, starting a game from one request, setting up an existing game in any engine, the manifest, library art, checking every input, phone and party play. It uses game-craft for the craft. |
 
 The game-craft skills work for a game built with anything (Godot, Unity, Rust, Love2D, plain JavaScript): each leads with what holds in any engine, and keeps browser-only code and tools under an "In a web game" heading. Five are about one technology and say so: `canvas2d-assets`, `threejs-models`, `character-models`, `babylonjs-scenes`, `blender-models`.
 
 | | game-craft |
 |---|---|
-| Design | `game-design`, `design-doc`, `prototype-sprint`, `piecewise`, `playtest` |
+| Design | `game-design`, `genres`, `design-doc`, `prototype-sprint`, `piecewise`, `playtest` |
 | How it plays | `game-feel`, `physics-feel`, `camera`, `enemy-ai`, `fps-viewmodel` |
-| Content | `level-design`, `boss-design`, `progression`, `dialogue` |
+| Content | `level-design`, `level-editor`, `boss-design`, `progression`, `dialogue` |
 | Art and assets | `art-direction`, `art-styles`, `model-asset`, `animate-asset`, `pixel-art`, `environments`, `canvas2d-assets`, `threejs-models`, `character-models`, `blender-models`, `babylonjs-scenes`, `game-assets`, `lighting-pass` |
 | Sound and interface | `game-audio`, `game-ui`, `touch-controls`, `accessibility-audit`, `localization` |
 | Multiplayer | `local-multiplayer`, `online-netcode` |
