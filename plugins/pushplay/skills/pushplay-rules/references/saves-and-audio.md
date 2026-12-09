@@ -11,7 +11,7 @@ For a JavaScript game built on the runtime files. `pushplay` is the command the 
 ## Audio (`audio.js`)
 
 - `const audio = createAudio({ settings })`: buses `master`, `music`, `sfx`; `audio.tone()`, `audio.noise()` for generated SFX, `audio.load()` + `audio.play()` for bundled files, `audio.setVolume()`.
-- Browsers only start audio after a user gesture. `audio.js` unlocks itself on the first key, click, tap or gamepad press and mutes on pause; the launcher allows autoplay, a normal browser doesn't, so never assume sound is running before the first input and don't rely on music playing on the title screen before a press. Draw the first frame immediately; never wait for a click or for audio before drawing.
+- Browsers only start audio after a user gesture. `audio.js` unlocks itself on the first key, click, tap or gamepad press, mutes on pause and starts again by itself when the browser stops the sound later (a call, headphones); the launcher allows autoplay, a normal browser doesn't, so never assume sound is running before the first input and don't rely on music playing on the title screen before a press. Draw the first frame immediately; never wait for a click or for audio before drawing.
 - Every action has a sound; a music loop fits the mood; both obey the Settings sliders.
 
 ## Assets
