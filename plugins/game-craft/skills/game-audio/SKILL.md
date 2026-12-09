@@ -27,7 +27,7 @@ What the game needs, whether the engine's mixer or a few lines of your own provi
 - **Buses:** a **master** bus with a **music** and an **SFX** bus under it, each with its own volume following a Settings slider (0–1, changed over ~20 ms so it doesn't click).
 - **Sources:** either a synth with two generators, a **tone** (a waveform whose pitch can slide) and a **noise** burst, or sound files; both play into a bus with their own level and pitch.
 - **Voice limits:** the same sound starts at most once per 50 ms; cap the voices playing at once (about 16–24) and drop the oldest or quietest when full. Never drop hurt or low-health sounds.
-- **Ducking:** while an important sound plays (hurt, a big explosion, a voice line) pull the music down to about half for 0.3–0.5 s, then let it rise back.
+- **Ducking:** while an important sound plays (hurt, a big explosion, a voice line) pull the music down to about half for 0.3–0.5 s, then let it rise back. A duck that muffles the effects (a low-pass on the SFX bus when the player's armour breaks) must not catch the sound that starts it: play that one on a bus the duck leaves alone, or its own crack is filtered away with everything else.
 - **Pause:** fade the master to silence on pause and when the game loses focus or is hidden; restore on resume. Music stops advancing too. Where the pause and the resume come from different events, a pause queued on a timer (throttled to about 1 s in a hidden tab) can land after the resume and leave the game silent with nothing left to undo it: every frame, while the page is visible and focused and the game isn't paused, put the master back.
 
 ## 3. SFX recipes
@@ -48,6 +48,8 @@ Each sound is data: waveform, start → end frequency, duration, peak level (0�
 Keep each sound behind one name (`sfx.jump`) so game code never holds the numbers.
 
 Variation: randomise pitch ±5–10% on repeated sounds, and keep levels low (0.05–0.3): many sounds stack, and the sum must not clip.
+
+**When the user says the sounds are "electronic" or "like a computer"**, synthesis is the cause, and so are a library's sci-fi takes (arcs, zaps, beeps, glass). Tuning them won't fix it. Build each feedback sound from recordings of real physical events, layered: a few cuts each, filtered, offset by a few ms and mixed, with one script that rebuilds them. For a grounded shooter's shield, a steel-bar strike for a hit, with a ricochet's whine over about one hit in three (never two in a row); a metal impact under an explosion's tail for the break; a punch, low-passed under ~200 Hz, as a heartbeat for low and gone (twice a second once it's gone); a weapon mechanism winding as it recharges, and a shotgun pump when it's full. Offer two or three options per event on one page to listen to. In a 3D arena shooter, the owner picked a recording for all five shield events over a physically modelled synth offered beside them.
 
 **Bundled files** (the user's or CC0): keep them in the project (an `sfx` and a `music` folder; a compressed format the engine plays, music ≤ ~3 MB), never streamed from another site, and credit them in the project's credits file ([assets.md](../game-design/references/assets.md)). Load them once at startup, not at first use, and play each with its own pitch and level into the right bus.
 
