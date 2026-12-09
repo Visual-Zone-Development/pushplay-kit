@@ -45,7 +45,7 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `pushplay screenshots [id] [--yes]` | Play a web game from `art/shots.json` and take its page's screenshots and clip (see [Screenshots and clip](#screenshots-and-clip)) |
 | `pushplay art [id] [--dry] [--approve <$>]` | Optional painted art from your own image API key (see [Generated art](#generated-art)) |
 | `pushplay new-game <id> …` | Start a new JavaScript game (see [The runtime files](#the-runtime-files-optional-javascript-only)) |
-| `pushplay update-runtime` | Refresh the runtime files of JavaScript and TypeScript games |
+| `pushplay update-runtime [id ...] [--help]` | Refresh the runtime files of JavaScript and TypeScript games: the named ones, or every game with no id. `--help` lists the games it would touch and changes nothing |
 | `pushplay promote <id> [--repo owner/name] [--private] [--keep]` | Move one game out of a repo of many (`games/<id>/`) into its own repo |
 | `pushplay where`, `pushplay version` | Where the tools are unpacked; their version |
 
@@ -854,7 +854,7 @@ It writes a working starter with title, pause and settings screens, the runtime 
 | `motion.js` | Motion party games (`--controller motion`): tilt, steering and swings from the phones |
 | `phone-pads.js` (with `party.js`, `qr.js`, `controller.js`, `controller-layouts.js`, `net.js`) | Phones as controllers in any game (`--phones`) |
 
-Each starts with the header `pushplay runtime vN`. Don't edit them: `pushplay update-runtime` replaces them with the current versions (and adds missing ones, such as `touch.js`), leaving alone any file of the same name that you wrote yourself.
+Each starts with the header `pushplay runtime vN`. Don't edit them: `pushplay update-runtime [id ...]` replaces them with the current versions in the named games (every game when you name none) (and adds missing ones, such as `touch.js`), leaving alone any file of the same name that you wrote yourself.
 
 ### Menu templates
 

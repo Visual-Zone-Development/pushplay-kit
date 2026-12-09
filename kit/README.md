@@ -51,6 +51,11 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v48: `update-runtime` takes game ids and `--help`
+
+- `update-runtime [id ...]` refreshes only the named games, as `check` and `dev` take ids; with none it updates every game, as before, and its last line names the games it updated. An id that isn't a game is an error that lists the games (the same helper as `check`, `gamesNamed` in `repo.mjs`).
+- `--help` / `-h` prints the usage and the games it would touch, and changes nothing; any other option is an error that changes nothing. Before, it ignored every argument and updated every game, `--help` included.
+
 ## v47: menu templates
 
 - New runtime file `ui-templates.js` (in `RUNTIME_FILES`, so `update-runtime` brings it to every game). `createUI({ template })` takes `'console'` (the standard look, still the default), `'marquee'`, `'storybook'`, `'party'`, `'cinematic'` or `'zen'`, or a template object of the game's own (`{ title, pause, results }`, each `(ctx, opts, ui)`; any it leaves out are the console's). Each template lays out the title, the pause screen and the results, wide and tall, from the game's theme. The design: https://claude.ai/artifact/BoeXbYtJqYfnt44fiuTrKQ

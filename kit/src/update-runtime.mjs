@@ -1,11 +1,13 @@
-// <kit> update-runtime
-// Brings the runtime modules in every game (input.js, menu.js, fit.js, …) up to this kit's: files
-// that carry the runtime header are replaced, missing ones are added, and a file the game wrote
-// itself under the same name is left alone (with a note).
+// <kit> update-runtime [game-id ...] [--help]
+// Brings the runtime modules in the named games (every game when none is named) up to this kit's
+// (input.js, menu.js, fit.js, …): files that carry the runtime header are replaced, missing ones
+// are added, and a file the game wrote itself under the same name is left alone (with a note).
+// --help prints the usage and the games it would touch, and changes nothing; any other flag is an
+// error that changes nothing.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { brand, CMD, KIT_VERSION, ONLINE_RUNTIME_FILES, PARTY_OPTIONAL_FILES, PARTY_OPTIONAL_GROUPS, PARTY_RUNTIME_FILES, PHONE_RUNTIME_FILES, RUNTIME_FILES, RUNTIME_HEADER_RE } from './config.mjs'
-import { listGames, log } from './repo.mjs'
+import { gamesNamed, listGames, log } from './repo.mjs'
 
 /** Runtime files that old kits shipped without a header; games forked them, so they're replaced anyway. */
 const LEGACY_RUNTIME = new Set(['input.js', 'menu.js', 'net.js', 'lobby.js'])
@@ -35,13 +37,43 @@ const importsPhonePads = (dir) =>
     return SOURCE_FILE_RE.test(entry.name) && !entry.name.endsWith('.d.ts') && PHONE_PADS_IMPORT_RE.test(readFileSync(path, 'utf8'))
   })
 
+/** Games built on the runtime: the ones this command has files for. */
+const onRuntime = (game) => RUNTIME_FILES.some((f) => existsSync(join(codeDirOf(game.dir), f)))
+
+const usage = (games) =>
+  [
+    `Usage: ${CMD} update-runtime [<id> ...]`,
+    `  Brings the runtime files (${RUNTIME_FILES.join(', ')}, and the online, party and phone ones a game uses) up to kit v${KIT_VERSION}:`,
+    `  files with the runtime header are replaced, missing ones are added, and a game's own file of the same name is kept.`,
+    `  With ids, only those games; with none, every game built on the runtime.`,
+    `  Games here built on the runtime: ${games.filter(onRuntime).map((g) => g.id).join(', ') || 'none'}`,
+    `Options:`,
+    `  -h, --help   print this and change nothing`
+  ].join('\n')
+
+const args = process.argv.slice(2)
+const all = listGames()
+if (args.some((a) => a === '--help' || a === '-h')) {
+  log(usage(all))
+  process.exit(0)
+}
+const flags = args.filter((a) => a.startsWith('-'))
+if (flags.length) {
+  log(`Unknown option(s): ${flags.join(', ')}. Nothing was changed.\n`)
+  log(usage(all))
+  process.exit(1)
+}
+const games = gamesNamed(args, all)
+
 const replaced = []
 const added = []
 const forked = []
 const kept = []
-for (const game of listGames()) {
+const touched = []
+for (const game of games) {
+  if (!onRuntime(game)) continue // not built on the runtime: leave it alone
+  touched.push(game.id)
   const codeDir = codeDirOf(game.dir)
-  if (!RUNTIME_FILES.some((f) => existsSync(join(codeDir, f)))) continue // not built on the runtime: leave it alone
   // Party games (they have party.js) get the party modules too; online games (net.js) the online ones
   // (a party game's net.js as well: party.js builds on it; its lobby is party-lobby.js).
   // Phones as controllers: the game has phone-pads.js, or imports it (adding the import and running
@@ -82,5 +114,7 @@ if (forked.length) {
   log(`  game-specific key aliases go through input.extendKeys({ KeyR: 'y' }) in game.js; re-add any other local changes there`)
 }
 if (kept.length) log(`⚠ kept (the game's own file shares a runtime name): ${kept.join(', ')}`)
-if (!replaced.length && !added.length && !forked.length) log(`The runtime files are already those of kit v${KIT_VERSION}.`)
-else log(`\nRuntime files are now those of kit v${KIT_VERSION}. Run \`${CMD} check\`, then commit.`)
+const named = touched.length ? ` (${touched.join(', ')})` : ''
+if (!touched.length) log(`No game${args.length ? ' named' : ' here'} is built on the runtime files, so there was nothing to update.`)
+else if (!replaced.length && !added.length && !forked.length) log(`The runtime files${named} are already those of kit v${KIT_VERSION}.`)
+else log(`\nRuntime files${named} are now those of kit v${KIT_VERSION}. Run \`${CMD} check\`, then commit.`)

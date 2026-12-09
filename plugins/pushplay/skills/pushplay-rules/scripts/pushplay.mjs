@@ -9,7 +9,7 @@
 //   pushplay art [id] [--dry] …       painted art from your own image API key (asks before it costs anything)
 //   pushplay art-shots [id]           render a game's art in every shape, and its art pages, to look at
 //   pushplay screenshots [id] [--yes] play a web game from art/shots.json and take its page's screenshots and clip
-//   pushplay update-runtime           bring the runtime files of JavaScript games up to this kit's
+//   pushplay update-runtime [id ...]  bring the runtime files of JavaScript games up to this kit's (every game with no id)
 //   pushplay menus [id]               which menu template each game uses, and the one its pushplay.json suggests
 //   pushplay eject-menus <template> [id]  make a menu template the game's own (menus.js), to change freely
 //   pushplay promote <id> …           move a workshop game into its own repo
