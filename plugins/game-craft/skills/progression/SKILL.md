@@ -29,7 +29,7 @@ Pick **one main loop** and at most one small extra. More systems dilute each oth
 - All costs, rates and thresholds in `TUNING.progression`.
 
 ## 3. Build it
-1. **Save shape:** add the fields to the defaults of the game's save data (`unlocks`, `currency`, `achievements`, `stats`, `daily`). If the save already exists, **bump the save version and migrate the old data** so existing players keep their best scores. Where the save keeps a log of runs, work out counts, levels, medals and records from that log instead of storing each as a counter of its own: a later version that adds a reward then gives old saves what they had already earned, and the migration only carries what can't be rebuilt (earned items with their dates).
+1. **Save shape:** add the fields to the defaults of the game's save data (`unlocks`, `currency`, `achievements`, `stats`, `daily`). If the save already exists, **bump the save version and migrate the old data** so existing players keep their best scores.
 2. **Award at the right moments:** at game over, level clear and achievement triggers; save right after every award, as well as on pause and when the game is paused for the player (lost focus, sent to the background).
 3. **Screens:** a shop, collection or unlocks screen reachable from the title, built with the game's menu system (or a grid moved in steps with the d-pad or stick + pointer taps, see `game-ui`); back leaves it. Unlock moments get a popup with a sound and a sparkle (see `game-feel`), shown on the results screen rather than mid-action.
 4. **Title screen:** show progress at a glance (e.g. "12/30 found", today's daily best).
