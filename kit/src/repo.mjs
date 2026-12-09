@@ -226,6 +226,28 @@ export function cameraSource(manifest) {
   return inputs.includes('phones') ? 'phones' : 'device'
 }
 
+/** Folders that hold built output, downloaded packages or files copied in as they are, not the game's own code. */
+const NOT_OWN_CODE = ['node_modules', 'dist', 'build', 'out', 'art', 'public', 'vendor']
+
+/**
+ * The first of the game's own files (scripts and pages, not the kit's runtime files, built output
+ * or bundled libraries) that asks for this device's camera, relative to the game's folder, or null.
+ */
+export function deviceCameraCall(dir, depth = 0) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || NOT_OWN_CODE.includes(entry.name)) continue
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      const found = depth < 3 ? deviceCameraCall(path, depth + 1) : null
+      if (found) return join(entry.name, found)
+    } else if (/\.(m?js|[jt]sx?|html?)$/.test(entry.name) && !/\.min\.js$/.test(entry.name)) {
+      const text = readFileSync(path, 'utf8')
+      if (/\bgetUserMedia\b/.test(text) && !RUNTIME_HEADER_RE.test(text.slice(0, 200))) return entry.name
+    }
+  }
+  return null
+}
+
 export function usesMotion(dir) {
   return ['', 'src'].some((sub) => {
     const file = join(dir, sub, 'motion.js')
@@ -443,6 +465,14 @@ export function validateManifest(game, manifest) {
         errors.push(
           `${where}: ${why} needs the kit's party-camera.js on the TV (${CMD} new-game <id> --party --controller camera adds it; ${CMD} update-runtime keeps it current)${manifest.camera ? '' : `. If the camera is the screen's own (a webcam), add "camera": "device"`}`
         )
+    }
+    // Nothing in a game's own code would fail a check here: the launcher refuses the call quietly,
+    // and the player is never asked, so the game looks as if the camera is switched off.
+    const asks = camera === 'phones' ? deviceCameraCall(game.dir) : null
+    if (asks) {
+      warnings.push(
+        `${where}: ${asks.split(sep).join('/')} asks for this device's camera (getUserMedia), but ${manifest.camera ? '"camera": "phones" says' : '"inputs" lists "camera" and "phones" without "camera", which says'} the camera is on the players' phones, so the launcher never lets the game have it, never asks the player and shows no Camera switch. If the game also plays with the screen's own camera (a webcam), add "camera": "both" (or "device" with no phones' cameras)`
+      )
     }
     if (inputs.includes('camera') && inputs.length === 1) {
       warnings.push(`${where}: "inputs" lists only "camera", so the game can't be played where there is no camera (a Steam Deck, most TVs) or when the player says no to it, and the check plays it without one. List the controls it also plays with`)

@@ -14,7 +14,9 @@ Scaffold with `pushplay new-game <id> --party --controller camera`. That gives y
 
 `party-camera.js` is a runtime file (`pushplay update-runtime` keeps it in step with the join page);
 tune it with options, never by editing it. The manifest lists `"phones"` and `"camera"`, and
-`"party": true`.
+`"party": true`. If the game also plays with the screen's own webcam (a player without a phone),
+add `"camera": "both"`: without it PushPlay takes the camera to be on the phones only and quietly
+refuses the game's own `getUserMedia`, so the webcam never starts and the player is never asked.
 
 ## Who does what
 
