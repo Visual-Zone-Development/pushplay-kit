@@ -18,6 +18,10 @@ Challenge, Sensation, Fellowship (team play and versus).
 Left stick moves, right stick aims, right trigger fires, left trigger aims down sights or zooms, A jumps, B crouches
 or slides, X reloads or interacts, Y swaps weapons, a bumper throws a grenade, clicking the right stick does a melee.
 Mouse and keyboard need the same verbs with no extra steps; touch needs a fire button that also aims.
+Players expect their own controller settings, not one look-speed slider: look speed across, up and down (a
+share of across, about 0.75, at its default) and while zoomed, look acceleration (Off / Low / Normal / High), stick
+dead zone and aim assist. Set every default to the tuned feel, so nothing changes until a player moves one, and keep a
+single old look-speed setting as the across speed so saved settings carry over.
 
 ## v1
 
@@ -70,6 +74,15 @@ an announcer.
   head-high aim back down, and players feel the game aiming for them. Clamp the aim's own height to the span from
   the stomach to the middle of the head and assist toward that point: the pull then only brings the aim sideways
   onto the body, and moves it up or down only when it is above the head or below the stomach.
+- **Give every weapon its own aim-assist range, and let a weapon with none get no assist.** Friction, pull and
+  bullet magnetism all stop at that weapon's range; a weapon that needs no help (a rocket weapon whose shots you lead, a
+  scoped rifle when unscoped) gets 0. Look the range up with a default of none, never a default distance: a fallback
+  range quietly gives assist to the next weapon added. Test that every weapon has an entry, and that assist is there
+  just inside each range and gone just past it. Make the same range the one where the reticle turns red over an enemy,
+  as Halo does, so players can see where help stops. Keep it well short of the map: a pistol assisted to 50 m (and red
+  out to its full damage range) could be used across most of a 40–90 m map, and felt too long. Starting ranges from a
+  Halo-paced 4v4: 10 m for a shotgun, 18 m for an SMG, 30 m for a pistol, 40 m for a burst rifle, 70 m for a scoped
+  rifle.
 
 ## In a web game
 
