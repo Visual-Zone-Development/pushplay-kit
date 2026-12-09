@@ -51,6 +51,14 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v50: more fonts for covers, a game's own font, and an error for a font that isn't there
+
+- `ART_FONTS` (`src/config.mjs`) goes from 5 families to 23, grouped by the kind of game they suit (cartoon, sci-fi, military, horror, fantasy, retro, serif, brush, condensed). Each is a pinned `@fontsource` package under the SIL Open Font License; `src/art/FONT-LICENSES.md` lists every copyright, and a test fails for a font added without a line there or under another licence. Only the Latin woff2 files of the listed weights are served (about 0.6 MB in all).
+- Art may bring its own font: an `@font-face` in the SVG or HTML file that points at a font file in the game's repo. It always loaded; it is now documented and checked.
+- New check, `src/art/fonts.mjs`: after the art's fonts load, each piece of text is judged by the first family it names. One that is neither bundled nor loaded from the file's own `@font-face` fails the build (✗) with the art file, the font and the bundled list; before, it was silently drawn in a fallback font. Text that names no font or a generic one is left alone. `art-shots` prints the same lines.
+- `pipeline.mjs` and `art/shots.mjs` share one `fontFaces()`, so the build and `art-shots` can't drift.
+- Games: a cover or hero that names a font the kit never had (`Impact`, `Arial`) now fails its next build. Switch to a bundled font or add the font file.
+
 ## v49: the TV pass counts drawn frames
 
 - The TV pass's frame time (condition 5) counts the frames a game draws, not the animation frames the page is offered. An animation frame counts when the game drew on a canvas in it (a 2D draw call, a WebGL `clear` or draw, an ImageBitmap transfer), so a game that caps itself at 30 by returning early from every other callback reads 30, and a page that asks for frames but never draws reads as slow. A page with no canvas (drawn with the DOM) is still counted by the frames it is offered. The frame-time line says "drawn frames a second".

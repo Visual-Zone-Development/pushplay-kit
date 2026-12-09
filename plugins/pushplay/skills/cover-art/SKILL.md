@@ -28,11 +28,33 @@ Add `art.banner` or `art.landscape` (same file types) only when the hero can't c
 
 **Size:** every shape ships as a PNG and phones skip art over 8 MB; the build warns about one over 6 MB. Noise, grain and fine dithering at 3840 px wide are what make big files: use flatter areas of colour and smooth gradients.
 
-Also: a full background to the edges (no transparency), 2–4 main colours from the game's palette plus a text colour, fonts only from `Chakra Petch` (600, 700), `Rubik` (400, 700, 900), `Bungee`, `Lilita One`, `Press Start 2P`, no external images or links (`data:` images are fine). Pixel-art games can use `art/cover.html` drawing with the game's own sprite code (set `"cover": "art/cover.html"`). **Phone games use the same shapes**: the cover and the wide shapes are landscape even for a portrait game (tiles and banners don't turn); compose the portrait game's hero object large in the frame rather than shrinking a tall screenshot into it.
+Also: a full background to the edges (no transparency), 2–4 main colours from the game's palette plus a text colour, fonts only from the bundled ones or a font file in the game's repo (see *The title font* below; any other font fails the check), no external images or links (`data:` images are fine). Pixel-art games can use `art/cover.html` drawing with the game's own sprite code (set `"cover": "art/cover.html"`). **Phone games use the same shapes**: the cover and the wide shapes are landscape even for a portrait game (tiles and banners don't turn); compose the portrait game's hero object large in the frame rather than shrinking a tall screenshot into it.
 
 **Polished, never misleading.** The cover and the wide shapes are a promise about the game, and [the build guide](https://github.com/Visual-Zone-Development/pushplay-kit/blob/main/docs/pushplay-build.md#the-art) makes keeping it a requirement. They may be better looking than a frame of play: a dramatised moment, a cleaner render of the game's own models, concept art in the game's style. They must show the game's real characters, world, camera and genre. Never show a feature, mode, character, weapon or level the game doesn't have, a camera it doesn't use (a first-person game isn't sold with a third-person action shot, a top-down game with a side view), or a level of detail it can't draw: painted photorealism over a low-poly game misleads, a sharper render of the same low-poly soldier doesn't. Ask of every element: will a player meet this in the game, looking about like this? If not, take it out.
 
 **Best: draw both with the game's own art code.** If the game's drawing lives in one module (`art.js`, or the 3D model code), make `art/cover.html` and `art/hero.html` import it and compose a scene at the window's size (so the hero lays itself out again as the banner and the landscape), with the cover title as an HTML `<h1>` in a bundled font over a thick `-webkit-text-stroke` copy for the outline. The library art then always matches the game. Worked examples: [Arcade Sampler's `art/`](https://github.com/Visual-Zone-Development/arcade-sampler/tree/main/art) (cabinets drawn by each game's own `icon()`) and [Motion Lab's `art/`](https://github.com/Visual-Zone-Development/motion-lab/tree/main/art). Set `"art": { "cover": "art/cover.html", "hero": "art/hero.html" }`.
+
+### The title font
+Pick the title font **from the game's genre and look**, and write the choice in `DESIGN.md` (*Art direction*). Don't reach for the font the maker's other games use: look at their covers first (the library, or the other repos' `art/`), and reuse a font only when the games are a series. A library where every tile is the same face in a thick outline looks like one game repeated.
+
+The bundled fonts need nothing in the repo: name one in `font-family`. One weight (400) unless weights are listed.
+
+| The game is | Fonts (weights) |
+|---|---|
+| Plain and friendly | `Rubik` (400, 700, 900), `Fredoka` (500, 700) |
+| Sporty and cartoon | `Bungee`, `Lilita One`, `Bangers`, `Russo One` |
+| Sci-fi and tech | `Chakra Petch` (600, 700), `Orbitron` (700, 900), `Audiowide` |
+| Military and gritty | `Black Ops One` |
+| Horror | `Creepster`, `Metal Mania` |
+| Fantasy and storybook | `Cinzel` (700, 900), `Pirata One` |
+| Retro arcade | `Press Start 2P`, `Silkscreen` (400, 700), `VT323` |
+| Elegant serif | `Playfair Display` (700, 900) |
+| Handwritten and brush | `Kaushan Script`, `Caveat Brush` |
+| Condensed | `Bebas Neue`, `Anton`, `Oswald` (500, 700) |
+
+- **Match the treatment to the face.** A thick outline suits the chunky cartoon faces; a serif, a script or a thin sci-fi face reads better with a drop shadow, a glow or a solid plate behind it. Condensed faces let a long title stay tall.
+- **None fits?** Use the game's own font. If the game already ships one (in `fonts/` or `assets/fonts/`), or you add one whose licence allows it, declare it in the art file with `@font-face { font-family: '…'; src: url(../fonts/<file>.woff2) }` (a path relative to the art file, never a link to another site) and credit it in `assets/CREDITS.md`.
+- **The check fails** (✗) on text whose first-named font is neither bundled nor loaded from the file's own `@font-face`. It names the file and the font; fix the name, or add the font file.
 
 ## 2. Compose for a thumbnail
 1. **Pick one idea:** the hero object doing the core verb (a ship mid-dodge, a frog mid-jump), plus one hint of the challenge (an asteroid, a boss shadow). Not a collage.

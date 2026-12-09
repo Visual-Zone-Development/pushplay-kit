@@ -5,11 +5,11 @@
 // game's art/ folder (a gallery, say) at its own size. Needs no API key. Output: the kit's scratch
 // folder (printed), outside the repo.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { artSource, launchBrowser, renderArt } from '../pipeline.mjs'
 import { serve } from '../server.mjs'
-import { ART, ART_FONTS, ART_SHAPES, CMD } from '../config.mjs'
+import { ART, ART_SHAPES, CMD } from '../config.mjs'
+import { fontFaces, FONTSOURCE } from './fonts.mjs'
 import { findGame, layout, listGames, outDir } from '../repo.mjs'
 
 // A one-game repo needs no id: the game is the repo.
@@ -29,12 +29,8 @@ const pages = existsSync(artDir) ? readdirSync(artDir).filter((f) => /\.(html|sv
 const out = join(outDir(id), '__shots')
 mkdirSync(out, { recursive: true })
 
-const kitRequire = createRequire(import.meta.url)
-const fontsource = dirname(dirname(kitRequire.resolve('@fontsource/rubik/package.json')))
-const server = await serve({ '/__src/': game.dir, '/__fonts/': fontsource })
-const fontCss = Object.entries(ART_FONTS)
-  .flatMap(([family, [pkg, weights]]) => weights.map((w) => `@font-face{font-family:'${family}';font-weight:${w};src:url(${server.url}/__fonts/${pkg}/files/${pkg}-latin-${w}-normal.woff2) format('woff2')}`))
-  .join('\n')
+const server = await serve({ '/__src/': game.dir, '/__fonts/': FONTSOURCE })
+const fontCss = fontFaces(server.url)
 
 const browser = await launchBrowser()
 const written = []
@@ -48,7 +44,7 @@ try {
     }
     const target = join(out, `${shape}.png`)
     const errors = []
-    await renderArt(browser, server, manifest, shape, target, { errors })
+    errors.push(...(await renderArt(browser, server, manifest, shape, target, { errors })))
     written.push(target)
     console.log(`  ${shape} (${width}×${height}): from ${source}${manifest.art?.[shape] ? '' : ' (the hero)'}`)
     for (const e of errors) console.warn(`  ! ${source} as the ${shape}: ${e}`)
