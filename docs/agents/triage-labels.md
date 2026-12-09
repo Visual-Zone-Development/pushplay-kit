@@ -13,3 +13,5 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+Issues labelled `lesson-inbox` are outside triage: they are lessons from game sessions, waiting to be harvested into one `Lessons:` pull request (see [writing-skills.md](../writing-skills.md#lessons-from-making-games)). Give them no triage label and leave them open.
