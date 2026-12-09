@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v23 — replaced by `update-runtime`; don't edit, extend from game.js.
+// {{SLUG}} runtime v51 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // Controller, keyboard, mouse and touch input behind one API. Games run on handhelds and on
 // Linux, Windows and Mac PCs, so every action has to work with each of them.
@@ -24,7 +24,11 @@
 // input.pads and the merged view like a controller. input.onUpdate(fn) runs fn(dt) first in update().
 // input.onPause(cb) fires when the launcher opens its overlay, the window loses focus or is
 // hidden (a phone's screen locks, the app goes to the background), or every controller
-// disconnects: pause the game there.
+// disconnects: pause the game there. input.onResume(cb) fires when the window is back (focused,
+// visible, restored from the back/forward cache) or the launcher's overlay closes. They fire in
+// the order these happen, once per time the window goes away, so the last one is the one that holds.
+// input.paused is true while the launcher holds the game paused; a key, tap or controller press that
+// reaches the game ends it too, since the launcher's menu keeps those from the game while it is open.
 // input.inject({ x, y, buttons }) feeds this frame from on-screen controls (touch.js does this
 // for its virtual stick and buttons); call it after input.update().
 
@@ -86,7 +90,8 @@ let connectedPads = 0
 const pauseListeners = new Set()
 const resumeListeners = new Set()
 const pressListeners = new Set()
-let windowPauseQueued = false
+/** True from the window going away (blurred, hidden, frozen) until it is back: one pause per absence. */
+let windowAway = false
 
 function firePause() {
   for (const cb of pauseListeners) {
@@ -97,14 +102,19 @@ function firePause() {
     }
   }
 }
-/** blur and visibilitychange usually arrive together: one pause for both. */
-function queueWindowPause() {
-  if (windowPauseQueued) return
-  windowPauseQueued = true
-  setTimeout(() => {
-    windowPauseQueued = false
-    firePause()
-  }, 0)
+/**
+ * blur and visibilitychange (or pagehide and freeze) usually arrive together: one pause for both.
+ * It fires at once, never on a timer: a timer can run after the window is back (hidden tabs
+ * throttle timers, a frozen page runs them on restore), and a pause after the resume would stick.
+ */
+function windowPause() {
+  if (windowAway) return
+  windowAway = true
+  firePause()
+}
+function windowResume() {
+  windowAway = false
+  fireResume()
 }
 function fireResume() {
   for (const cb of resumeListeners) {
@@ -331,6 +341,7 @@ export const input = {
     let aimX = 0
     let aimY = 0
     let connected = 0
+    let controllerPress = false
     const pads = navigator.getGamepads?.() ?? []
     for (const state of this.pads) {
       const pad = state.virtual ? null : pads[state.index]
@@ -339,7 +350,10 @@ export const input = {
       if (!usable || (state.virtual && !state.connected)) continue
       connected++
       if (buttons.size) this.mode = 'gamepad'
-      for (const b of buttons) now.add(b)
+      for (const b of buttons) {
+        now.add(b)
+        if (!state.virtual && state.pressed(b)) controllerPress = true
+      }
       if (state.x || state.y) this.mode = 'gamepad'
       x += state.x
       y += state.y
@@ -348,6 +362,7 @@ export const input = {
     }
     if (connectedPads > 0 && connected === 0) firePause()
     connectedPads = connected
+    if (controllerPress) launcherMenuGone()
 
     if (now.has('left')) x -= 1
     if (now.has('right')) x += 1
@@ -486,14 +501,19 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => codesDown.delete(e.code))
 addEventListener('blur', () => {
   codesDown.clear()
-  queueWindowPause()
+  windowPause()
 })
-addEventListener('focus', fireResume)
-document.addEventListener('visibilitychange', () => (document.hidden ? queueWindowPause() : fireResume()))
+addEventListener('focus', windowResume)
+document.addEventListener('visibilitychange', () => (document.hidden ? windowPause() : windowResume()))
 // Phones: the screen locks or the app is sent to the background. Most browsers fire
 // visibilitychange too; these are the ones that don't, or that fire first.
-addEventListener('pagehide', queueWindowPause)
-document.addEventListener('freeze', queueWindowPause)
+addEventListener('pagehide', windowPause)
+document.addEventListener('freeze', windowPause)
+// And their way back: a page restored from the back/forward cache, or unfrozen in place.
+addEventListener('pageshow', (e) => {
+  if (e.persisted) windowResume()
+})
+document.addEventListener('resume', windowResume)
 
 // The launcher's overlay (pause menu) and its events, when running inside it.
 const api = launcher()
@@ -513,3 +533,13 @@ addEventListener('{{SLUG}}:resume', () => {
   input.paused = false
   fireResume()
 })
+// The launcher's menu (and the mobile app's) swallows keys and taps and hides the controllers while it
+// is open, so a press that reaches the game means it has closed, even if its resume never arrived.
+// A phone's press (addPad) doesn't count: phones reach the game past the menu.
+function launcherMenuGone() {
+  if (!input.paused) return
+  input.paused = false
+  fireResume()
+}
+addEventListener('keydown', launcherMenuGone)
+addEventListener('pointerdown', launcherMenuGone)
