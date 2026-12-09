@@ -92,6 +92,17 @@ Playing with everyone on one TV instead? See [party.md](../../pushplay-runtime/r
   `'back'` (B / Backspace / `menu` again) resumes; Leave game calls `net.leave()` and returns
   to the lobby. `b` never leaves a match without that menu item.
 - When the host leaves, `end` fires and the game goes back to the lobby, which says why.
+- **Match settings the host picks in the room** (mode, map, rules) can reach the others before
+  the start: `net.state` already syncs while `net.status` is `'room'`, and a player who joins
+  later gets the whole state. Have the host write the choice under one key (`net.state.setup`)
+  every frame on the room screen (only changes go out), show it on the guests' room screen from
+  `net.view`, and start every copy from it, not from each player's own saved choice. Check the
+  values a guest reads and fall back to defaults, as for any message.
+- **Rematch and the results screen:** only the host can restart the match. A guest's results
+  screen must leave on its own when the shared state says a new match began (its phase is no
+  longer the results one), and clear that copy's per-match state as a start does; otherwise
+  guests sit on results while the host plays. Grey out the guests' Rematch and setup buttons
+  rather than leaving buttons that do nothing.
 - The lobby needs no text entry: rooms are joined from a list or by Quick match. Its prompts
   come from `input.label('a')` / `input.label('b')`, so they follow the player's device.
 - Show who's who on screen ("You", colours by `net.slot`), since players can't see each other.
