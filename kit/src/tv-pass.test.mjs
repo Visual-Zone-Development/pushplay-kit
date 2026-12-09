@@ -105,7 +105,7 @@ describe('what the check prints about the TV pass', () => {
   const frames = { medianMs: 16.7, p95Ms: 33.4, fps: 58.2, seconds: 18, throttle: TV_CPU_THROTTLE, on: 'playing', judged: true }
 
   it('says the label is earned, with the median and 95th-percentile frame time', () => {
-    expect(tvLines({ result: 'pass', reasons: [], frames })).toEqual([`TV label: earned. Frame time with the CPU slowed ${TV_CPU_THROTTLE}×: median 16.7 ms, 95th percentile 33.4 ms (58 frames a second over 18 s of play).`])
+    expect(tvLines({ result: 'pass', reasons: [], frames })).toEqual([`TV label: earned. Frame time with the CPU slowed ${TV_CPU_THROTTLE}×: median 16.7 ms, 95th percentile 33.4 ms (58 drawn frames a second over 18 s of play).`])
   })
 
   it('says why it is not earned, that the game still passes, and the frame times all the same', () => {
@@ -120,7 +120,7 @@ describe('what the check prints about the TV pass', () => {
   it('says a 3D game\'s frame rate was measured but not judged, why, and that real TVs decide', () => {
     const slow3d = { medianMs: 100, p95Ms: 140, fps: 9.6, seconds: 18, throttle: TV_CPU_THROTTLE, on: 'playing', judged: false }
     const [line] = tvLines({ result: 'pass', reasons: [], frames: slow3d })
-    expect(line).toMatch(/^TV label: earned\. Frame time with the CPU slowed 4×: median 100 ms, 95th percentile 140 ms \(10 frames a second over 18 s of play\)\./)
+    expect(line).toMatch(/^TV label: earned\. Frame time with the CPU slowed 4×: median 100 ms, 95th percentile 140 ms \(10 drawn frames a second over 18 s of play\)\./)
     expect(line).toMatch(/Measured, not judged: .*3D.*the build server's software renderer, not a TV's graphics chip\. Real TVs decide: the app notes a game that ran slowly/)
     // A 2D game's line says nothing of the kind.
     expect(tvLines({ result: 'pass', reasons: [], frames }).join('\n')).not.toMatch(/not judged/)
@@ -287,7 +287,7 @@ describe('the TV pass, played', () => {
     const slowed = await run('heavy', { work: 20 }, MEASURED)
     expect(slowed.result).toBe('fail')
     expect(slowed.frames.judged).toBe(true)
-    expect(why(slowed)).toMatch(/it runs too slowly for a TV: with the CPU slowed 4×.* it averaged \d+ frames a second over 4 s of play, and the app calls a game slow under 24/)
+    expect(why(slowed)).toMatch(/it runs too slowly for a TV: with the CPU slowed 4×.* it averaged \d+ drawn frames a second over 4 s of play, and the app calls a game slow under 24/)
     expect(slowed.frames.fps).toBeLessThan(TV_SLOW_FPS)
     expect(slowed.frames.medianMs).toBeGreaterThan(1000 / TV_SLOW_FPS)
     expect(tvLines(slowed).at(-1)).toMatch(/Frame time with the CPU slowed 4×: median \d+(\.\d)? ms, 95th percentile \d+(\.\d)? ms/)
@@ -323,6 +323,38 @@ describe('the TV pass, played', () => {
     expect(tv.frames.judged).toBe(true)
     expect(tv.result).toBe('fail')
     expect(why(tv)).toMatch(/it runs too slowly for a TV/)
+  }, 60_000)
+
+  it('5: counts the frames a game draws, not the frames it is offered: a game drawing every other frame reads half', async () => {
+    const steady = { playMs: 4000, throttle: 1 }
+    const every = await run('draws-every-frame', {}, steady)
+    const half = await run('draws-every-other-frame', { drawEvery: 2 }, steady)
+    // Headless Chromium offers about 60 frames a second; the capped game draws about 30 of them.
+    expect(half.frames.fps).toBeLessThan(every.frames.fps * 0.65)
+    expect(half.frames.fps).toBeGreaterThan(every.frames.fps * 0.35)
+    expect(half.frames.medianMs).toBeGreaterThan(every.frames.medianMs * 1.5)
+    expect(tvLines(half).join('\n')).toMatch(/\d+ drawn frames a second over \d+ s of play/)
+  }, 60_000)
+
+  it('5: a game that asks for frames but never draws reads as not drawing, and is slow', async () => {
+    const tv = await run('never-draws', { drawEvery: Infinity }, { playMs: 4000, throttle: 1 })
+    expect(tv.frames.fps).toBeLessThan(1)
+    expect(tv.result).toBe('fail')
+    expect(why(tv)).toMatch(/it runs too slowly for a TV: .* it averaged 0 drawn frames a second/)
+  }, 60_000)
+
+  it('5: a game with no canvas (drawn with the DOM) is counted by the frames it is offered, as before', async () => {
+    const dom = `<!doctype html><html><body style="margin:0;background:#101420;color:#eef0f5;font:48px sans-serif"><div id="s"></div><script>
+      const state = { screen: 'playing' }
+      window.__game = { state }
+      addEventListener('keydown', (e) => { if (e.code === 'Escape') state.screen = 'paused' })
+      window[${JSON.stringify(brand.slug)}]?.onPause?.(() => (state.screen = 'paused'))
+      const frame = () => { document.getElementById('s').textContent = state.screen + ' ' + Math.round(performance.now()); requestAnimationFrame(frame) }
+      requestAnimationFrame(frame)
+    </script></body></html>`
+    const tv = await run('dom-game', {}, { files: { 'index.html': dom }, playMs: 4000, throttle: 1 })
+    expect(tv.frames.fps).toBeGreaterThan(TV_SLOW_FPS)
+    expect(why(tv)).not.toMatch(/too slowly/)
   }, 60_000)
 
   it('the other four conditions still apply to a WebGL game', async () => {

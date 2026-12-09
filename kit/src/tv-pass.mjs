@@ -14,8 +14,9 @@
 //   3. It reads from the sofa: no bars around the picture, and no text under TV_MIN_TEXT_PX.
 //   4. It follows the device hint: its runtime files are from kit TV_RUNTIME_KIT or later.
 //   5. It isn't grossly slow: TV_PLAY_MS of play with the CPU slowed TV_CPU_THROTTLE× must not
-//      trip the app's slow-session rule. The median and 95th-percentile frame time are reported
-//      whether it does or not.
+//      trip the app's slow-session rule, counted in frames the game DRAWS (an animation frame in
+//      which it drew on a canvas), not frames the page is offered. The median and 95th-percentile
+//      frame time are reported whether it does or not.
 //      For a game that draws with WebGL (a 3D game) this one is REPORT-ONLY: measured and printed,
 //      never a reason and never part of the result. The check draws WebGL with a software renderer
 //      on the build server's CPU, which is far slower than a TV's graphics chip, so a slow result
@@ -37,9 +38,10 @@ export function tvPassOf(entry) {
 }
 
 /**
- * Frame times between `from` and `to` (ms on the page's clock), from the time of every animation
- * frame the page was given. `fps` is frames over the whole stretch, so a page that stops drawing
- * counts as slow; the median and the 95th percentile are of the gaps between frames.
+ * Frame times between `from` and `to` (ms on the page's clock), from the time of every frame the
+ * game drew (the animation frames in which it drew on a canvas; see `drawn` in tvCheck). `fps` is
+ * frames over the whole stretch, so a page that stops drawing counts as slow; the median and the
+ * 95th percentile are of the gaps between frames.
  */
 export function frameStats(stamps, from, to) {
   const inside = stamps.filter((t) => t >= from && t <= to)
@@ -89,7 +91,7 @@ const ms = (n) => (n >= 100 ? String(Math.round(n)) : n.toFixed(1))
 /** Said with the frame times of a game whose frame rate was measured and not judged (`frames.judged` false). */
 const NOT_JUDGED = "Measured, not judged: this is a 3D (WebGL) game, drawn here by the build server's software renderer, not a TV's graphics chip. Real TVs decide: the app notes a game that ran slowly on one."
 const frameLine = (f) =>
-  `Frame time with the CPU slowed ${f.throttle}×: median ${ms(f.medianMs)} ms, 95th percentile ${ms(f.p95Ms)} ms (${Math.round(f.fps)} frames a second over ${Math.round(f.seconds)} s${f.on === 'playing' ? ' of play' : ` on the ${f.on} screen`}).${f.judged === false ? ` ${NOT_JUDGED}` : ''}`
+  `Frame time with the CPU slowed ${f.throttle}×: median ${ms(f.medianMs)} ms, 95th percentile ${ms(f.p95Ms)} ms (${Math.round(f.fps)} drawn frames a second over ${Math.round(f.seconds)} s${f.on === 'playing' ? ' of play' : ` on the ${f.on} screen`}).${f.judged === false ? ` ${NOT_JUDGED}` : ''}`
 
 /** What the check and the build print about the TV pass, one line per entry. */
 export function tvLines(tv) {
@@ -167,14 +169,56 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
           enumerable: true
         })
 
-        // Every animation frame the page is given, as the app counts them (pad-shell.ts).
-        const kit = (window.__kitTv = { stamps: [], pad: false, a: false, player: null, small: new Map(), back: () => fire(pause, 'pause') })
+        // Frames, two ways. `offered` is every animation frame the page is given. `drawn` is the
+        // frames in which the game drew on a canvas: a draw call on a 2D or WebGL context stamps the
+        // time of the animation frame it falls in, once per frame. A game that caps itself at 30
+        // (it returns early from every other callback) is offered 60 frames a second and draws 30;
+        // `drawn` is what the pass judges (`stamps()`). A game with no canvas on the page (one
+        // drawn with the DOM) has no draw calls to see, so its offered frames are counted instead.
+        const kit = (window.__kitTv = { offered: [], drawn: [], pad: false, a: false, player: null, small: new Map(), back: () => fire(pause, 'pause') })
+        let frameAt = null
+        let drewAt = null
         const raf = window.requestAnimationFrame.bind(window)
         const tick = (now) => {
-          kit.stamps.push(now)
+          frameAt = now
+          kit.offered.push(now)
           raf(tick)
         }
         raf(tick)
+        const drew = () => {
+          const at = frameAt ?? performance.now()
+          if (at === drewAt) return
+          drewAt = at
+          kit.drawn.push(at)
+        }
+        const marks = (proto, names) => {
+          if (!proto) return
+          for (const name of names) {
+            const fn = proto[name]
+            if (typeof fn !== 'function') continue
+            proto[name] = function (...args) {
+              drew()
+              return fn.apply(this, args)
+            }
+          }
+        }
+        marks(window.CanvasRenderingContext2D?.prototype, ['fillRect', 'strokeRect', 'clearRect', 'fill', 'stroke', 'fillText', 'strokeText', 'drawImage', 'putImageData'])
+        marks(window.ImageBitmapRenderingContext?.prototype, ['transferFromImageBitmap'])
+        const GL_DRAWS = ['clear', 'drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'blitFramebuffer']
+        for (const GL of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+          if (!GL) continue
+          marks(GL.prototype, GL_DRAWS)
+          // WebGL 1 instancing comes through an extension object, whose draws are its own.
+          const getExtension = GL.prototype.getExtension
+          GL.prototype.getExtension = function (name, ...rest) {
+            const ext = getExtension.call(this, name, ...rest)
+            if (ext && String(name) === 'ANGLE_instanced_arrays' && !ext.__kitMarked) {
+              marks(ext, ['drawArraysInstancedANGLE', 'drawElementsInstancedANGLE'])
+              ext.__kitMarked = true
+            }
+            return ext
+          }
+        }
 
         // A controller, once the pass pairs one (`pad`). `a` is the pass pressing A; `player` (a
         // start time) is somebody playing: the stick going round slowly, A every 2.5 s.
@@ -205,16 +249,22 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
         // the page counts (`webgl()`): a 2D game that asks once, on a canvas it never shows, to see
         // what the browser supports is not a 3D game.
         const gl = new Set()
+        // Every canvas the game got any context for, the same way: whether there is one on the
+        // page decides which frames are counted (`stamps()`).
+        const drawing = new Set()
+        const shown = (set) => [...set].some((c) => (c instanceof HTMLCanvasElement ? c.isConnected : true))
         for (const Canvas of [window.HTMLCanvasElement, window.OffscreenCanvas]) {
           if (!Canvas) continue
           const getContext = Canvas.prototype.getContext
           Canvas.prototype.getContext = function (type, ...rest) {
             const context = getContext.call(this, type, ...rest)
             if (context && /^(webgl2?|experimental-webgl)$/.test(String(type))) gl.add(this)
+            if (context) drawing.add(this)
             return context
           }
         }
-        kit.webgl = () => [...gl].some((c) => (c instanceof HTMLCanvasElement ? c.isConnected : true))
+        kit.webgl = () => shown(gl)
+        kit.stamps = () => (shown(drawing) ? kit.drawn : kit.offered)
 
         // Every fillText on a canvas that is on the page, sized in game units of an 800-tall space:
         // font px × the context's scale → canvas px, then relative to the canvas' height.
@@ -247,7 +297,7 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
       page.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}))
       await page.goto(url, { waitUntil: 'load', timeout: 20_000 })
       // A couple of frames and a moment to settle on the title, as the other passes give it.
-      await page.waitForFunction(() => window.__kitTv.stamps.length >= 2, null, { timeout: 10_000 }).catch(() => {})
+      await page.waitForFunction(() => window.__kitTv.offered.length >= 2, null, { timeout: 10_000 }).catch(() => {})
       await page.waitForTimeout(600)
       return { context, page }
     } catch (err) {
@@ -392,7 +442,7 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
         const from = (await page.evaluate(() => performance.now())) + settle
         await page.waitForTimeout(playMs)
         // A page too busy to answer has drawn nothing worth counting.
-        const read = await Promise.race([page.evaluate(() => ({ stamps: window.__kitTv.stamps, webgl: window.__kitTv.webgl() })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 15_000))])
+        const read = await Promise.race([page.evaluate(() => ({ stamps: window.__kitTv.stamps(), webgl: window.__kitTv.webgl() })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 15_000))])
         webgl = webgl || Boolean(read?.webgl)
         await Promise.race([cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {}), new Promise((r) => setTimeout(r, 3000))])
         const to = from + playMs - settle
@@ -401,7 +451,7 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
         frames = { medianMs: stats.medianMs, p95Ms: stats.p95Ms, fps: stats.fps, seconds: stats.seconds, throttle, on, judged: !webgl }
         if (frames.judged && slowSession(stats)) {
           reasons.push(
-            `it runs too slowly for a TV: with the CPU slowed ${throttle}×, as a stand-in for a TV box, it averaged ${Math.round(stats.fps)} frames a second over ${Math.round(stats.seconds)} s${on === 'playing' ? ' of play' : ''}, and the app calls a game slow under ${TV_SLOW_FPS}. Do less where window.${slug}.device.performance is 'low'${runtime.kit ? " (settings.data.quality starts on 'low' there)" : ''}: fewer particles, shadows and full-screen effects, a smaller picture`
+            `it runs too slowly for a TV: with the CPU slowed ${throttle}×, as a stand-in for a TV box, it averaged ${Math.round(stats.fps)} drawn frames a second over ${Math.round(stats.seconds)} s${on === 'playing' ? ' of play' : ''}, and the app calls a game slow under ${TV_SLOW_FPS}. Do less where window.${slug}.device.performance is 'low'${runtime.kit ? " (settings.data.quality starts on 'low' there)" : ''}: fewer particles, shadows and full-screen effects, a smaller picture`
           )
         }
       } finally {

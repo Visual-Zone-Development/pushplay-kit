@@ -59,6 +59,10 @@ The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a
 - `pipeline.mjs` and `art/shots.mjs` share one `fontFaces()`, so the build and `art-shots` can't drift.
 - Games: a cover or hero that names a font the kit never had (`Impact`, `Arial`) now fails its next build. Switch to a bundled font or add the font file.
 
+## v49: the TV pass counts drawn frames
+
+- The TV pass's frame time (condition 5) counts the frames a game draws, not the animation frames the page is offered. An animation frame counts when the game drew on a canvas in it (a 2D draw call, a WebGL `clear` or draw, an ImageBitmap transfer), so a game that caps itself at 30 by returning early from every other callback reads 30, and a page that asks for frames but never draws reads as slow. A page with no canvas (drawn with the DOM) is still counted by the frames it is offered. The frame-time line says "drawn frames a second".
+
 ## v48: `update-runtime` takes game ids and `--help`
 
 - `update-runtime [id ...]` refreshes only the named games, as `check` and `dev` take ids; with none it updates every game, as before, and its last line names the games it updated. An id that isn't a game is an error that lists the games (the same helper as `check`, `gamesNamed` in `repo.mjs`).

@@ -37,9 +37,11 @@ export const WORK = `let perMs = 0
  *   webgl    it draws with WebGL, as a three.js or Babylon.js game does (and draws no text)
  *   probe    it asks for a WebGL context on a canvas it never shows, as a 2D game does when it
  *            only looks at what the browser supports
+ *   drawEvery  it asks for every animation frame but draws on one in this many, as a game capped
+ *            at 30 does with 2 (Infinity: it asks for frames and never draws)
  * Esc and Start always pause it, so it also gets through the check's required passes.
  */
-export function fixtureGame({ enter = 'playing', first = 'title', silent = false, pauses = true, canvas = 'fill', hint = true, text = 24, work = 0, webgl = false, probe = false } = {}) {
+export function fixtureGame({ enter = 'playing', first = 'title', silent = false, pauses = true, canvas = 'fill', hint = true, text = 24, work = 0, webgl = false, probe = false, drawEvery = 1 } = {}) {
   return `<!doctype html><html><head><style>html,body{margin:0;height:100%;background:#101420;overflow:hidden}canvas{display:block;${canvas === 'fill' ? 'width:100vw;height:100vh' : 'width:600px;height:450px;margin:45px auto'}}</style></head><body><canvas id="c"></canvas><script>
   const c = document.getElementById('c')
   const api = window[${JSON.stringify(brand.slug)}]
@@ -68,6 +70,7 @@ export function fixtureGame({ enter = 'playing', first = 'title', silent = false
   if (${pauses}) api?.onPause?.(() => { if (state.screen === 'playing') state.screen = 'paused' })
   ${WORK}
   let was = false
+  let count = 0
   const frame = () => {
     const pad = navigator.getGamepads?.()[0]
     const a = Boolean(pad?.buttons[0]?.pressed)
@@ -75,6 +78,8 @@ export function fixtureGame({ enter = 'playing', first = 'title', silent = false
     was = a
     if (pad?.buttons[9]?.pressed && state.screen === 'playing') state.screen = 'paused'
     if (state.screen === 'playing' && ${work} > 0) work(${work})
+    // Asked for every frame, drawn on one in drawEvery: the game runs every frame, draws on some.
+    if (count++ % ${drawEvery === Infinity ? 'Infinity' : Number(drawEvery)} !== 0) return requestAnimationFrame(frame)
     if (gl) {
       gl.viewport(0, 0, c.width, c.height)
       gl.clearColor(0.1, 0.14, 0.23 + 0.2 * Math.abs(Math.sin(performance.now() / 700)), 1)
