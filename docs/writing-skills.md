@@ -71,8 +71,10 @@ A skill that is a catalogue (as `art-styles` is, with one style sheet per look) 
 ## Lessons from making games
 
 Work on a game often teaches something the skills here didn't say: a number that had to be found by tuning, a
-pitfall that cost several tries, a skill that was wrong. Such a lesson comes back here as a pull request, and
-earns its place only if it passes all three:
+pitfall that cost several tries, a skill that was wrong. Such a lesson first arrives as an issue labelled
+`lesson-inbox`, already written without the game's names. Lessons are harvested in batches: one `Lessons:` pull
+request takes every open inbox issue, drops the duplicates and closes the issues it took. A lesson earns its place
+only if it passes all three:
 
 - **It would have changed what an agent did.** A number, a technique, a pitfall, an order of steps or a check:
   not something any careful agent already does, and not already in a skill (search first: if a skill says it,
