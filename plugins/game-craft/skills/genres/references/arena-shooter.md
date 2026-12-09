@@ -78,8 +78,11 @@ an announcer.
   bullet magnetism all stop at that weapon's range; a weapon that needs no help (a rocket weapon whose shots you lead, a
   scoped rifle when unscoped) gets 0. Look the range up with a default of none, never a default distance: a fallback
   range quietly gives assist to the next weapon added. Test that every weapon has an entry, and that assist is there
-  just inside each range and gone just past it. Starting ranges from a Halo-paced 4v4: 14 m for a shotgun, 26 m for
-  an SMG, 50–60 m for a pistol or burst rifle, 90 m for a scoped rifle.
+  just inside each range and gone just past it. Make the same range the one where the reticle turns red over an enemy,
+  as Halo does, so players can see where help stops. Keep it well short of the map: a pistol assisted to 50 m (and red
+  out to its full damage range) could be used across most of a 40–90 m map, and felt too long. Starting ranges from a
+  Halo-paced 4v4: 10 m for a shotgun, 18 m for an SMG, 30 m for a pistol, 40 m for a burst rifle, 70 m for a scoped
+  rifle.
 
 ## In a web game
 
