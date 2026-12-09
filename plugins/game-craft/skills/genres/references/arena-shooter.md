@@ -83,7 +83,47 @@ an announcer.
   out to its full damage range) could be used across most of a 40–90 m map, and felt too long. Starting ranges from a
   Halo-paced 4v4: 10 m for a shotgun, 18 m for an SMG, 30 m for a pistol, 40 m for a burst rifle, 70 m for a scoped
   rifle.
+- **Adding a respawn mode to a round-based game: check everything that is cleared when a round starts.** A respawn
+  mode is usually one long round, so whatever was only cleared at the next round (weapons and grenades dropped by
+  the dead, scorch marks, pings) now piles up for the whole match, and anything in the replicated state is sent
+  in every frame. Give each such thing its own lifetime in a mode with respawns (about 30 s for a dropped weapon)
+  and test that it goes, in that mode, without waiting for a round.
+- **Size a map by run time, not by a reference map's measurements** (they are rarely published). Compare your walk
+  speed with the reference game's run speed, then set the base-to-base run in seconds: a medium 4v4 arena in the
+  Halo 2 mould came out at about 96 m of path, 13–14 s at a 7 m/s walk and about 10.5 s at a 9 m/s sprint. Sprint
+  shortens the trip, so a map sized for a game without sprint feels small: grow it until the *sprint* time is what
+  the reference's run time was. Grow only the distances. Doors, ramps, cover blocks and room sizes stay, because
+  fights are walked, not sprinted. Fill the longer gaps with more cover at the old spacing, and grow the central
+  blocker so it still hides one base from the other. Then re-run the spawn sightline tests: on a bigger map, a door
+  near a spawn room's corner sees much farther, out to the far corners. A head-high wall in the yard outside each
+  side door fixed it.
+- **Start points on an open roof can't also be hidden.** With waist-high railings round a raised start terrace and
+  ramps opening onto it, the starts were in sight from 20–30 % of the map, and no placement of them on the roof
+  brought that under the 8 % a walled spawn met: lines come over the railings from anywhere higher, and through each
+  ramp's gap from the far corners. If the design wants an open top, say so to whoever owns it, then keep only two
+  rules for the starts (each base's starts out of sight of the other base, and the spawn rating sends respawns
+  elsewhere while they are watched) and apply the watched-spot rule to the come-back spots alone. If the starts
+  must be hidden, a head-high screen behind each opening does it; moving the start points doesn't.
+- **Lowering a wall between two raised places: measure eye heights first.** Asked to make part of the wall round
+  a raised middle "half height" so its top could shoot toward a base, lowering it to the middle's waist-high rail
+  (1.1 m over a 3.5 m floor) put its top at 4.6 m, just under the eyes of a player on a 3 m base roof (4.62 m), and
+  opened an 80 m line from one base's roof to the other's. Chest height (1.25 m, top 4.75 m) still let the middle
+  shoot over it and kept the roofs apart. Before lowering cover that stands between two raised places, work out the
+  eye height on each, keep the wall's top above both, and test the long line as well as the new low wall's height.
+- **Show the map in match setup with every pickup labelled where it sits.** Draw the chosen map's floor plan as
+  large as the space allows, and put a label with the gun's silhouette and name beside each pad. A separate list of
+  "on this map" chips makes players match names to dots. Place each label above its pad, else below, right or left,
+  never over another label, a pad or a start point, and test that on every map at the smallest and widest screen.
+  Choose the map on a row of the settings list like every other option, not on a second row of map tiles: two ways
+  to pick the same thing reads as two different settings.
 
 ## In a web game
 
 Lock the pointer on the first click into the game, and release it on pause and in menus.
+
+The mouse wheel switches weapons, but count a burst as one switch. A trackpad or free-spinning wheel sends dozens
+of wheel events per flick, and with two weapons each extra switch undoes the last, so the weapon you end on is
+random. Switch on the first event, then ignore wheel events until the wheel has been still for about 0.15 s.
+Listen only while the pointer is locked, with `{ passive: false }` so `preventDefault()` stops the page
+scrolling. Take the request every frame even while the player is dead or the round isn't live, and drop it then,
+so a flick made while dead doesn't fire on respawn.
