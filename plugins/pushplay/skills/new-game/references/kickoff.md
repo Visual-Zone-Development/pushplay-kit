@@ -35,7 +35,7 @@ Follow-ups that replace a round-2 slot when they apply:
 - **Local multiplayer:** co-op or versus, shared camera or one screen arena.
 - **Phone:** one thumb or two (that mostly decides portrait vs landscape), stick and buttons or tap / swipe (`touch-controls` skill), and whether it should also play on the Deck (it must: ask what the controller form of each touch verb is).
 
-## Round 3: details (ask only what's still open, skip the round if nothing is)
+## Round 3: details (ask only what's still open, plus Menus)
 
 | Topic | Ask | Typical options |
 |---|---|---|
@@ -45,6 +45,7 @@ Follow-ups that replace a round-2 slot when they apply:
 | **Theme and name** | "Any setting or name in mind?" | 2–3 themes or names that fit; Other for their own |
 | **Progression** | "What keeps you coming back?" | Beat your best score / unlock characters or upgrades / new levels / daily challenge |
 | **Inputs** | only if the idea leans on aiming or dragging | Controller and keyboard only / also playable by mouse and touch (Recommended; required for a phone game) |
+| **Menus** (always ask, last) | "How should the menus look?" | The template the rule picks for this game (Recommended), 1–2 others that suit its look, and always **Draw our own** (start from a template and restyle it, or from scratch). The rule and the six templates are *Menu templates* in the `pushplay-rules` skill's [menus-and-exit.md](../../pushplay-rules/references/menus-and-exit.md); say in a few words what each looks like, and preview the layout if your question tool can |
 
 ## After the interview
 

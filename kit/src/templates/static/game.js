@@ -47,7 +47,8 @@ const PROMPT_SIZE = PHONE ? 44 : 24
 // The game's look: the kit's theme with this game's colours over it (accent marks what is
 // focused; info is a second colour for the art). ui draws the title, pause and results screens.
 const theme = createTheme({ accent: '#ffb547', info: '#5cc8ff' })
-const ui = createUI({ fit, input, settings, theme, name: '{{NAME}}', tagline: 'Collect the orbs before the time runs out.', minText: PHONE ? 32 : 0 })
+// template: the layout of the title, pause and results (console, marquee, storybook, party, cinematic, zen).
+const ui = createUI({ fit, input, settings, theme, template: '{{TEMPLATE}}', name: '{{NAME}}', tagline: 'Collect the orbs before the time runs out.', minText: PHONE ? 32 : 0 })
 
 const state = {
   screen: 'title', // title | playing | paused | settings | gameover

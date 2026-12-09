@@ -37,6 +37,7 @@ engine.setSize(1280, 800)           // the logical size; the 4th argument false 
 
 - Keep the 3D canvas at pixel ratio 1. A high-density screen gains little readable detail and costs four times the pixels.
 - Draw the HUD and menus on a separate 2D canvas above it, sized at the screen's pixel ratio, so text stays sharp.
+- To put a HUD marker on a point in the world, project it with a viewport already in HUD pixels: `Vector3.Project(point, Matrix.IdentityReadOnly, scene.getTransformMatrix(), new Viewport(0, 0, w, h))`. `viewport.toGlobal(w, h)` is for a 0–1 viewport; on one in pixels it multiplies by the size again, every point lands hundreds of thousands of pixels off screen, and an "is it on screen" test then hides the marker without an error. After adding a projection, project the point straight ahead of the camera once and check it comes back at the centre.
 - The lower tier in section 6 halves the 3D resolution with `engine.setHardwareScalingLevel(2)`. Only the 3D view changes; the HUD does not.
 
 ## 3. Baked lighting

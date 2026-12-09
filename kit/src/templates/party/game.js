@@ -50,7 +50,6 @@ const CHOICES = ['Red', 'Blue', 'Green', 'Gold']
 const SECRETS = ['banana', 'rocket', 'teapot', 'cactus', 'walrus', 'lantern', 'pickle', 'comet']
 
 const party = createParty({ input, minPlayers: {{MIN_PLAYERS}}, maxPlayers: {{MAX_PLAYERS}}, controls: CONTROLS })
-const lobby = createPartyLobby(party, input, { title: '{{NAME}}' })
 // Every menu the TV shows is on the phones too (as buttons), so nobody has to touch the TV.
 const phoneMenus = createPhoneMenus(party, input)
 
@@ -70,7 +69,10 @@ const debug = new URLSearchParams(location.search).has('debug')
 
 // The game's look: the kit's theme with this game's colours over it. ui draws the title and pause.
 const theme = createTheme({ accent: '#ffb547', info: '#5cc8ff' })
-const ui = createUI({ fit, input, settings, theme, name: '{{NAME}}' })
+// template: the layout of the title and pause (console, marquee, storybook, party, cinematic, zen).
+const ui = createUI({ fit, input, settings, theme, template: '{{TEMPLATE}}', name: '{{NAME}}' })
+// The lobby wears the same look: the theme's colours and the template's fonts.
+const lobby = createPartyLobby(party, input, { title: '{{NAME}}', ui })
 
 const titleMenu = createMenu(
   [
@@ -271,7 +273,8 @@ function draw() {
   ctx.textBaseline = 'middle'
 
   if (state.screen === 'title') {
-    ui.title(ctx, { menu: titleMenu, subtitle: `A party game for ${party.minPlayers}–${party.maxPlayers} players. Join with your phone.` })
+    // players, slots and join: who has joined, along the bottom (the party template draws them).
+    ui.title(ctx, { menu: titleMenu, subtitle: `A party game for ${party.minPlayers}–${party.maxPlayers} players. Join with your phone.`, players: party.players, slots: Math.min(party.maxPlayers, 8), join: 'Join on your phone' })
   } else if (state.screen === 'settings') {
     settingsScreen.draw(ctx, { ui })
   } else if (state.screen === 'lobby') {
@@ -315,7 +318,7 @@ function drawPlay() {
 
   ctx.restore()
 
-  drawJoinBadge(ctx, party, 32, H - 90)
+  drawJoinBadge(ctx, party, 32, H - 90, { ui })
   ui.pauseButton(ctx, pauseButton())
 }
 

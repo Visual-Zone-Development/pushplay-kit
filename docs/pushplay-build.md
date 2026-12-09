@@ -846,7 +846,7 @@ It writes a working starter with title, pause and settings screens, the runtime 
 | `audio.js` | Master, music and SFX buses; generated tones and noise; bundled files; unlocks on first input, mutes on pause |
 | `save.js` | Versioned saves and the player's settings in `localStorage` under the game's id; the graphics quality starts from the device (`settings.data.quality`) |
 | `settings.js` | The Settings screen: volumes, reduced shake and flash, text size, graphics, your own options. `style: 'console'` puts them in sections with every choice shown and the focused one explained |
-| `ui.js`, `fonts.js` | The standard look of a game's screens, PushPlay's own (dark ground, Chakra Petch and IBM Plex, embedded): the title with the game's key art, the pause panel with its stats, the results. `createTheme()` gives it the game's colours. New games start on it |
+| `ui.js`, `ui-templates.js`, `fonts.js` | A game's screens: the title with the game's key art, the pause screen with its stats, the results. `createTheme()` gives them the game's colours, fonts and logo. `createUI({ template })` picks the layout: `console` (PushPlay's own look, the default), `marquee`, `storybook`, `party`, `cinematic` or `zen`, or one of the game's own. New games start on it |
 | `prompts.js` | Button-prompt icons for the device in use |
 | `touch.js` | An on-screen stick and buttons for touch play |
 | `net.js`, `lobby.js` | Online games (`--online`): rooms, synced state and a lobby through PushPlay's relay |
@@ -855,3 +855,42 @@ It writes a working starter with title, pause and settings screens, the runtime 
 | `phone-pads.js` (with `party.js`, `qr.js`, `controller.js`, `controller-layouts.js`, `net.js`) | Phones as controllers in any game (`--phones`) |
 
 Each starts with the header `pushplay runtime vN`. Don't edit them: `pushplay update-runtime` replaces them with the current versions (and adds missing ones, such as `touch.js`), leaving alone any file of the same name that you wrote yourself.
+
+### Menu templates
+
+`ui.js` draws a game's title, pause and results screens in one of six layouts, dressed in the game's theme (`createTheme`: its colours, fonts, `logo`, and optionally `radius`, `panel`, `texture` and `focus`). The layout is one word, `createUI({ template })`:
+
+| Template | Looks like | Suggested for |
+|---|---|---|
+| `console` | PushPlay's own look: a list down the left, the key art on the right | Anything; the default |
+| `marquee` | Arcade: a big centred name, chunky buttons, scanlines | `pixel-art`, `retro`, `neon`; arcade, platformer, racing, rhythm |
+| `storybook` | The key art full screen, the menu on a framed paper card, a serif title | `cozy`, `wholesome`, `hand-drawn`, `story-rich`; adventure, RPG |
+| `party` | Big coloured tiles in a grid, the players along the bottom | Party games, `phones`, `local-versus` or `local-coop` modes, 3+ players on one screen; party, sports |
+| `cinematic` | The scene full screen, a text-only menu low on the left | `spooky`; horror, survival |
+| `zen` | A centred title, a small centred menu, a lot of space | `minimalist`, `relaxing`; puzzle, card & board, educational, trivia & word |
+
+`pushplay new-game --menus <template>` starts a game on one; without it a game everyone plays on one screen (a party game, or 3+ local players) starts on `party` and the rest on `console`. `pushplay menus` suggests one from `pushplay.json` and says which field chose it: how the game is played together first, then its mood and look tags (in their order), then its first genre. It is only a suggestion: any template works for any game, and nothing checks it.
+
+The settings screen (`settings.js`, drawn with `screen.draw(ctx, { ui })`) and the lobbies follow the same template and theme: pass the game's `ui` to them, `createLobby(net, input, { title, ui })` and `createPartyLobby(party, input, { title, ui })` (and `drawJoinBadge(ctx, party, x, y, { ui })`). Their old options (`accent`, `ink`, `quiet`, `panel`, `font`) still work and win over the theme.
+
+The theme's look tokens, each the template's own when left out:
+
+| Token | Values | What it changes |
+|---|---|---|
+| `logo` | an image, or a function `(ctx, rect)` | Drawn in place of the game's name on the title and in the party lobby |
+| `radius` | px | Corners of panels, buttons and choices |
+| `panel` | `flat`, `paper`, `glass` | Panels: the surface colour with a hairline; a card with a shadow, paper grain and a frame inside its edge; the ground, see-through |
+| `texture` | `grain`, `paper`, `scanline`, `none` | Laid over the whole screen |
+| `focus` | `bar`, `soft`, `ring`, `line` | How a list marks its focused entry: a straight accent bar; a rounded tint of the accent; a ring; a line under it. With a `radius` above 0, `bar` is drawn as `soft` |
+
+There are three ways in: use a template as it is (the runtime keeps it up to date), start from one and make it your own (`pushplay eject-menus <template> [id]` copies its drawing code into the game's own `menus.js` and points `createUI` at it; `update-runtime` never touches that file), or draw the menus yourself from scratch.
+
+### Menus of your own
+
+A template you ejected, or menus drawn from scratch, are the game's own. Whatever they look like, they keep these:
+
+- **Every menu is a `menu.js` menu.** `createMenu(items)`, `menu.update(input, dt)` each frame, and items drawn where `menu.rect(i)` says they are (or placed with `menu.place({ x, y, width, look })`), so a controller, a keyboard, a mouse and touch all work and the check can find them. Draw from `menu.items`, `menu.selected` and `menu.hovered`.
+- **The check can see the screens.** `window.__game = { state, titleMenu, pauseMenu, pauseButton }`: `state.screen` is `'title'`, `'playing'`, `'paused'`, `'settings'` or `'gameover'`; the check taps and clicks `titleMenu`'s first item, presses Start or Esc to pause, and taps `pauseButton` (≥ 56×56 px during play, inside `fit.safe`).
+- **The pause menu** keeps Resume first, then Restart (if the game has one), Settings and Quit to title, with the id `resume` on Resume so `menu.js` adds Quit to library inside the launcher.
+- **Text** is at least 15 px at the 1280×800 size (32 px in a phone game; menus read best from 24 px up), multiplied by the Text size setting: `ui.px(size)` and `ui.font(kind, weight, size)` do both. Everything sits inside `fit.safe`.
+- **Focus never moves or resizes an item**, so nothing jumps under a pointer, and an accent edge (a bar marking the focused item) is always a straight line on a square shape: a rounded item shows focus with a ring or a fill.

@@ -4,6 +4,8 @@ node_modules/
 
 kit/node_modules/
 kit/dist/party-lobby-test/
+kit/dist/lobby-test/
+kit/dist/runtime-test/menus-*.js
 kit/dist/party-test/
 kit/dist/party-pad-test/
 kit/dist/phone-pads-test/

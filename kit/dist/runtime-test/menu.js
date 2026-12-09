@@ -1,4 +1,4 @@
-// pushplay runtime v38 — replaced by `update-runtime`; don't edit, extend from game.js.
+// pushplay runtime v47 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // A vertical menu that works the same with a controller, a keyboard, a mouse and touch:
 //   d-pad / stick / arrows / WASD move, A / Space / Enter choose, B / Backspace / right-click
@@ -30,6 +30,14 @@
 // side (a results screen: Play again, Choose a level); left/right move between them, and an item
 // with `button: 'b'` shows B, which the menu returns as 'back'. Draw it with menu.draw(ctx, { ui }).
 // Without style, the classic look: centred rounded buttons, menu.draw(ctx, font).
+//
+// A look of its own: the menu templates in ui-templates.js give a menu their look with
+// menu.place({ ..., look }). A look says where each item sits and draws them; the menu still does
+// every input. look = { rect(i, box), height?(box), nav?: 'list' | 'row' | 'grid', detail?, draw(ctx, d) }:
+// box is { x, y, width, padX, items, row, sz } (sz(px) scales a size by Text size), and d is
+// { ui, menu, box, hovered, rect, display, sz, detail() }. rect(i) must not depend on the focus, so
+// nothing moves when it does. 'list' moves up and down and changes values with left and right;
+// 'row' and 'grid' move to the nearest item in each of the four directions (tiles, buttons in a row).
 
 const VALUE_TYPES = new Set(['toggle', 'range', 'choice'])
 export const QUIT_TO_LIBRARY = 'quit-to-library'
@@ -77,6 +85,8 @@ export function createMenu(items, options = {}) {
   }
   let selected = Math.max(0, items.findIndex((i) => !i.disabled))
   let hovered = -1
+  /** A template's look (see the header), set with place({ look }); null for the menu's own. */
+  let look = null
 
   // The console look's sizes, in game px: text scales with the Text size setting (o.scale, from
   // ui.scale when drawn) and never drops under o.minText.
@@ -99,17 +109,22 @@ export function createMenu(items, options = {}) {
    * description if any item has one, and for a row of chips if any has those.
    */
   const detailHeight = () => {
-    if (!consoleStyle || row) return 0
+    if (look ? !look.detail : !consoleStyle || row) return 0
     const lines = items.some((it) => it.description) ? DETAIL_LINES * detailLineHeight() : 0
     const chips = items.some((it) => it.chips?.length) ? chipHeight() + 12 : 0
     return lines || chips ? DETAIL_GAP + lines + chips : 0
   }
   const rowsHeight = () => {
+    if (look) {
+      if (look.height) return look.height(box())
+      return items.reduce((bottom, _, i) => Math.max(bottom, rect(i).y + rect(i).h), o.y) - o.y
+    }
     if (!consoleStyle) return items.length * (o.height + o.gap) - (items.length ? o.gap : 0)
     if (row) return stacked() ? items.length * (consoleHeight(0) + 20) - 20 : consoleHeight(0)
     return items.reduce((sum, _, i) => sum + consoleHeight(i), 0)
   }
-  const detailRect = () => ({ x: o.x, y: o.y + (consoleStyle ? rowsHeight() : 0), w: o.width, h: detailHeight() })
+  const detailRect = () => ({ x: o.x, y: o.y + (consoleStyle || look ? rowsHeight() : 0), w: o.width, h: detailHeight() })
+  const box = () => ({ x: o.x, y: o.y, width: o.width, padX: o.padX, items, row, sz })
   /** Console row-direction buttons: their widths, measured when drawn (estimated before). */
   const buttonWidths = []
   /** Row buttons that don't fit side by side in o.width stack, full width (a phone held upright). */
@@ -128,7 +143,7 @@ export function createMenu(items, options = {}) {
     return { x: o.x, y: y + rule, w: o.width, h: consoleHeight(i) - rule }
   }
   const estimate = (i) => sz(21) * 0.6 * String(items[i].label).length + sz(21) * 4
-  const rect = (i) => (consoleStyle ? consoleRect(i) : { x: o.x - o.width / 2, y: o.y + i * (o.height + o.gap), w: o.width, h: o.height })
+  const rect = (i) => (look ? look.rect(i, box()) : consoleStyle ? consoleRect(i) : { x: o.x - o.width / 2, y: o.y + i * (o.height + o.gap), w: o.width, h: o.height })
   const hit = (p, i) => {
     const r = rect(i)
     return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
@@ -140,6 +155,33 @@ export function createMenu(items, options = {}) {
       const j = ((i % items.length) + items.length) % items.length
       if (!items[j].disabled) return (selected = j)
     }
+  }
+  /**
+   * Move to the nearest item in a direction (dx or dy is -1 or 1). Past the edge it wraps round to
+   * the furthest item the other way, nearest in line; with nothing that way at all (down in a single
+   * row of buttons) it stays.
+   */
+  const moveTo = (dx, dy) => {
+    const centre = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
+    const from = centre(rect(selected))
+    const pick = (wrap) => {
+      let best = -1
+      let bestScore = Infinity
+      items.forEach((it, i) => {
+        if (i === selected || it.disabled) return
+        const to = centre(rect(i))
+        const along = (dx ? (to.x - from.x) * dx : (to.y - from.y) * dy) * (wrap ? -1 : 1)
+        if (along < 1) return
+        const score = (wrap ? -along : along) + 2 * (dx ? Math.abs(to.y - from.y) : Math.abs(to.x - from.x))
+        if (score < bestScore) {
+          bestScore = score
+          best = i
+        }
+      })
+      return best
+    }
+    const next = pick(false) >= 0 ? pick(false) : o.wrap ? pick(true) : -1
+    if (next >= 0) selected = next
   }
   const round = (v, step) => Number((Math.round(v / step) * step).toFixed(6))
   /** Change a value item by dir (-1/1). Returns true when it's a value item. */
@@ -176,10 +218,13 @@ export function createMenu(items, options = {}) {
     if (row) {
       items.forEach((it, i) => {
         const on = i === selected
-        ctx.font = ui.font('body', on ? 600 : 500, 21)
         const button = it.button ?? (on ? 'a' : null)
         const glyphW = button && (ui.glyph(ctx, button, -9999, -9999) || 0)
-        buttonWidths[i] = Math.ceil(ctx.measureText(it.label).width + (glyphW ? glyphW + 14 : 0) + 48)
+        // Its width is the one it has when focused (bolder, with the A beside it), so nothing moves.
+        ctx.font = ui.font('body', 600, 21)
+        const widest = ui.glyph(ctx, it.button ?? 'a', -9999, -9999) || 0
+        buttonWidths[i] = Math.ceil(ctx.measureText(it.label).width + (widest ? widest + 14 : 0) + 48)
+        ctx.font = ui.font('body', on ? 600 : 500, 21)
         const r = rect(i)
         ctx.globalAlpha = it.disabled ? 0.4 : 1
         if (on) {
@@ -199,7 +244,7 @@ export function createMenu(items, options = {}) {
         }
         ctx.fillStyle = on ? t.accent : t.raised
         ctx.beginPath()
-        ctx.roundRect(r.x, r.y, r.w, r.h, 12)
+        ctx.roundRect(r.x, r.y, r.w, r.h, ui.radius?.(12) ?? 12)
         ctx.fill()
         if (i === hovered && !on) {
           ctx.strokeStyle = t.lineStrong
@@ -345,10 +390,23 @@ export function createMenu(items, options = {}) {
     return ui.glyph(ctx, button, x, y, { bg, fg })
   }
 
-  return {
+  const api = {
     items,
     get selected() {
       return items[selected]
+    },
+    /** The index of the item the mouse is over, or -1. */
+    get hovered() {
+      return hovered
+    },
+    /** Whether the items are buttons side by side (direction: 'row'). */
+    get row() {
+      return row
+    },
+    /** How wide the menu needs to be: the row of buttons side by side, or the width it was given. */
+    get contentWidth() {
+      if (!row) return o.width
+      return items.reduce((sum, _, j) => sum + (buttonWidths[j] ?? estimate(j)) + 20, -20)
     },
     select(id) {
       const i = items.findIndex((it) => it.id === id && !it.disabled)
@@ -361,7 +419,8 @@ export function createMenu(items, options = {}) {
      * Move the menu: its centre x and first row's y, as in the options. For a game drawn with
      * fitCanvas's fill, call it from fit.onResize so menus stay centred on fit.w / fit.h.
      */
-    place({ x = o.x, y = o.y + lift, width = o.width, padX = o.padX } = {}) {
+    place({ x = o.x, y = o.y + lift, width = o.width, padX = o.padX, look: newLook } = {}) {
+      if (newLook !== undefined) look = newLook
       o.x = x
       o.y = y - lift
       o.width = width
@@ -380,13 +439,18 @@ export function createMenu(items, options = {}) {
     update(input, dt = 1 / 60) {
       const ny = input.navY ?? (input.pressed('up') ? -1 : input.pressed('down') ? 1 : 0)
       const nx = (input.navX ?? 0) || (input.pressed('rb') ? 1 : input.pressed('lb') ? -1 : 0)
-      if (row) {
+      const nav = look?.nav ?? 'list'
+      if (look && nav !== 'list') {
+        // Tiles or buttons laid out by a template: each direction goes to the nearest item that way.
+        if (ny) moveTo(0, ny)
+        else if (nx) moveTo(nx, 0)
+      } else if (row && !look) {
         // Buttons side by side: left and right move between them (up and down once they stack).
         if (nx) move(nx)
         else if (ny && stacked()) move(ny)
       } else if (ny) move(ny)
       const current = items[selected]
-      if (!row && nx && current) change(current, nx)
+      if ((look ? nav === 'list' : !row) && nx && current) change(current, nx)
 
       // Mouse and touch: hover highlights (mouse only), a click or tap chooses or changes.
       const p = input.pointer
@@ -400,7 +464,7 @@ export function createMenu(items, options = {}) {
           selected = over
           const item = items[over]
           const r = rect(over)
-          if (VALUE_TYPES.has(item.type)) change(item, p.x < (consoleStyle ? r.x + r.w * 0.75 : o.x) ? -1 : 1)
+          if (VALUE_TYPES.has(item.type)) change(item, p.x < (look ? r.x + r.w / 2 : consoleStyle ? r.x + r.w * 0.75 : o.x) ? -1 : 1)
           else return choose(item.id)
         }
       }
@@ -419,6 +483,11 @@ export function createMenu(items, options = {}) {
      * and menu.rect(i).
      */
     draw(ctx, opts = '600 30px system-ui, sans-serif') {
+      if (look && opts && typeof opts === 'object' && opts.ui) {
+        o.scale = opts.ui.scale
+        o.minText = opts.ui.minText
+        return look.draw(ctx, { ui: opts.ui, menu: api, box: box(), hovered, rect, display, sz, detail: () => drawDetail(ctx, opts.ui) })
+      }
       if (consoleStyle && opts && typeof opts === 'object' && opts.ui) return drawConsole(ctx, opts.ui)
       const font = typeof opts === 'string' ? opts : opts?.font ?? '600 30px system-ui, sans-serif'
       ctx.save()
@@ -456,6 +525,7 @@ export function createMenu(items, options = {}) {
       ctx.restore()
     }
   }
+  return api
 }
 
 function hexToRgba(hex, a) {
