@@ -42,7 +42,7 @@ A template lays out the title, pause and results screens; the game's theme dress
 
 An ejected template, or menus drawn from scratch, keep these whatever they look like:
 
-- Every menu is a `menu.js` menu, placed with `menu.place({ x, y, width, look })` or drawn where `menu.rect(i)` says, so every input works and the check finds the items. Draw from `menu.items`, `menu.selected` and `menu.hovered`.
+- Every menu is a `menu.js` menu, placed with `menu.place({ x, y, width, look })` or drawn where `menu.rect(i)` says, so every input works and the check finds the items. Items laid out freely (a row of faces, a side rail and cards) are still one, with the game placing them: see the custom grid in the `pushplay-runtime` skill's [game-ui.md](../../pushplay-runtime/references/craft/game-ui.md). Draw from `menu.items`, `menu.selected` and `menu.hovered`.
 - `window.__game` keeps `state`, `titleMenu`, `pauseMenu` and `pauseButton` (see *Flow*).
 - The pause menu keeps Resume (id `resume`), Restart (if the game has one), Settings and Quit to title, in that order.
 - Text at least 15 px (32 in a phone game; menus read best from 24 px up) through `ui.px()` / `ui.font()`, so the Text size setting applies; everything inside `fit.safe`.
@@ -74,4 +74,5 @@ So:
 - Screens: `title` → `playing` ↔ `paused` → `gameover`, plus `settings` (and `lobby` between `title` and `playing` in an online or party game). Keep the current one in `state.screen` with exactly those names, and expose `window.__game = { state, TUNING }` (the check presses Start and expects `'paused'`).
 - The check's touch pass taps the title menu through `window.__game.titleMenu` (the starter exposes it), so keep that getter if you move the title menu.
 - The title screen is the first thing drawn, and its menu is how the game starts. Game over shows score, best and retries in one press.
+- A game that opens on a profile picker ("who's playing?") makes the picker the title (its menu is `titleMenu`) and the screen a profile opens the one the check waits for (`lobby` in an online or party game, else `playing`). On a save with no profiles yet, its first item must still start the game with one OK: put a guest profile first, made when it is picked, ahead of New profile, which needs a name typed.
 - Restart (from pause or game over) resets everything the run touched: timers, particles, audio loops, RNG seed if seeded.

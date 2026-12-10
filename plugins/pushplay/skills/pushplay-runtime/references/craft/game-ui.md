@@ -9,7 +9,7 @@ The general `game-ui` skill covers the audit questions, HUD rules, onboarding by
 - No prompt row along the bottom (*Input hints* in the `pushplay-rules` skill's [controls.md](../../../pushplay-rules/references/controls.md)): a control is taught once, next to the thing it acts on, and never on touch or mouse.
 - Everything that isn't one of the resources the player acts on goes on the pause screen or the `select` (Tab) overlay.
 - Keep the top-right or top-left corner clear for the ≥ 56×56 on-screen pause button the starter draws.
-- A custom grid (level select, upgrade tree) uses `input.navX` / `input.navY`, A to choose, B to go back, and `input.pointer` taps on each cell, with a visible highlight.
+- A custom grid (level select, upgrade tree) uses `input.navX` / `input.navY`, A to choose, B to go back, and `input.pointer` taps on each cell, with a visible highlight. `menu.rect(i)` only knows its column or row, so for items the game lays out itself (a grid, a row of faces, a side rail beside cards) keep a `createMenu` for the items and update it with an input whose arrows and pointer are taken out (a `Proxy` over `input`): it still does A, B, the phones' taps and Quit to library. The game keeps a rect per item, moves the focus with `menu.select(id)` to the nearest item whose centre lies in the arrow's direction (counting a step across that direction about twice a step along it), takes clicks and taps on its rects, and hands the check an object whose `rect(i)` returns them (as `window.__game.titleMenu` for the title).
 
 ## Menus
 
