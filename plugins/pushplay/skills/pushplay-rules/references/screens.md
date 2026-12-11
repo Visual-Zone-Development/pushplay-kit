@@ -17,7 +17,7 @@ For a JavaScript game built on the runtime files. `pushplay` is the command the 
 
 ## Settings (`settings.js`)
 
-Every game has a Settings screen, **reachable from the title and from the pause menu**, built with `createSettingsScreen({ settings, audio, extra })` → `{ update, draw }` (same calling pattern as a menu: `update(input, dt)` returns `'back'` when the player leaves). It provides:
+Every game has a Settings screen, **reachable from the title and from the pause menu**, built with `createSettingsScreen({ settings, audio, extra })` → `{ update, draw }` (same calling pattern as a menu: `update(input, dt)` returns `'back'` when the player leaves). A game whose menus are its own draws Settings itself, over the same values (*Menus of your own* in [menus-and-exit.md](menus-and-exit.md)). It provides:
 - **Master, Music and SFX** volume (0–100).
 - **Reduced shake / flash** toggle: when on, skip screen shake, white flashes and strobing. Every game that shakes or flashes must honour `settings.data.reducedShake`.
 - **Text size** (`settings.data.textScale`, 1 = normal): multiply HUD and menu font sizes by it.

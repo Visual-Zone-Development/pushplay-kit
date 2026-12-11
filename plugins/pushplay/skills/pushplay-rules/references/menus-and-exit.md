@@ -47,6 +47,7 @@ An ejected template, or menus drawn from scratch, keep these whatever they look 
 - The pause menu keeps Resume (id `resume`), Restart (if the game has one), Settings and Quit to title, in that order.
 - Text at least 15 px (32 in a phone game; menus read best from 24 px up) through `ui.px()` / `ui.font()`, so the Text size setting applies; everything inside `fit.safe`.
 - Focus never moves or resizes an item, and an accent edge is a straight line on a square shape: a rounded item shows focus with a ring or a fill.
+- **Settings too.** Ejecting a template or drawing menus from scratch doesn't change the settings screen: `createSettingsScreen` draws its own look and the theme only recolours it, so beside pages of the game's own it is the one screen that looks like another game. Draw it as one of the game's pages: the same values in `settings.data` (`master`, `music`, `sfx`, `textScale`, `quality`, `reducedShake`, and the game's own) with the same steps and words, `audio.setVolume` and `settings.save()` on each change, reachable from the title and the pause menu, and its rows a `menu.js` menu (placed where they are drawn), so every input, the arms or hand gestures and the phones' pause menu still reach them.
 
 ## Leaving your game
 
