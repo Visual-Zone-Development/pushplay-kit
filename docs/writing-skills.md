@@ -79,8 +79,9 @@ only if it passes all three:
 - **It would have changed what an agent did.** A number, a technique, a pitfall, an order of steps or a check:
   not something any careful agent already does, and not already in a skill (search first: if a skill says it,
   there is nothing to add; if a skill says the opposite, fixing it *is* the lesson).
-- **It holds beyond the game it came from.** Another game of the same kind (any game, 2D or 3D, an engine, a
-  genre, an art style) would hit it too. Write the principle, not the instance: leave out the source's names, roles
+- **It holds for more than the game it came from.** Best for every game; at the least, other games of the same
+  kind (2D or 3D, an engine, a genre, an art style) would clearly hit it too. A lesson that only the game it came
+  from would hit (its own feature, mechanic or content) stays in that game's docs. Write the principle, not the instance: leave out the source's names, roles
   and setting, and keep one of its numbers only as a starting point, with its condition.
 - **It held in the game.** A test, a render, a playtest or the user's verdict showed it, not a guess.
 
