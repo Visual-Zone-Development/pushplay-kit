@@ -51,6 +51,17 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v51: pause and resume in order, and sound that comes back
+
+- `input.js`: a window pause (blur, hidden, `pagehide`, `freeze`) fires at once instead of on a `setTimeout(0)`, still once for events that arrive together. A resume could come before that timer ran (a quick alt-tab, a notification, a hidden tab whose timers are throttled, a page restored from the back/forward cache), so the game got resume then pause and stayed paused, with `audio.js` muted, until the next focus. Pause and resume now always come in the order they happen. A page restored from the back/forward cache (`pageshow` with `persisted`) or unfrozen (`resume`) resumes too.
+- `input.js`: a key, tap or controller press that reaches the game ends a launcher pause (`input.paused`) whose resume never arrived, and fires `onResume`. While their menu is open, the launcher and the mobile app swallow keys and taps and hide the controllers from the game, so a press that gets through means the menu has gone. A phone's press (`addPad`) doesn't count: phones reach the game past the menu.
+- `audio.js`: unlocks on `touchend` and `click` too (iOS). Once the sound has played, a context the browser suspends or interrupts (iOS for a call or Siri, headphones, the output device changing) is started again when its state changes, and when the page is shown, focused or restored, so a controller player gets sound back without a gesture. Before the first unlock only gestures try, as before.
+- Games that update their runtime files: nothing to change. A game that worked around a muted master bus (unmuting while the page is visible and focused) can drop that.
+
+## v50: a phone-camera game that asks for the device's camera
+
+- The check finds `getUserMedia` in a game's own scripts and pages and, when the game's camera is on the phones, warns to add `"camera": "both"`. No runtime file changed.
+
 ## v49: the TV pass counts drawn frames
 
 - The TV pass's frame time (condition 5) counts the frames a game draws, not the animation frames the page is offered. An animation frame counts when the game drew on a canvas in it (a 2D draw call, a WebGL `clear` or draw, an ImageBitmap transfer), so a game that caps itself at 30 by returning early from every other callback reads 30, and a page that asks for frames but never draws reads as slow. A page with no canvas (drawn with the DOM) is still counted by the frames it is offered. The frame-time line says "drawn frames a second".

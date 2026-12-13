@@ -29,6 +29,27 @@ const pad = (buttons = {}, axes = [0, 0, 0, 0]) => ({
   buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: Boolean(buttons[i]), value: buttons[i] ? 1 : 0 }))
 })
 
+/** Stands in for the browser hiding or showing the page (jsdom's document.hidden is fixed). */
+const setHidden = (hidden) => {
+  Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
+  Object.defineProperty(document, 'visibilityState', { value: hidden ? 'hidden' : 'visible', configurable: true })
+}
+setHidden(false)
+/** The page is visible and focused again: ends any window pause a test left behind. */
+const comeBack = () => {
+  setHidden(false)
+  document.dispatchEvent(new Event('visibilitychange'))
+  window.dispatchEvent(new Event('focus'))
+}
+/** Long enough for any setTimeout(0) the runtime queued to have run. */
+const settle = () => new Promise((r) => setTimeout(r, 30))
+/** Records onPause and onResume, in the order they fire. */
+const listen = (input) => {
+  const events = []
+  const offs = [input.onPause(() => events.push('pause')), input.onResume(() => events.push('resume'))]
+  return { events, off: () => offs.forEach((off) => off()) }
+}
+
 describe('input', async () => {
   const { input } = await load('input.js')
   beforeEach(() => {
@@ -185,6 +206,53 @@ describe('input', async () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(paused).toBe(1) // both arrive together: one pause
     off()
+    comeBack()
+  })
+
+  it('a blur and a quick focus give a pause, then a resume, and no pause after it', async () => {
+    const { events, off } = listen(input)
+    window.dispatchEvent(new Event('blur'))
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(events).toEqual(['pause', 'resume'])
+    off()
+  })
+
+  it('hidden then visible again before any timer runs gives a pause, then a resume, and stays resumed', async () => {
+    const { events, off } = listen(input)
+    setHidden(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    setHidden(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(events).toEqual(['pause', 'resume'])
+    off()
+  })
+
+  it('a blur and a hidden page that arrive together pause once', async () => {
+    const { events, off } = listen(input)
+    window.dispatchEvent(new Event('blur'))
+    setHidden(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(events).toEqual(['pause'])
+    off()
+    comeBack()
+  })
+
+  it('a page restored from the back/forward cache resumes, and no pause fires after it', async () => {
+    const { events, off } = listen(input)
+    window.dispatchEvent(new Event('pagehide'))
+    document.dispatchEvent(new Event('freeze'))
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    await settle()
+    expect(events).toEqual(['pause', 'resume'])
+    // A page frozen and then resumed in place (Page Lifecycle) comes back the same way.
+    document.dispatchEvent(new Event('freeze'))
+    document.dispatchEvent(new Event('resume'))
+    await settle()
+    expect(events).toEqual(['pause', 'resume', 'pause', 'resume'])
+    off()
   })
 
   it('maps pointer events through the canvas and switches to mouse or touch', () => {
@@ -232,6 +300,194 @@ describe('input inside the launcher', () => {
     window.dispatchEvent(new CustomEvent(`${brand.slug}:resume`))
     expect(input.paused).toBe(false)
     delete globalThis[brand.slug]
+  })
+
+  it('a key, tap or controller press that reaches the game ends a launcher pause whose resume never came; a phone press does not', async () => {
+    const { input } = await load('input.js', 'launcher')
+    const { events, off } = listen(input)
+    pads = [pad()]
+    input.update(1 / 60)
+    window.dispatchEvent(new CustomEvent(`${brand.slug}:pause`))
+    expect(input.paused).toBe(true)
+    // While its menu is open the launcher hides the controllers from the game: nothing reaches it.
+    pads = []
+    input.update(1 / 60)
+    expect(input.paused).toBe(true)
+    // A phone pad reaches the game past the menu, so its press says nothing about the menu.
+    let phoneHeld = false
+    const phone = input.addPad(() => ({ connected: true, held: phoneHeld ? ['a'] : [] }))
+    phoneHeld = true
+    input.update(1 / 60)
+    expect(input.paused).toBe(true)
+    input.removePad(phone)
+    // The menu has closed and its resume was lost: the controller is back, and its press ends the pause.
+    pads = [pad()]
+    input.update(1 / 60)
+    expect(input.paused).toBe(true)
+    pads = [pad({ 0: true })]
+    input.update(1 / 60)
+    expect(input.paused).toBe(false)
+    pads = [pad()]
+    input.update(1 / 60)
+    const resumes = () => events.filter((e) => e === 'resume').length
+    expect(resumes()).toBe(1)
+    // The menu swallows keys and taps too, so one that gets through ends a pause the same way.
+    window.dispatchEvent(new CustomEvent(`${brand.slug}:pause`))
+    press('KeyX')
+    release('KeyX')
+    expect(input.paused).toBe(false)
+    window.dispatchEvent(new CustomEvent(`${brand.slug}:pause`))
+    window.dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true }), { pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch' }))
+    expect(input.paused).toBe(false)
+    expect(resumes()).toBe(3)
+    // A key while nothing holds the game paused is just a key.
+    press('KeyX')
+    release('KeyX')
+    expect(resumes()).toBe(3)
+    off()
+    pads = []
+  })
+})
+
+/** Records what a gain is set to, at once or as a target. */
+class FakeParam {
+  constructor(value) {
+    this.value = value
+  }
+  setTargetAtTime(value) {
+    this.value = value
+  }
+}
+/** An AudioContext that starts suspended, as a browser's does before a gesture. */
+class FakeAudioContext extends EventTarget {
+  constructor() {
+    super()
+    this.state = 'suspended'
+    this.currentTime = 0
+    this.destination = {}
+    this.sampleRate = 48000
+    /** Calls to resume(), and whether the browser lets one start the sound. */
+    this.resumes = 0
+    this.allowed = true
+    FakeAudioContext.last = this
+  }
+  createGain() {
+    return { gain: new FakeParam(1), connect: (node) => node }
+  }
+  resume() {
+    this.resumes++
+    if (this.allowed) this.setState('running')
+    return Promise.resolve()
+  }
+  /** The browser changes the state (suspends it, or iOS interrupts it for a call). */
+  setState(state) {
+    if (state === this.state) return
+    this.state = state
+    this.dispatchEvent(new Event('statechange'))
+  }
+}
+
+describe('audio', async () => {
+  globalThis.AudioContext = FakeAudioContext
+  const { input } = await load('input.js')
+  const { createAudio } = await load('audio.js')
+  const fresh = () => {
+    const audio = createAudio()
+    return { audio, ctx: FakeAudioContext.last, master: audio.buses.master.gain }
+  }
+  beforeEach(comeBack)
+
+  it('unmutes after a blur and a quick focus, whatever order the timers run in', async () => {
+    const { audio, master } = fresh()
+    await audio.unlock()
+    window.dispatchEvent(new Event('blur'))
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(master.value).toBe(audio.volume('master'))
+    // A tab hidden and shown again before a throttled timer runs.
+    setHidden(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    setHidden(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(master.value).toBe(audio.volume('master'))
+  })
+
+  it('mutes while hidden and comes back when the page does', () => {
+    const { audio, master } = fresh()
+    setHidden(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(master.value).toBe(0)
+    comeBack()
+    expect(master.value).toBe(audio.volume('master'))
+  })
+
+  it('brings back a context the browser suspended or interrupted after the first unlock, but not while hidden', () => {
+    const { ctx } = fresh()
+    press('Space')
+    release('Space')
+    expect(ctx.state).toBe('running')
+    // iOS interrupts for a call; Chrome suspends when the output device changes.
+    ctx.resumes = 0
+    ctx.setState('interrupted')
+    expect(ctx.resumes).toBe(1)
+    expect(ctx.state).toBe('running')
+    ctx.allowed = false
+    ctx.setState('suspended')
+    expect(ctx.resumes).toBe(2)
+    expect(ctx.state).toBe('suspended')
+    // No gesture needed: the page coming back tries again, which a controller player relies on.
+    ctx.allowed = true
+    window.dispatchEvent(new Event('focus'))
+    expect(ctx.state).toBe('running')
+    ctx.allowed = false
+    ctx.setState('suspended')
+    setHidden(true)
+    const before = ctx.resumes
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('pageshow'))
+    expect(ctx.resumes).toBe(before)
+    ctx.allowed = true
+    setHidden(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(ctx.state).toBe('running')
+    ctx.allowed = false
+    ctx.setState('suspended')
+    ctx.allowed = true
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    expect(ctx.state).toBe('running')
+  })
+
+  it('tries nothing before the first unlock but a gesture, so a browser that blocks autoplay logs nothing', () => {
+    const { ctx } = fresh()
+    window.dispatchEvent(new Event('focus'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('pageshow'))
+    expect(ctx.resumes).toBe(0)
+    pads = [pad({ 0: true })]
+    input.update(1 / 60)
+    pads = []
+    input.update(1 / 60)
+    expect(ctx.resumes).toBe(1) // a controller press: tried, as before
+  })
+
+  it('unlocks on touchend and click, which iOS needs', () => {
+    for (const type of ['touchend', 'click']) {
+      const { ctx } = fresh()
+      window.dispatchEvent(new Event(type, { bubbles: true }))
+      expect(ctx.state).toBe('running')
+    }
+  })
+
+  it('unmutes on a key once the launcher pause it never heard the end of is over', () => {
+    const { audio, master } = fresh()
+    window.dispatchEvent(new CustomEvent(`${brand.slug}:pause`))
+    expect(master.value).toBe(0)
+    window.dispatchEvent(new Event('focus'))
+    expect(master.value).toBe(0) // the launcher's menu may still be open
+    press('KeyX')
+    release('KeyX')
+    expect(master.value).toBe(audio.volume('master'))
   })
 })
 
