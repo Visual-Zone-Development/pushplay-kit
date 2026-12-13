@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v47 — shared runtime file, replaced by update-runtime; don't edit
+// {{SLUG}} runtime v53 — shared runtime file, replaced by update-runtime; don't edit
 // The party lobby on the TV: the game's name, the room code and QR code to join, everyone who's
 // in, and Start. Phones join by scanning or typing the code; controllers on this machine press A.
 // Start: A on a joined controller, Space/Enter, the on-screen Start button, or the first phone's
@@ -43,6 +43,8 @@ export function createPartyLobby(party, input, options = {}) {
     display = options.font ?? look.display ?? font
   } = options
   const shades = look.shades ?? SHADES
+  // What the button prompts are drawn over: the backdrop, or with none ('') the theme's ground.
+  const chipGround = panel || look.ground
   let startRequested = false
   let qr = null
   /** When each player arrived, for a little pop as they land in their seat. */
@@ -179,7 +181,7 @@ export function createPartyLobby(party, input, options = {}) {
             const total = retryW + BUTTON_GAP + pillWidth(ctx, 'Back', font)
             button('retry', 'Try again', W / 2 - total / 2, y, { primary: true })
             button('back', 'Back', W / 2 - total / 2 + retryW + BUTTON_GAP, y)
-          } else drawPrompts(ctx, input, [['a', 'Try again'], ['b', 'Back']], { x: W / 2, y: top + cardH / 2 + 50, color: ink })
+          } else drawPrompts(ctx, input, [['a', 'Try again'], ['b', 'Back']], { x: W / 2, y: top + cardH / 2 + 50, color: ink, ground: chipGround })
         } else {
           spinner(ctx, W / 2, top + cardH / 2 - 40, accent, t, shades)
           ctx.fillStyle = ink
@@ -294,7 +296,7 @@ export function createPartyLobby(party, input, options = {}) {
             ctx.fillText(`${label}${dots}`, x + 22, y + sh / 2 + 8)
             // Controllers on this machine join with A; say so where the next player will appear
             // (as a controller's A even while the host is using touch or a mouse).
-            if (padsCanJoin && sw >= 380) drawPrompts(ctx, pointer ? PAD_VIEW : input, [['a', 'Join']], { x: x + sw - 20, y: y + sh / 2, align: 'right', size: 18, color: ink, font: `600 18px ${font}` })
+            if (padsCanJoin && sw >= 380) drawPrompts(ctx, pointer ? PAD_VIEW : input, [['a', 'Join']], { x: x + sw - 20, y: y + sh / 2, align: 'right', size: 18, color: ink, ground: chipGround, font: `600 18px ${font}` })
           }
           continue
         }
@@ -353,7 +355,7 @@ export function createPartyLobby(party, input, options = {}) {
         button('back', 'Back', startX - BUTTON_GAP - pillWidth(ctx, 'Back', font), by)
       } else {
         const prompts = need > 0 ? [['b', 'Back']] : [['a', 'Start'], ['b', 'Back']]
-        drawPrompts(ctx, input, prompts, { x: W - M, y: by, align: 'right', size: 22, color: ink })
+        drawPrompts(ctx, input, prompts, { x: W - M, y: by, align: 'right', size: 22, color: ink, ground: chipGround })
       }
       ctx.restore()
     }

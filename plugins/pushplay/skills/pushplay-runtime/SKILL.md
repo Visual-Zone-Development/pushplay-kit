@@ -15,7 +15,7 @@ The craft skills (`game-feel`, `game-ui`, `game-audio`, …) are written for any
 |---|---|
 | the game's input state, a button, a stick | `input.js`: `input.update()` first thing every frame; `input.x / y`, `input.aimX / aimY`, `input.held(b)`, `input.pressed(b)`, `input.released(b)`, `input.navX / navY` for menus, `input.pointer` and `input.pointers` |
 | per-player controllers | `input.pads[i]` (`{ index, connected, x, y, aimX, aimY, held(), pressed() }`) |
-| the input-prompt helper | `input.label('a')`, `input.label('menu')`, `input.stickLabel()`, `input.dpadLabel()`, and `drawPrompts(ctx, input, [['a', 'Jump']], opts)` from `prompts.js`. Never a literal "A" or "Space". |
+| the input-prompt helper | `input.label('a')`, `input.label('menu')`, `input.stickLabel()`, `input.dpadLabel()`, and `drawPrompts(ctx, input, [['a', 'Jump']], opts)` from `prompts.js`. Never a literal "A" or "Space". On a light screen pass `ground` (the colour under the prompts, such as `ui.theme.ground`): the chips and words are then drawn dark, with no plate under them. |
 | which device the player is using | `input.mode`: `'gamepad' \| 'keyboard' \| 'mouse' \| 'touch'` |
 | a game-specific key | `input.extendKeys({ KeyR: 'y' })` in `game.js` |
 | the pause input, the pause button | `menu` (Start / Esc / P); the on-screen button calls `input.requestMenu()`; `input.onPause(cb)` for auto-pause |

@@ -51,6 +51,11 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v53: button prompts that read on a light screen
+
+- `prompts.js`: `drawPrompts` takes `ground`, the `#rrggbb` colour the prompts are drawn over. Where that colour is light, the chips are drawn in dark shades (the outline at 3:1 or more against the ground) and `color` defaults to a dark ink, so a light theme needs no dark plate under its legends. With no `ground`, or a dark one, every colour is as before. The coloured A/B/X/Y circles are the same on both.
+- `party-lobby.js`: passes its backdrop (or, with none, the theme's ground) as `ground`, so the lobby's Join, Try again and Start prompts show on a light theme.
+
 ## v52: more fonts for covers, a game's own font, and an error for a font that isn't there
 
 - `ART_FONTS` (`src/config.mjs`) goes from 5 families to 23, grouped by the kind of game they suit (cartoon, sci-fi, military, horror, fantasy, retro, serif, brush, condensed). Each is a pinned `@fontsource` package under the SIL Open Font License; `src/art/FONT-LICENSES.md` lists every copyright, and a test fails for a font added without a line there or under another licence. Only the Latin woff2 files of the listed weights are served (about 0.6 MB in all).
