@@ -38,9 +38,7 @@ camera
   function and test it. Fix the view at the one the grips table was tuned in,
   so the default looks as it did, and narrow it by the same zoom as the
   world's, so aiming still magnifies the gun. Read the muzzle from the scaled
-  rig (§ 5), so shots leave the gun that is drawn. (In a 3D arena shooter with
-  a 65–110° setting, a point on the gun landed on the same pixel across at
-  65°, 82° and 110°.)
+  rig (§ 5), so shots leave the gun that is drawn.
 
 ## 2. Hands on the gun
 

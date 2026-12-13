@@ -79,7 +79,7 @@ Whichever route, the title stays real text in a bundled font, the picture is emb
 3. **Compare it in place, before shipping.** Art that looks fine alone can vanish or clash where players see it:
    - **In the library:** put `cover-thumb.png` in a row with the covers of four or more other games (the maker's other games' `cover-thumb.png` from `pushplay art-shots <id>` in a workshop, or a screenshot of their library), all at tile size. Yours should be as finished as the best one there, be told apart at a glance (a different font and layout from the maker's other games, unless they are a series), and not be the dullest or the busiest in the row.
    - **On the game's page:** look at `hero.png` and `landscape.png` as the page shows them, with the game's name written in the lower left in a light colour and the page's badges and buttons across about the bottom 110 px of the hero. Nothing that matters sits under either, and the name is easy to read over the art.
-   - **Against the game:** open the cover beside a screenshot of play. A player who picks it for the cover should recognise the game the moment it starts (§ 1).
+   - **Against the game:** open the cover beside a screenshot of play, from the first draft on. A player who picks it for the cover should recognise the game the moment it starts (§ 1); shapes drawn much bigger, glowier or sparser than play read as another game.
    If you can't show the user the comparison (no other covers to hand), say so and send them the pictures to judge.
 4. Fix and re-run until all of them pass the bar in § 2: usually by enlarging the hero, simplifying the background and strengthening contrast.
 5. Commit (`<Name>: cover and hero art`) and push. Bump `version` if the game was already released.

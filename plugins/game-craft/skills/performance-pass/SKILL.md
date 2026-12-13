@@ -49,7 +49,7 @@ Targets: a steady 16.7 ms frame; no hitch during play; no growth in memory over 
 
 **Software renderers** (SwiftShader, llvmpipe) run many times slower than a GPU. Use them to compare before and after, never as the budget.
 
-**A canvas 2D game on a weak device pays for pixels, not script.** With the CPU slowed 4× (CDP `Emulation.setCPUThrottlingRate`, a stand-in for a TV box), the games' own code took 3–5 ms of a frame; the rest was drawing. When the profile looks like that, cut pixels: full-screen layers drawn every frame, images scaled on every draw, transparent sprite area. Measured that way, the rows below took a heavy 2D shooter's late swarm from 13 to 20 fps, a screen of a dozen small arcade games from 11 to 31–60 fps, and a party lobby from 6 to 34 fps.
+**A canvas 2D game on a weak device pays for pixels, not script.** With the CPU slowed 4× (CDP `Emulation.setCPUThrottlingRate`, a stand-in for a TV box), the games' own code took 3–5 ms of a frame; the rest was drawing. When the profile looks like that, cut pixels: full-screen layers drawn every frame, images scaled on every draw, transparent sprite area.
 
 | Cost | Fix |
 |---|---|

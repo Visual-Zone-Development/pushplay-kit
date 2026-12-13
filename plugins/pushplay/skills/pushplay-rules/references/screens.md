@@ -12,7 +12,7 @@ For a JavaScript game built on the runtime files. `pushplay` is the command the 
 - `letterbox`: the colour around the canvas while the page loads, or in a game without `fill`: use the game's background colour, or black. Never white, never transparent.
 - `maxDpr: 2` is the cap; don't read `devicePixelRatio` in 2D code. On a device the launcher or the app calls slow (every TV: see *Performance*) the cap is 1, whatever `maxDpr` says: read `fit.dpr` if you need the real number. Text, lines and vector shapes stay crisp at DPR 2 automatically. Pre-rendered bitmaps (glow sprites, cached text) made at 1× look soft at DPR 2: render them at 2× or keep them small.
 - Pixel art: `integer: true` plus `ctx.imageSmoothingEnabled = false`, and draw sprites at whole-number scales.
-- 3D: render at the game's space with `renderer.setPixelRatio(Math.min(devicePixelRatio, 1))` and `fill`: size it to `fit.w` × `fit.h` in `fit.onResize` and set `camera.aspect = fit.w / fit.h` (keep the vertical field of view, and zoom out below 16:10 so the view keeps its width); see *Render size and scaling* in [3d.md](../../pushplay-runtime/references/3d.md).
+- 3D: render at the game's space (`fit.w` × `fit.h`, filled, pixel ratio ≤ 1): *Render size and scaling* in [3d.md](../../pushplay-runtime/references/3d.md).
 - Cursor: hide it (`canvas.style.cursor = 'none'`) **only during gameplay** in mouse mode, and show it again on every menu (title, pause, settings, game over). Never hide it in a menu.
 
 ## Settings (`settings.js`)
