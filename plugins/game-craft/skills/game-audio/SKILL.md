@@ -57,7 +57,7 @@ Variation: randomise pitch ±5–10% on repeated sounds, and keep levels low (0.
 - **Bundled track:** it must loop cleanly: cut on a bar line, with no gap or click at the seam and no reverb tail cut off. Stop it on Quit to title and Restart.
 
 ## 5. Mix and verify
-1. Music sits under SFX (music level about half of SFX). Important sounds (hurt, low health) are the loudest and most distinct.
+1. Music sits under SFX (music level about half of SFX). Important sounds (hurt, low health) are the loudest and most distinct. A sound that holds while an action is held (a beam, an engine, a charge) adds up far louder than one-shots at the same gain: render both and compare their measured level (RMS and peak) rather than judging by ear, and bring the loop's peak down to the one-shots'.
 2. The loudest moment (many hits, an explosion, music at full) doesn't distort; if it does, lower levels or tighten the voice limit.
 3. Pause silences everything, and the music stops advancing (notes queued ahead would otherwise play on). Restart and Quit to title stop the run's loops.
 4. Move each Settings slider (Master, Music, SFX) to 0 and back; each must work.

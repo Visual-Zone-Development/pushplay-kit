@@ -24,7 +24,7 @@ Four things. If the game lacks one, add it first, the way the project's rules sa
 |---|---|
 | **A way to run unattended** | without a window, and fast-forwarded if it can be (a time scale in `TUNING`, or stepping the simulation with no rendering). Otherwise real time with a timeout (3 min per run). |
 | **Input injection** | the bot presses the actions a player does, through the game's input layer, never by writing to the player's position. |
-| **Readable state** | a debug hook or a state line printed each second: current screen, score, health, level or wave, where the player, pickups and threats are, entity counts, frame time, and on game over the cause. |
+| **Readable state** | a debug hook or a state line printed each second: current screen, score, health, level or wave, where the player, pickups and threats are, entity counts, frame time, and on game over the cause. Where a bot or test taps or clicks, the hook also gives each button's rect, so a test taps the button and not a fixed point that a redesign moves. |
 | **A fixed random seed** | passed in at start, so a run can be repeated and two builds compared on the same runs. |
 
 How to get them: in a browser, the harness below. In any other engine use its own headless or test mode and its input simulation, or have the game print the state line each second and read the log. If none of that exists, ask the user to play 3–5 runs and report the same signals (run length, where each run ended, score, when it got dull), with a screen capture at each death.
