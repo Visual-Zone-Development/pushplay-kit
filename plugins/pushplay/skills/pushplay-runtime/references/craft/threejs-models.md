@@ -24,7 +24,7 @@ The general `threejs-models` skill covers 3D models built in three.js code, with
 
 ## Screen and scaling
 
-- Render at the game's space, `fit.w` × `fit.h`, at pixel ratio ≤ 1, with `fitCanvas(renderer.domElement, { w: 1280, h: 800, maxDpr: 1, fill: true })`: in `fit.onResize`, `renderer.setSize(fit.w, fit.h, false)`, `camera.aspect = fit.w / fit.h` with the vertical field of view kept, and `camera.zoom = Math.min(1, camera.aspect / 1.6)` so a screen narrower than 16:10 keeps the view's width. A fixed 1280×800 surface shows bars on every TV. The whole recipe, antialiasing included, is *Render size and scaling* in [3d.md](../3d.md). The 3D canvas is never rendered at DPR 2: a Legion Go at 2560×1600 would be four times the pixels for no readable gain.
+- Render at the game's space (`fit.w` × `fit.h`, filled, pixel ratio ≤ 1), never a fixed 1280×800 surface, which shows bars on every TV: *Render size and scaling* in [3d.md](../3d.md) has the recipe.
 - Don't add your own `resize` handler.
 - **HUD:** draw the HUD and every menu on a 2D canvas overlaid on the WebGL canvas, in the same space and sized with its own `fitCanvas(hud, { w: 1280, h: 800, maxDpr: 2, fill: true })`, so text stays crisp. This is simpler than 3D text. The usual rules apply: text ≥ 24 px, kept away from the outer 32 px.
 - **Budget:** the Steam Deck's and Legion Go's GPUs are roughly low-end laptop GPUs, and the Legion Go drives a 2560×1600 panel. Stay well under the budget numbers in [3d.md](../3d.md) for a steady 60 fps.

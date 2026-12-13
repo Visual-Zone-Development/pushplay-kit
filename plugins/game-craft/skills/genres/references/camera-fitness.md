@@ -41,14 +41,10 @@ showing up rather than for speed, holds (plank, wall sit) timed in position.
 
 ## Lessons
 
-- **Show the rep in progress, and make the player the big thing on screen.** A counter that only changes when a
-  rep lands leaves players unsure whether the camera sees them mid-move. Give each player a tall bar beside their
-  picture that fills live from the tracker's 0–1 progress through the rep, marked where the rep starts to count
-  and where it is clean, and turning to the success colour once it counts (for a hold: marked at the way in and
-  the way out). Give the biggest panel to the player's own camera picture, mirrored, with the tracked bones over
-  it, and shrink the demo figure to a side card with the move's name and cue. Seen in a camera workout game whose
-  owner asked for exactly this after playing with a laptop webcam: the earlier screen gave most of the space to
-  the demo figure and showed only a progress bar for the whole set.
+- **Show the rep in progress, not only when it lands.** A counter that only changes when a rep counts leaves
+  players unsure whether the camera sees them mid-move. Fill a bar live from the tracker's progress through the
+  rep, marked where it starts to count, and change its colour once it does. Show the player's own mirrored camera
+  picture with the tracked bones over it, so they can see what the camera sees.
 
 ## In a web game
 

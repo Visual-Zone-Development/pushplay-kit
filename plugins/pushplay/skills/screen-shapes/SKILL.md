@@ -69,7 +69,7 @@ What decides difficulty or fairness stays inside `fit.minW` × `fit.minH`, so a 
 
 Text and targets: keep the rule sizes from screens.md in game units (24 px text, 32 px from the edges for important HUD in a 800-tall space; 32 px text in a phone space). They scale with the screen's height, which is what reads across a room on a TV; don't shrink the UI on wider screens, and don't scale it by width.
 
-3D: render at `fit.w` × `fit.h` (`renderer.setSize(fit.w, fit.h, false)` in `fit.onResize`), set `camera.aspect = fit.w / fit.h` and keep the vertical field of view, so wider screens see more to the sides. On a screen narrower than 16:10 (an iPad) that would crop the sides, so also set `camera.zoom = Math.min(1, camera.aspect / 1.6)` and `camera.updateProjectionMatrix()`: it keeps 16:10's view width. *Render size and scaling* in [3d.md](../pushplay-runtime/references/3d.md) has the whole recipe.
+3D: render at `fit.w` × `fit.h` and keep the vertical field of view, so wider screens see more to the sides, and zoom out on a screen narrower than 16:10 so it keeps the view's width: *Render size and scaling* in [3d.md](../pushplay-runtime/references/3d.md) has the recipe.
 
 Pixel art with `integer: true`: the integer scale leaves a few spare pixels; with fill they become extra world instead of bars.
 
