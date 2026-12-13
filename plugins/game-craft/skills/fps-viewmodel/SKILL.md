@@ -38,9 +38,7 @@ camera
   function and test it. Fix the view at the one the grips table was tuned in,
   so the default looks as it did, and narrow it by the same zoom as the
   world's, so aiming still magnifies the gun. Read the muzzle from the scaled
-  rig (§ 5), so shots leave the gun that is drawn. (In a 3D arena shooter with
-  a 65–110° setting, a point on the gun landed on the same pixel across at
-  65°, 82° and 110°.)
+  rig (§ 5), so shots leave the gun that is drawn.
 
 ## 2. Hands on the gun
 
@@ -161,6 +159,10 @@ on the HUD.
   camera, so shots at the player don't smear across the screen.
 - Other players' tracers start at their gun (low and to the side of their
   eyes), not at their head.
+- **A projectile you fire starts under a metre from the camera**, so its
+  additive glow fills the screen as a blob for the first frames: fade it in
+  with distance from the camera (from nothing at about 1.5 m to full at about
+  4 m). It needs no tracer: the projectile is the shot.
 
 ## 6. Check every variant
 

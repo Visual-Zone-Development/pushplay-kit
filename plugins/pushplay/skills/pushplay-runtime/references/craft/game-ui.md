@@ -9,7 +9,7 @@ The general `game-ui` skill covers the audit questions, HUD rules, onboarding by
 - No prompt row along the bottom (*Input hints* in the `pushplay-rules` skill's [controls.md](../../../pushplay-rules/references/controls.md)): a control is taught once, next to the thing it acts on, and never on touch or mouse.
 - Everything that isn't one of the resources the player acts on goes on the pause screen or the `select` (Tab) overlay.
 - Keep the top-right or top-left corner clear for the ≥ 56×56 on-screen pause button the starter draws.
-- A custom grid (level select, upgrade tree) uses `input.navX` / `input.navY`, A to choose, B to go back, and `input.pointer` taps on each cell, with a visible highlight.
+- A custom grid (level select, upgrade tree, a row of faces, a side rail beside cards) is still a `createMenu`: give it a `look` with `menu.place({ look })` whose `rect(i, box)` returns where the game puts each item and `nav: 'grid'`, and the menu moves to the nearest item, takes clicks and taps on those rects, and the check finds them (the look's contract is at the top of `menu.js`).
 
 ## Menus
 

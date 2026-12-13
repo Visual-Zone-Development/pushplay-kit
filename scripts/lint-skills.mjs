@@ -1,6 +1,7 @@
 // Checks every skill in plugins/*/skills against the rules in docs/writing-skills.md.
 // Usage: node scripts/lint-skills.mjs [repo-root]   (exits 1 when it finds problems)
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+//        node scripts/lint-skills.mjs --lower-baseline   (writes the long-paragraph counts that have gone down)
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -46,6 +47,61 @@ const WEB_ONLY = [
   [/\bnpm (install|i|run|ci)\b/, 'npm command']
 ]
 const WEB_HEADING = /\b(web|browser|canvas|three\.js|javascript)\b/i
+
+// A paragraph or bullet longer than this is a recipe, not a rule (docs/writing-skills.md, *Lessons*).
+// Files that already had some are listed in scripts/long-paragraphs.json: their count may only go down.
+export const LONG_PARAGRAPH = 600
+const BASELINE = 'scripts/long-paragraphs.json'
+
+/** Paragraphs and list items (joined across wrapped lines) longer than `limit`, outside code and tables. */
+export function longParagraphs(text, limit = LONG_PARAGRAPH) {
+  const found = []
+  let current = null
+  let fence = false
+  const flush = () => {
+    if (current && current.text.length > limit) found.push(current)
+    current = null
+  }
+  text.split(/\r?\n/).forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) { flush(); fence = !fence; return }
+    if (fence || /^\s*\|/.test(line) || !line.trim()) { flush(); return }
+    if (!current || /^\s*([-*+]|\d+\.)\s|^#|^>/.test(line)) { flush(); current = { line: i + 1, text: line.trim() } }
+    else current.text += ' ' + line.trim()
+  })
+  flush()
+  return found
+}
+
+/** The lines where long paragraphs start, for every Markdown file in the skills that has any, keyed as lint() names files. */
+export function longParagraphLines(root) {
+  const found = {}
+  for (const skill of listSkills(root)) {
+    for (const file of walk(skill.dir)) {
+      if (!file.endsWith('.md')) continue
+      const lines = longParagraphs(readFileSync(file, 'utf8')).map((p) => p.line)
+      if (lines.length) found[`${skill.plugin}/${relative(skill.skillsDir, file).split(sep).join('/')}`] = lines
+    }
+  }
+  return found
+}
+
+/** Writes the baseline down to the current counts, never up. */
+export function lowerBaseline(root) {
+  const baseline = readBaseline(root)
+  const found = longParagraphLines(root)
+  const lowered = {}
+  for (const [where, allowed] of Object.entries(baseline)) {
+    const n = Math.min(allowed, found[where]?.length ?? 0)
+    if (n) lowered[where] = n
+  }
+  writeFileSync(join(root, BASELINE), JSON.stringify(lowered, null, 2) + '\n')
+  return lowered
+}
+
+function readBaseline(root) {
+  const file = join(root, BASELINE)
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+}
 
 /** Lines of a craft skill's SKILL.md that use a browser-only term outside a web section. */
 export function webOnlyOutsideWebSections(text) {
@@ -189,12 +245,25 @@ export function lint(root) {
       if (file.endsWith('.md')) checkLinks(file, text, skill.skillsDir, problems, where)
     }
   }
+  const baseline = readBaseline(root)
+  const found = longParagraphLines(root)
+  for (const [where, lines] of Object.entries(found)) {
+    const allowed = baseline[where] ?? 0
+    if (lines.length > allowed) problems.push(`${where}: ${lines.length} paragraph(s) over ${LONG_PARAGRAPH} characters where ${allowed} were allowed (lines ${lines.join(', ')}): say the principle, not the recipe, or split it`)
+  }
+  for (const [where, allowed] of Object.entries(baseline)) {
+    const n = found[where]?.length ?? 0
+    if (n < allowed) problems.push(`${where}: has ${n} long paragraph(s), fewer than the ${allowed} in ${BASELINE}: run \`node scripts/lint-skills.mjs --lower-baseline\``)
+  }
   return problems
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const root = resolve(process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), '..'))
-  const only = process.argv[3]
+  const args = process.argv.slice(2)
+  const lower = args.includes('--lower-baseline')
+  const [rootArg, only] = args.filter((a) => a !== '--lower-baseline')
+  const root = resolve(rootArg ?? join(dirname(fileURLToPath(import.meta.url)), '..'))
+  if (lower) console.log(`${BASELINE}: ${Object.values(lowerBaseline(root)).reduce((a, b) => a + b, 0)} long paragraph(s) allowed`)
   const problems = lint(root).filter((p) => !only || p.startsWith(only))
   for (const problem of problems) console.log(problem)
   console.log(problems.length ? `\n${problems.length} problem(s)` : 'skills OK')

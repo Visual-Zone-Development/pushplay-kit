@@ -27,8 +27,8 @@ What the game needs, whether the engine's mixer or a few lines of your own provi
 - **Buses:** a **master** bus with a **music** and an **SFX** bus under it, each with its own volume following a Settings slider (0–1, changed over ~20 ms so it doesn't click).
 - **Sources:** either a synth with two generators, a **tone** (a waveform whose pitch can slide) and a **noise** burst, or sound files; both play into a bus with their own level and pitch.
 - **Voice limits:** the same sound starts at most once per 50 ms; cap the voices playing at once (about 16–24) and drop the oldest or quietest when full. Never drop hurt or low-health sounds.
-- **Ducking:** while an important sound plays (hurt, a big explosion, a voice line) pull the music down to about half for 0.3–0.5 s, then let it rise back.
-- **Pause:** fade the master to silence on pause and when the game loses focus or is hidden; restore on resume. Music stops advancing too.
+- **Ducking:** while an important sound plays (hurt, a big explosion, a voice line) pull the music down to about half for 0.3–0.5 s, then let it rise back. A duck that muffles the effects must not catch the sound that starts it: play that one on a bus the duck leaves alone.
+- **Pause:** fade the master to silence on pause and when the game loses focus or is hidden; restore on resume. Music stops advancing too. Handle pause and resume in the order they happen: a pause deferred to a timer can land after the resume and leave the game silent.
 
 ## 3. SFX recipes
 Each sound is data: waveform, start → end frequency, duration, peak level (0–1). The envelope for all of them is an instant attack and a smooth decay to silence over the duration (a hard cut clicks). Feed the rows to any synth, or use them as the brief when picking sound files.
@@ -49,6 +49,8 @@ Keep each sound behind one name (`sfx.jump`) so game code never holds the number
 
 Variation: randomise pitch ±5–10% on repeated sounds, and keep levels low (0.05–0.3): many sounds stack, and the sum must not clip.
 
+**When the user says the sounds are "electronic" or "like a computer"**, tuning the synth (or a library's sci-fi takes) won't fix it: build each feedback sound from layered recordings of real physical events, and offer two or three options per event to listen to.
+
 **Bundled files** (the user's or CC0): keep them in the project (an `sfx` and a `music` folder; a compressed format the engine plays, music ≤ ~3 MB), never streamed from another site, and credit them in the project's credits file ([assets.md](../game-design/references/assets.md)). Load them once at startup, not at first use, and play each with its own pitch and level into the right bus.
 
 ## 4. Music
@@ -57,7 +59,7 @@ Variation: randomise pitch ±5–10% on repeated sounds, and keep levels low (0.
 - **Bundled track:** it must loop cleanly: cut on a bar line, with no gap or click at the seam and no reverb tail cut off. Stop it on Quit to title and Restart.
 
 ## 5. Mix and verify
-1. Music sits under SFX (music level about half of SFX). Important sounds (hurt, low health) are the loudest and most distinct.
+1. Music sits under SFX (music level about half of SFX). Important sounds (hurt, low health) are the loudest and most distinct. A sound that holds while an action is held (a beam, an engine, a charge) adds up far louder than one-shots at the same gain: render both and compare their measured level (RMS and peak) rather than judging by ear, and bring the loop's peak down to the one-shots'.
 2. The loudest moment (many hits, an explosion, music at full) doesn't distort; if it does, lower levels or tighten the voice limit.
 3. Pause silences everything, and the music stops advancing (notes queued ahead would otherwise play on). Restart and Quit to title stop the run's loops.
 4. Move each Settings slider (Master, Music, SFX) to 0 and back; each must work.
@@ -74,8 +76,12 @@ const bus = { master: ac.createGain(), music: ac.createGain(), sfx: ac.createGai
 bus.music.connect(bus.master); bus.sfx.connect(bus.master); bus.master.connect(ac.destination)
 const setVolume = (name, v) => bus[name].gain.setTargetAtTime(v, ac.currentTime, 0.02) // 0..1, from the sliders
 
-// browsers start audio only after a gesture
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => ac.resume(), { once: true })
+// browsers start audio only after a gesture, and suspend it again on a phone call, a headphone switch
+// or an output change: retry on every gesture and return, not once
+const wake = () => { if (ac.state !== 'running') ac.resume().catch(() => {}) }
+for (const ev of ['pointerdown', 'keydown', 'touchend', 'focus', 'pageshow']) addEventListener(ev, wake)
+document.addEventListener('visibilitychange', wake)
+ac.addEventListener('statechange', wake)
 
 function tone({ freq = 440, end = freq, dur = 0.1, type = 'square', gain = 0.15, delay = 0, to = 'sfx' }) {
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain()
@@ -98,7 +104,7 @@ function noise({ dur = 0.1, gain = 0.2, delay = 0, to = 'sfx' }) {
 const sfx = { jump: () => tone({ freq: 300, end: 700, dur: 0.12 }) } // one entry per recipe row
 ```
 
-- **Gesture unlock:** nothing plays before the first key press, click or touch, and a pad's first press isn't a gesture in every browser. So never assume sound is running, and don't count on title-screen music before the first input.
+- **Gesture unlock:** nothing plays before the first key press, click or touch, and a pad's first press isn't a gesture in every browser. So never assume sound is running, and don't count on title-screen music before the first input. A controller-only player may never send another gesture, so also retry `wake()` from the frame loop about once a second while the state isn't `'running'`.
 - **Pause:** ramp the master gain to 0 (or `ac.suspend()`) on pause and when the page is hidden.
 - **Files:** `.ogg` or `.mp3`, loaded with `fetch` → `arrayBuffer()` → `ac.decodeAudioData` and played through a buffer source with its own playback rate and gain. A bundled track is a looping buffer source on the music bus; keep it and `stop()` it.
 - **Sequencer:** schedule a bar ahead with delayed tones, on a timer that stops while paused.

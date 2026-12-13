@@ -1,6 +1,6 @@
 ---
 name: genres
-description: What works in each game genre, in any engine - one sheet per genre (arcade score-attack, arena shooter, platformer, top-down action and roguelite, puzzle, racing, rhythm, cozy sim, party, motion party) with its core loop, the fun it delivers, a controller mapping, a v1 you can build in one sitting, stretch features, the skills that matter most, and lessons from building real games of that genre, plus a template for a genre not listed. Use for "what makes a good platformer", "what should a first racing game have", "controls for a rhythm game", picking a genre for a new game, or working on a game of a listed genre and wanting what is known to work. Not for writing the design brief itself (use game-design) or a full design doc (use design-doc).
+description: What works in each game genre, in any engine - one sheet per genre (arcade score-attack, arena shooter, platformer, top-down action and roguelite, puzzle, racing, rhythm, cozy sim, party, motion party, camera fitness) with its core loop, the fun it delivers, a controller mapping, a v1 you can build in one sitting, stretch features, the skills that matter most, and lessons from building real games of that genre, plus a template for a genre not listed. Use for "what makes a good platformer", "what should a first racing game have", "controls for a rhythm game", picking a genre for a new game, or working on a game of a listed genre and wanting what is known to work. Not for writing the design brief itself (use game-design) or a full design doc (use design-doc).
 ---
 
 # Genres
@@ -29,6 +29,7 @@ build the track while driving".
 | **Cozy sim / management** | Stardew Valley, Mini Metro | Submission, Expression, Discovery | [cozy-sim.md](references/cozy-sim.md) |
 | **Party / local multiplayer** | Overcooked, TowerFall | Fellowship, Sensation | [party.md](references/party.md) |
 | **Motion party** (phone as the controller) | Wii Sports, Smooth Moves | Sensation, Fellowship | [motion-party.md](references/motion-party.md) |
+| **Camera fitness** (a camera counts your moves) | Ring Fit Adventure, Fitness Boxing | Sensation, Challenge, Submission | [camera-fitness.md](references/camera-fitness.md) |
 
 A game that mixes two genres reads both sheets and takes the loop from the one the player spends most time in.
 For a genre with no sheet, write one from [_sheet-template.md](references/_sheet-template.md) and add its row here.

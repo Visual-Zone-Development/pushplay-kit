@@ -1,11 +1,11 @@
 // The rules in docs/writing-skills.md, checked on small fixture repos and on this repo itself.
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { lint, listSkills } from './lint-skills.mjs'
+import { lint, listSkills, longParagraphs, lowerBaseline } from './lint-skills.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -137,4 +137,30 @@ test('fails when a style sheet is missing from the art-styles picker', () => {
 test('fails when a style sheet lacks a section from the sheet template', () => {
   const root = fixture(catalogue(['toon.md'], { 'toon.md': ['Reads as', 'Pitfalls'] }))
   assert.deepEqual(lint(root), ['game-craft/art-styles/references/toon.md: sheet has no "## Palette" section (the sheet template lists the sections)'])
+})
+
+const recipe = 'A step that goes on and on. '.repeat(25).trim()
+
+test('a paragraph or bullet over 600 characters fails, counted across wrapped lines but not in code or tables', () => {
+  const wrapped = recipe.match(/.{1,100}(\s|$)/g).join('\n')
+  assert.equal(longParagraphs(`- ${wrapped}\n- short`).length, 1)
+  assert.equal(longParagraphs('- short\n- also short').length, 0)
+  assert.equal(longParagraphs('```\n' + recipe + '\n```').length, 0)
+  assert.equal(longParagraphs(`| a | ${recipe} |`).length, 0)
+  const root = fixture({ 'plugins/game-craft/skills/camera/SKILL.md': skill('camera', `- ${recipe}`) })
+  assert.match(lint(root).join('\n'), /game-craft\/camera\/SKILL\.md: 1 paragraph\(s\) over 600 characters where 0 were allowed \(lines 8\)/)
+})
+
+test('a file in the baseline may keep its long paragraphs but not add one, and the baseline only goes down', () => {
+  const root = fixture({
+    'plugins/game-craft/skills/camera/SKILL.md': skill('camera', `- ${recipe}\n- ${recipe}`),
+    'scripts/long-paragraphs.json': JSON.stringify({ 'game-craft/camera/SKILL.md': 2, 'game-craft/camera/gone.md': 1 })
+  })
+  assert.match(lint(root).join('\n'), /camera\/gone\.md: has 0 long paragraph\(s\), fewer than the 1/)
+  assert.deepEqual(lowerBaseline(root), { 'game-craft/camera/SKILL.md': 2 })
+  assert.deepEqual(lint(root), [])
+  writeFileSync(join(root, 'plugins/game-craft/skills/camera/SKILL.md'), skill('camera', `- ${recipe}\n- ${recipe}\n- ${recipe}`))
+  assert.match(lint(root).join('\n'), /3 paragraph\(s\) over 600 characters where 2 were allowed/)
+  lowerBaseline(root)
+  assert.deepEqual(JSON.parse(readFileSync(join(root, 'scripts/long-paragraphs.json'), 'utf8')), { 'game-craft/camera/SKILL.md': 2 })
 })

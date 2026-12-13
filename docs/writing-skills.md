@@ -17,6 +17,7 @@ This repo holds two plugins. Every skill belongs to exactly one, and `node scrip
 - **Scripts find the project from the working directory**, never from their own location, and say what to install if a dependency (such as Playwright) is missing.
 - **No agent-specific tool names.** Write "ask the user (with a question tool if you have one)", not the name of one agent's tool.
 - **No names of private skills or plugins.**
+- **Short paragraphs.** A paragraph or list item over 600 characters is a recipe pretending to be a rule: say the principle and let the agent work out the rest. The lint fails a file that gains one (*Lessons from making games* has the details).
 
 ## Extra rules for `game-craft`
 
@@ -70,17 +71,37 @@ A skill that is a catalogue (as `art-styles` is, with one style sheet per look) 
 
 ## Lessons from making games
 
-Work on a game often teaches something the skills here didn't say: a number that had to be found by tuning, a
-pitfall that cost several tries, a skill that was wrong. Such a lesson comes back here as a pull request, and
-earns its place only if it passes all three:
+Work on a game often teaches something the skills here didn't say: a pitfall that cost several tries, a wrong
+default, a check nobody ran, a skill that was wrong. Such a lesson first arrives as an issue labelled
+`lesson-inbox`, already written without the game's names. Lessons are harvested in batches: one `Lessons:` pull
+request takes every open inbox issue and closes the issues it took.
 
-- **It would have changed what an agent did.** A number, a technique, a pitfall, an order of steps or a check:
-  not something any careful agent already does, and not already in a skill (search first: if a skill says it,
-  there is nothing to add; if a skill says the opposite, fixing it *is* the lesson).
-- **It holds beyond the game it came from.** Another game of the same kind (any game, 2D or 3D, an engine, a
-  genre, an art style) would hit it too. Write the principle, not the instance: leave out the source's names, roles
-  and setting, and keep one of its numbers only as a starting point, with its condition.
-- **It held in the game.** A test, a render, a playtest or the user's verdict showed it, not a guess.
+Every line in a skill is a rule for every game that loads it, so the bar is high and most of a game's discoveries
+stay in that game. A lesson earns a place only if it passes all of these:
+
+- **It is a mistake, not a preference.** A pitfall, a wrong default, a missing check or a step in the wrong
+  order, which an agent would repeat on another game. What the owner liked on one game (a layout, a sound palette,
+  where a button sits, a colour) goes in that game's `DESIGN.md`. A preference becomes a skill line only when the
+  same verdict has come up on a second, different game, and then it is written as a default the next game can
+  overrule.
+- **It holds for games unlike the one it came from.** Name two games of other kinds it would help. A topic skill
+  needs games of other genres; a stack skill, other games in that engine; a genre sheet, other games of that genre.
+  If the only games you can name are this one in another setting, it stays in this game.
+- **It is the principle, not the recipe.** One or two sentences an agent can act on, and at most one number,
+  given as a starting point with the condition it was measured under. Leave out the worked example, the tuned
+  set of values, the story of how it was found and who chose what: those go in the pull request, never the skill.
+  A paragraph or bullet over 600 characters fails the lint (files that already had some may only lose them;
+  `scripts/long-paragraphs.json` counts them).
+- **The tool can't fix it.** If the build kit, the runtime files or the check caused the problem, or could
+  catch it, the lesson is a change to the kit (or an issue for one), not text telling agents how to work around
+  it. A skill line can point at the fix once it ships.
+- **It would have changed what an agent did, and it held.** Not something any careful agent already does, and
+  not already in a skill (search first; if a skill says the opposite, fixing it *is* the lesson). A test, a
+  render or a playtest showed it worked; the owner's verdict shows it worked for that game, not that it is general.
+
+A harvest may cut as well as add. When a lesson touches a line that is already too narrow (a recipe, a story, one
+game's numbers), shorten it in the same change. A harvest that adds nothing is a good result: close the issues and
+say why each lesson stayed out.
 
 Where it goes, first match wins:
 
@@ -93,10 +114,9 @@ Where it goes, first match wins:
 | Only games on PushPlay's runtime files | The `pushplay` plugin: the skill's page in `pushplay-runtime/references/craft/`, or `pushplay-rules` |
 | Only that game | Nowhere here: it belongs in the game's own docs |
 
-Write it to the rules above: change an existing line before adding a section, say the condition a number was
-measured under, and keep it engine-neutral in a craft skill. A new skill only when the lessons clearly fit no
-existing one; the pull request says why. Never name the game a lesson came from or copy its code: games can be
-private and this repo is not.
+Write it to the rules above: change an existing line before adding a section, and keep it engine-neutral in a
+craft skill. A new skill only when the lessons clearly fit no existing one; the pull request says why. Never name
+the game a lesson came from or copy its code: games can be private and this repo is not.
 
 ## Extra rules for `pushplay`
 
