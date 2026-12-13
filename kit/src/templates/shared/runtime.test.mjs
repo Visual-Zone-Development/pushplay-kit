@@ -557,6 +557,100 @@ describe('menu', async () => {
     expect(menu.rect(0).y).toBe(top.y + 40)
   })
 
+  /** A side rail of five rows beside a page of four cards, two to a row: the rail reaches lower than the cards. */
+  const railAndCards = (extra = {}) => {
+    const items = [...['home', 'shop', 'team', 'news', 'quit'].map((id) => ({ id, label: id })), ...['c1', 'c2', 'c3', 'c4'].map((id) => ({ id, label: id }))]
+    const menu = createMenu(items)
+    const look = {
+      nav: 'grid',
+      rect: (i) => (i < 5 ? { x: 100, y: 100 + i * 80, w: 200, h: 60 } : { x: 400 + ((i - 5) % 2) * 300, y: 100 + Math.floor((i - 5) / 2) * 200, w: 260, h: 160 }),
+      draw() {},
+      ...extra
+    }
+    menu.place({ look })
+    return menu
+  }
+  const lanes = { lane: (i) => (i < 5 ? 'rail' : 'cards') }
+
+  it('a look with lanes keeps up and down in the lane, and lets left and right cross', () => {
+    const menu = railAndCards(lanes)
+    menu.select('c4')
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('c2') // wraps to the top of its own column, not into the rail
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('c4')
+    menu.select('c3')
+    menu.update(fakeInput([], { navX: -1 }))
+    expect(menu.selected.id).toBe('news') // left crosses into the rail, to the nearest row
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('quit')
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('home') // and the rail wraps inside itself
+    menu.update(fakeInput([], { navX: 1 }))
+    expect(menu.selected.id).toBe('c1') // right crosses back to the cards
+    menu.update(fakeInput([], { navX: 1 }))
+    expect(menu.selected.id).toBe('c2') // and still moves along the cards
+  })
+
+  it('a look without lanes goes to the nearest item as before, the rail included', () => {
+    const menu = railAndCards()
+    menu.select('c4')
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('quit')
+  })
+
+  /** A rail item that stays put beside six rows that scroll inside a 300-tall area under a header. */
+  const scrolling = () => {
+    const scrolls = []
+    let scroll = 0
+    const area = { x: 400, y: 100, w: 600, h: 300 }
+    const menu = createMenu([{ id: 'rail', label: 'Rail' }, ...[0, 1, 2, 3, 4, 5].map((n) => ({ id: `row${n}`, label: `Row ${n}` }))])
+    menu.place({
+      look: {
+        nav: 'grid',
+        lane: (i) => (i ? 'rows' : 'rail'),
+        rect: (i) => (i ? { x: 400, y: 100 + (i - 1) * 100 - scroll, w: 600, h: 100 } : { x: 100, y: 450, w: 200, h: 60 }),
+        clip: (i) => (i ? area : null),
+        scrollBy: (dx, dy, i) => {
+          scrolls.push([dx, dy, menu.items[i].id])
+          scroll += dy
+        },
+        draw() {}
+      }
+    })
+    return { menu, scrolls }
+  }
+  const tapAt = (x, y, mode = 'touch') => fakeInput([], { mode, pointer: { active: true, x, y, pressed: false, released: true } })
+
+  it('an item scrolled out of its area takes no click or tap, and focusing it scrolls it into view', () => {
+    const { menu, scrolls } = scrolling()
+    menu.select('row0')
+    // Row 3 sits under the foot (y 400–500, the area ends at 400): a tap or a click there does nothing.
+    expect(menu.update(tapAt(700, 450))).toBeNull()
+    expect(menu.update(tapAt(700, 450, 'mouse'))).toBeNull()
+    expect(menu.selected.id).toBe('row0')
+    expect(menu.hovered).toBe(-1)
+    // The arrows reach it: rows still in view scroll nothing, the first one out of view scrolls by a row.
+    menu.update(fakeInput([], { navY: 1 }))
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(scrolls).toEqual([])
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('row3')
+    expect(scrolls).toEqual([[0, 100, 'row3']])
+    // Now it is in view, the same tap chooses it; row 0 has gone under the header and takes none.
+    expect(menu.update(tapAt(700, 350))).toBe('row3')
+    expect(menu.update(tapAt(700, 50))).toBeNull()
+    expect(menu.selected.id).toBe('row3')
+    // Wrapping from the last row to the first scrolls back to the top; menu.select scrolls too.
+    menu.select('row5')
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('row0')
+    expect(scrolls).toEqual([[0, 100, 'row3'], [0, 200, 'row5'], [0, -300, 'row0']])
+    // An item with no area of its own (the rail) is picked wherever it sits, and scrolls nothing.
+    expect(menu.update(tapAt(200, 480))).toBe('rail')
+    expect(scrolls).toHaveLength(3)
+  })
+
   it('tapping the left or right half of a value row changes it; tapping an action chooses it', () => {
     const menu = createMenu([
       { id: 'vol', label: 'Volume', type: 'range', value: 0.5, min: 0, max: 1, step: 0.1 },
