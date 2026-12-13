@@ -161,6 +161,10 @@ on the HUD.
   camera, so shots at the player don't smear across the screen.
 - Other players' tracers start at their gun (low and to the side of their
   eyes), not at their head.
+- **A projectile you fire starts under a metre from the camera**, so its
+  additive glow fills the screen as a blob for the first frames: fade it in
+  with distance from the camera (from nothing at about 1.5 m to full at about
+  4 m). It needs no tracer: the projectile is the shot.
 
 ## 6. Check every variant
 
