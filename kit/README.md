@@ -51,6 +51,13 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v54: menu looks with lanes and a part that scrolls
+
+- `menu.js`: a look given with `menu.place({ look })` may have `lane(i, box)`. With `nav: 'row'` or `'grid'`, up and down then stay in the focused item's lane and wrap inside it; left and right still go to the nearest item of any lane. For a side rail beside a page of cards: down from the last card no longer jumps into the rail.
+- A look may have `clip(i, box)`: the area a scrolling item shows in (nothing for an item that doesn't scroll). A click, tap or hover counts only inside it, and when the focus moves to an item that isn't wholly inside (arrows, stick, `menu.select`), the menu calls the look's `scrollBy(dx, dy, i)` with how far to scroll. The look keeps the scroll position.
+- A look with neither behaves as before; the kit's own templates use neither.
+- Games: nothing changes until `update-runtime`, and then only for a look that adds `lane` or `clip`.
+
 ## v53: button prompts that read on a light screen
 
 - `prompts.js`: `drawPrompts` takes `ground`, the `#rrggbb` colour the prompts are drawn over. Where that colour is light, the chips are drawn in dark shades (the outline at 3:1 or more against the ground) and `color` defaults to a dark ink, so a light theme needs no dark plate under its legends. With no `ground`, or a dark one, every colour is as before. The coloured A/B/X/Y circles are the same on both.
