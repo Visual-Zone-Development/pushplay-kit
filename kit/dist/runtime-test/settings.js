@@ -1,4 +1,4 @@
-// pushplay runtime v47 — replaced by `update-runtime`; don't edit, extend from game.js.
+// pushplay runtime v53 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // A ready-made settings screen (master / music / SFX volume, reduced screen shake, text size,
 // graphics) built on menu.js, so it works with every input. Reachable from the title and the
@@ -19,6 +19,14 @@
 // left/right change it, B goes back out (and from the sections, leaves). LB/RB switch sections.
 // Mouse and touch: click a section, click a choice, click along a volume bar; Back at the top.
 //
+// A look of the game's own: pass `look`, the same shape menu.place({ look }) takes (see menu.js),
+// for a game whose menus are its own. Every setting keeps working as above (its steps and words,
+// audio.setVolume, the save on leaving); the look only says where each row sits and draws it.
+//   const screen = createSettingsScreen({ settings, audio, extra, look: myLook })
+//   screen.draw(ctx, { ui })      // calls myLook.draw(ctx, d); or draw from screen.menu yourself
+// The rows are screen.menu.items, in section order with Back last; each carries its `section` and
+// `description`, and screen.sections lists them as [{ name, items }] for headings.
+//
 // Graphics is settings.data.quality: Low, Medium or High. It starts where createSettings put it
 // (Low on a device the launcher or the app calls slow, otherwise High) and is saved once the
 // player changes it. To word the row your own way or offer fewer steps, pass an extra item with
@@ -28,7 +36,7 @@ import { createMenu } from './menu.js'
 
 const pct = (v) => `${Math.round(v * 100)}%`
 
-export function createSettingsScreen({ settings, audio, extra = [], title = 'Settings', x = 640, y = 190, width = 680, style, gameSection = 'Game', name = '' } = {}) {
+export function createSettingsScreen({ settings, audio, extra = [], title = 'Settings', x = 640, y = 190, width = 680, style, look, gameSection = 'Game', name = '' } = {}) {
   const data = settings.data
   const volume = (id, label) => ({
     id,
@@ -89,6 +97,7 @@ export function createSettingsScreen({ settings, audio, extra = [], title = 'Set
     })),
     { id: 'back', label: 'Back' }
   ]
+  if (look) return createLookSettings({ settings, items, extra, gameSection, look, x, y, width })
   if (style === 'console') return createConsoleSettings({ settings, items: items.filter((i) => i.id !== 'back'), extra, title, gameSection, name })
   const menu = createMenu(items, { x, y, width, height: 58, gap: 12 })
 
@@ -134,17 +143,50 @@ const DESCRIPTION_OF = {
 }
 const SECTION_ORDER = ['Sound', 'Display', 'Accessibility']
 
-/** The console look: see the header. Same calls as the classic screen: update(input, dt), draw(ctx, { ui }). */
-function createConsoleSettings({ settings, items, extra, title, gameSection, name }) {
+/**
+ * Give each row its section and description, and return the sections in the order they show:
+ * the game's own first (it is what a player opens Settings for in that game), then the kit's.
+ */
+function sectionsOf(items, extra, gameSection) {
   const extraIds = new Set(extra.map((e) => e.id))
   for (const it of items) {
     it.section = (extraIds.has(it.id) ? extra.find((e) => e.id === it.id).section : null) ?? SECTION_OF[it.id] ?? gameSection
     it.description ??= DESCRIPTION_OF[it.id] ?? ''
   }
   const names = [...new Set([...SECTION_ORDER, ...items.map((i) => i.section)])].filter((n) => items.some((i) => i.section === n))
-  // The game's own section comes first: it is what a player opens Settings for in that game.
   const order = [...names.filter((n) => !SECTION_ORDER.includes(n)), ...names.filter((n) => SECTION_ORDER.includes(n))]
-  const sections = order.map((n) => ({ name: n, items: items.filter((i) => i.section === n) }))
+  return order.map((n) => ({ name: n, items: items.filter((i) => i.section === n) }))
+}
+
+/** The game's own look (see the header): the same rows on a menu.js menu, placed and drawn by `look`. */
+function createLookSettings({ settings, items, extra, gameSection, look, x, y, width }) {
+  const back = items.find((i) => i.id === 'back')
+  const sections = sectionsOf(items.filter((i) => i !== back), extra, gameSection)
+  const menu = createMenu([...sections.flatMap((s) => s.items), back], { x, y, width })
+  menu.place({ look })
+  return {
+    menu,
+    sections,
+    /** Move the screen, or change its look: as menu.place({ x, y, width, padX, look }). */
+    place(at = {}) {
+      menu.place(at)
+    },
+    /** Returns 'back' when the player leaves (settings are saved then), an extra action's id, or null. */
+    update(input, dt) {
+      const choice = menu.update(input, dt)
+      if (choice === 'back') settings.save()
+      return choice
+    },
+    /** draw(ctx, { ui }) hands the drawing to look.draw(ctx, d), as any menu with a look does. */
+    draw(ctx, opts) {
+      menu.draw(ctx, opts)
+    }
+  }
+}
+
+/** The console look: see the header. Same calls as the classic screen: update(input, dt), draw(ctx, { ui }). */
+function createConsoleSettings({ settings, items, extra, title, gameSection, name }) {
+  const sections = sectionsOf(items, extra, gameSection)
   let si = 0
   let ri = 0
   let focus = 'sections'

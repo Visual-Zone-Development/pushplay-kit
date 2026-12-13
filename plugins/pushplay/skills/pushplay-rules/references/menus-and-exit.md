@@ -44,6 +44,7 @@ An ejected template, or menus drawn from scratch, keep these whatever they look 
 
 - Every menu is a `menu.js` menu, placed with `menu.place({ x, y, width, look })` or drawn where `menu.rect(i)` says, so every input works and the check finds the items. Draw from `menu.items`, `menu.selected` and `menu.hovered`.
 - `window.__game` keeps `state`, `titleMenu`, `pauseMenu` and `pauseButton` (see *Flow*).
+- Settings wears the same look: `createSettingsScreen({ settings, audio, extra, look })` puts every setting on a menu placed and drawn by `look` (`screen.menu`, with `screen.sections` for headings), and still applies and saves each change. Never rebuild the settings by hand.
 - The pause menu keeps Resume (id `resume`), Restart (if the game has one), Settings and Quit to title, in that order.
 - Text at least 15 px (32 in a phone game; menus read best from 24 px up) through `ui.px()` / `ui.font()`, so the Text size setting applies; everything inside `fit.safe`.
 - Focus never moves or resizes an item, and an accent edge is a straight line on a square shape: a rounded item shows focus with a ring or a fill.

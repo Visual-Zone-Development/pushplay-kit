@@ -51,6 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v53: a settings screen in the game's own look
+
+- `settings.js`: `createSettingsScreen` takes a `look`, the same shape `menu.place({ look })` takes. The settings then sit on one `menu.js` menu that the look places and draws (`screen.menu`), in section order with Back last; each row carries its `section` and `description`, and `screen.sections` lists them as `[{ name, items }]` for headings. Everything a change does is unchanged: the steps and words of each setting, `audio.setVolume`, and `settings.save()` on leaving. A runtime test drives every setting through the built-in look and through a look of its own and compares the values, the volume calls and the saves.
+- Without `look`, the classic and console screens are as they were.
+- Games: a game with menus of its own (ejected, or drawn from scratch) that rebuilt Settings by hand over `settings.data` can pass its look instead.
+
 ## v52: more fonts for covers, a game's own font, and an error for a font that isn't there
 
 - `ART_FONTS` (`src/config.mjs`) goes from 5 families to 23, grouped by the kind of game they suit (cartoon, sci-fi, military, horror, fantasy, retro, serif, brush, condensed). Each is a pinned `@fontsource` package under the SIL Open Font License; `src/art/FONT-LICENSES.md` lists every copyright, and a test fails for a font added without a line there or under another licence. Only the Latin woff2 files of the listed weights are served (about 0.6 MB in all).
