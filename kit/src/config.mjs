@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 54
+export const KIT_VERSION = 55
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -150,6 +150,15 @@ export const TV_RUNTIME_FILES = ['fit.js', 'save.js', 'settings.js']
  * the 24 px the rules ask of menus and HUD: it catches text nobody can read from a sofa.
  */
 export const TV_MIN_TEXT_PX = 15
+/**
+ * The screens the text is measured on: the pass opens each item of the title menu in turn with the
+ * remote (and Settings from the pause menu, when the title has none). At most TV_TOUR_ITEMS of
+ * them, in at most TV_TOUR_MS, each looked at for TV_LOOK_MS: a few frames, not TV_SETTLE_MS, so
+ * the tour adds a second or so to a build, not a minute.
+ */
+export const TV_TOUR_ITEMS = 8
+export const TV_TOUR_MS = 8000
+export const TV_LOOK_MS = 150
 /**
  * The frame-time step: how much the CPU is slowed (CDP Emulation.setCPUThrottlingRate), how long
  * the game is played that way, how much of that is left out while it settles, and the frame rate
