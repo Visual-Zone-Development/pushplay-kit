@@ -51,6 +51,13 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v55: the TV pass measures text on every screen the title menu opens
+
+- The TV pass's text check (*reads from the sofa*, no `fillText` under 15 px) now opens each item of the title menu in turn with the remote (arrows, then Enter), and Settings from the pause menu when the title has none. It never chooses Quit to library or a value item, and the focused item, which starts play, stays last. B, then Esc, must come back to the title; from a screen neither leaves, the game is opened again.
+- The reason names the screen (`state.screen`) the small text was on.
+- It reads `window.__game.titleMenu` and `pauseMenu` (`items` and `selected`, as `createMenu` has them). A game that doesn't show them is measured on the title, in play and when paused, as before.
+- Games: no runtime file changed. A game with small text on Settings or another menu screen stops earning the TV label on its next build, and is told where.
+
 ## v54: menu looks with lanes and a part that scrolls
 
 - `menu.js`: a look given with `menu.place({ look })` may have `lane(i, box)`. With `nav: 'row'` or `'grid'`, up and down then stay in the focused item's lane and wrap inside it; left and right still go to the nearest item of any lane. For a side rail beside a page of cards: down from the last card no longer jumps into the rail.

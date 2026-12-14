@@ -72,6 +72,6 @@ So:
 ## Flow
 
 - Screens: `title` → `playing` ↔ `paused` → `gameover`, plus `settings` (and `lobby` between `title` and `playing` in an online or party game). Keep the current one in `state.screen` with exactly those names, and expose `window.__game = { state, TUNING }` (the check presses Start and expects `'paused'`).
-- The check's touch pass taps the title menu through `window.__game.titleMenu` (the starter exposes it), so keep that getter if you move the title menu.
+- The check's touch pass taps the title menu through `window.__game.titleMenu` (the starter exposes it), so keep that getter if you move the title menu. The TV pass opens each of its items in turn to measure the text on every screen (see [verification.md](verification.md)), so a screen the title menu opens must go back to the title on B.
 - The title screen is the first thing drawn, and its menu is how the game starts. Game over shows score, best and retries in one press.
 - Restart (from pause or game over) resets everything the run touched: timers, particles, audio loops, RNG seed if seeded.

@@ -11,7 +11,10 @@
 //      screen that asks for a controller or phones.
 //   2. Back opens its menu. The app opens its own menu on Back and tells the game it is paused
 //      (the launcher object's onPause and the `<slug>:pause` event); the game's pause menu answers.
-//   3. It reads from the sofa: no bars around the picture, and no text under TV_MIN_TEXT_PX.
+//   3. It reads from the sofa: no bars around the picture, and no text under TV_MIN_TEXT_PX, on
+//      any screen the remote can reach from the title: the pass opens each item of the title menu
+//      in turn (never Quit to library, and the one that starts play last), and Settings from the
+//      pause menu when the title has none, and says which screen the small text was on.
 //   4. It follows the device hint: its runtime files are from kit TV_RUNTIME_KIT or later.
 //   5. It isn't grossly slow: TV_PLAY_MS of play with the CPU slowed TV_CPU_THROTTLE× must not
 //      trip the app's slow-session rule, counted in frames the game DRAWS (an animation frame in
@@ -23,7 +26,7 @@
 //      here says nothing fair about a TV. Real TVs decide: the app notes a game that ran slowly.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { brand, CMD, RUNTIME_HEADER_RE, TV_CPU_THROTTLE, TV_DEVICE, TV_MIN_TEXT_PX, TV_PLAY_MS, TV_RUNTIME_FILES, TV_RUNTIME_KIT, TV_SETTLE_MS, TV_SLOW_FPS, VIEWPORT_TV } from './config.mjs'
+import { brand, CMD, RUNTIME_HEADER_RE, TV_CPU_THROTTLE, TV_DEVICE, TV_LOOK_MS, TV_MIN_TEXT_PX, TV_PLAY_MS, TV_RUNTIME_FILES, TV_RUNTIME_KIT, TV_SETTLE_MS, TV_SLOW_FPS, TV_TOUR_ITEMS, TV_TOUR_MS, VIEWPORT_TV } from './config.mjs'
 
 /** A TV pass that wasn't run, and why. Skipped never earns the label. */
 export const tvSkipped = (why) => ({ result: 'skipped', why, reasons: [], frames: null })
@@ -93,6 +96,25 @@ const NOT_JUDGED = "Measured, not judged: this is a 3D (WebGL) game, drawn here 
 const frameLine = (f) =>
   `Frame time with the CPU slowed ${f.throttle}×: median ${ms(f.medianMs)} ms, 95th percentile ${ms(f.p95Ms)} ms (${Math.round(f.fps)} drawn frames a second over ${Math.round(f.seconds)} s${f.on === 'playing' ? ' of play' : ` on the ${f.on} screen`}).${f.judged === false ? ` ${NOT_JUDGED}` : ''}`
 
+/** A title-menu item the tour never chooses: it leaves the game (createMenu's Quit to library, or a game's own Quit or Exit). */
+const LEAVES = (item) => item.id === 'quit-to-library' || /^(quit|exit)\b/i.test(item.label)
+/** The item that opens Settings, by its id or its label. */
+const SETTINGS = (item) => /^(settings|options)$/i.test(String(item.id)) || /\b(settings|options)\b/i.test(item.label)
+/** `"title", "playing" and "paused"`. */
+const quoted = (names) => names.map((n) => `"${n}"`).join(', ').replace(/, ([^,]*)$/, ' and $1')
+
+/**
+ * Text the pass saw drawn too small, as one reason: each font with its size, an example or two and
+ * the screens it was on (state.screen as the game says it; none for a game that doesn't say).
+ */
+export function smallTextReason(small) {
+  const list = small
+    .slice(0, 5)
+    .map((t) => `${Math.round(t.game)}px (font "${t.font}", e.g. ${t.samples.map((x) => `"${x}"`).join(', ')})${t.screens?.length ? ` on the ${quoted(t.screens)} screen${t.screens.length > 1 ? 's' : ''}` : ''}`)
+    .join('; ')
+  return `on a TV, text is drawn too small to read from a sofa: ${list}${small.length > 5 ? ` and ${small.length - 5} more` : ''}. Keep every fillText at ${TV_MIN_TEXT_PX}px or more, measured in game units of an 800-tall space (menus and HUD read best at 24px and up)`
+}
+
 /** What the check and the build print about the TV pass, one line per entry. */
 export function tvLines(tv) {
   if (tv.result === 'skipped') return [`TV label: not checked (${tv.why}).`]
@@ -134,6 +156,13 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
 
   const { deviceScaleFactor, ...viewport } = VIEWPORT_TV
   const size = `${viewport.width}×${viewport.height}`
+  /** Open the game in `page`, from the start. */
+  const load = async (page) => {
+    await page.goto(url, { waitUntil: 'load', timeout: 20_000 })
+    // A couple of frames and a moment to settle on the title, as the other passes give it.
+    await page.waitForFunction(() => window.__kitTv.offered.length >= 2, null, { timeout: 10_000 }).catch(() => {})
+    await page.waitForTimeout(600)
+  }
   const open = async () => {
     const context = await browser.newContext({ viewport, deviceScaleFactor })
     const origin = new URL(url).origin
@@ -278,9 +307,13 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
               const game = (px * (Math.hypot(m.a, m.b) || 1) * 800) / (this.canvas.height || 1)
               const s = String(text).trim()
               if (px > 0 && s && game < minText - 0.25) {
-                const seen = kit.small.get(this.font)
-                if (!seen) kit.small.set(this.font, { font: this.font, game, samples: [s.slice(0, 40)] })
-                else if (seen.samples.length < 3 && !seen.samples.includes(s.slice(0, 40))) seen.samples.push(s.slice(0, 40))
+                // Which screen it was on, as the game says it: the report names it.
+                const on = window.__game?.state?.screen
+                const where = on === undefined || on === null ? null : String(on)
+                let seen = kit.small.get(this.font)
+                if (!seen) kit.small.set(this.font, (seen = { font: this.font, game, samples: [], screens: [] }))
+                if (seen.samples.length < 3 && !seen.samples.includes(s.slice(0, 40))) seen.samples.push(s.slice(0, 40))
+                if (where !== null && seen.screens.length < 6 && !seen.screens.includes(where)) seen.screens.push(where)
               }
             }
           } catch {
@@ -295,10 +328,7 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
       const page = await context.newPage()
       page.on('pageerror', (err) => reasons.push(`the game crashed at TV size (${size}, with the TV's device hint): ${err.message}`))
       page.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}))
-      await page.goto(url, { waitUntil: 'load', timeout: 20_000 })
-      // A couple of frames and a moment to settle on the title, as the other passes give it.
-      await page.waitForFunction(() => window.__kitTv.offered.length >= 2, null, { timeout: 10_000 }).catch(() => {})
-      await page.waitForTimeout(600)
+      await load(page)
       return { context, page }
     } catch (err) {
       await context.close().catch(() => {})
@@ -312,6 +342,104 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
     await page.waitForTimeout(300)
     return screen(page)
   }
+  /** Until the game has left `from` (up to `timeout` ms), then a few frames to draw the new screen. */
+  const moved = async (page, from, timeout = 800) => {
+    await page.waitForFunction((f) => String(window.__game?.state?.screen) !== f, from, { timeout }).catch(() => {})
+    await page.waitForTimeout(TV_LOOK_MS)
+    return screen(page)
+  }
+  /** A key on the remote, held as a thumb holds it: menus read the arrows as held, not as tapped. */
+  const tap = async (page, key) => {
+    await page.keyboard.down(key)
+    await page.waitForTimeout(70)
+    await page.keyboard.up(key)
+    await page.waitForTimeout(70)
+  }
+  /**
+   * A menu the game shows the check (window.__game.titleMenu or pauseMenu, a createMenu or anything
+   * with the same `items` and `selected`): its items and the id of the focused one. `open` is an
+   * item Enter chooses: not disabled, and not one that holds a value. Null for any other menu.
+   */
+  const menuOf = (page, name) =>
+    page
+      .evaluate((name) => {
+        const menu = window.__game?.[name]
+        if (!menu || !Array.isArray(menu.items) || menu.selected?.id === undefined || menu.selected?.id === null) return null
+        return {
+          focused: String(menu.selected.id),
+          items: menu.items.filter((it) => it && it.id !== undefined && it.id !== null).map((it) => ({ id: String(it.id), label: String(it.label ?? it.id), open: !it.disabled && !it.type }))
+        }
+      }, name)
+      .catch(() => null)
+  /** Move the focus of that menu to the item `id` with the remote's arrows. False when they can't get there. */
+  const focus = async (page, name, id, count) => {
+    const focused = () => page.evaluate((name) => String(window.__game?.[name]?.selected?.id), name).catch(() => null)
+    for (const key of ['ArrowDown', 'ArrowRight']) {
+      for (let i = 0; i <= count; i++) {
+        if ((await focused()) === id) return true
+        if (i < count) await tap(page, key)
+      }
+    }
+    return false
+  }
+
+  /** Text drawn too small so far, by font, kept here because opening the game again starts the page's own list afresh. */
+  const small = new Map()
+  const collect = async (page) => {
+    const found = await page.evaluate(() => [...window.__kitTv.small.values()]).catch(() => [])
+    for (const t of found) {
+      const seen = small.get(t.font)
+      if (!seen) small.set(t.font, { ...t, samples: [...t.samples], screens: [...t.screens] })
+      else {
+        for (const s of t.samples) if (seen.samples.length < 3 && !seen.samples.includes(s)) seen.samples.push(s)
+        for (const s of t.screens) if (seen.screens.length < 6 && !seen.screens.includes(s)) seen.screens.push(s)
+      }
+    }
+  }
+  /** Whether the tour opened Settings from the title menu: the pause menu's Settings is then the same screen. */
+  let sawSettings = false
+  /**
+   * 3. Every screen the title menu opens, so the text on each is measured: each item in turn but
+   * the focused one (it starts play, and stays last: `start` chooses it) and any that leaves the
+   * game. The remote opens it (arrows, then OK); B, then the menu button, must come back to the
+   * title. A screen neither leaves (play, a lobby), or an item that changes nothing the pass can
+   * see, is left by opening the game again, so the title is as it was for what follows. Never a
+   * reason by itself: a menu the pass can't read or steer is just not toured.
+   */
+  const tour = async (page) => {
+    const home = await screen(page)
+    const menu = home === null || going(home) ? null : await menuOf(page, 'titleMenu')
+    if (!menu) return
+    const until = Date.now() + TV_TOUR_MS
+    const stops = menu.items.filter((it) => it.open && it.id !== menu.focused && !LEAVES(it)).slice(0, TV_TOUR_ITEMS)
+    const again = async () => {
+      await collect(page)
+      await load(page)
+      return (await screen(page)) === home && (await menuOf(page, 'titleMenu'))?.focused === menu.focused
+    }
+    for (const item of stops) {
+      if (Date.now() > until) break
+      if (!(await focus(page, 'titleMenu', item.id, menu.items.length))) continue
+      await page.keyboard.press('Enter')
+      let now = await moved(page, home)
+      if (now !== home && SETTINGS(item)) sawSettings = true
+      if (now !== home && now !== null && !going(now)) {
+        for (const key of ['Backspace', 'Escape']) {
+          await tap(page, key)
+          const after = await moved(page, now, 500)
+          if (after !== now) {
+            now = after
+            break
+          }
+        }
+        if (now === home) continue
+      }
+      if (!(await again())) return
+    }
+    // The item that starts play is focused again, as on a title nobody has touched.
+    if (stops.length && !(await focus(page, 'titleMenu', menu.focused, menu.items.length))) await again()
+  }
+
   /** Hold A on the paired controller for a moment, as a thumb does. */
   const pressA = async (page) => {
     await page.evaluate(() => (window.__kitTv.a = true))
@@ -386,6 +514,7 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
           )
         }
 
+        await tour(page)
         const first = await screen(page)
         const reached = await start(page, true)
         stuck = reached !== null && reached === first && !going(reached)
@@ -398,21 +527,21 @@ export async function tvCheck(browser, { url, manifest, dir, phonePads = false, 
             reasons.push(
               `Back on the remote didn't open the game's menu: state.screen is "${after}", not "paused". On Back the app opens its own menu and tells the game it is paused (window.${slug}.onPause, and the ${slug}:pause event); ${runtime.kit ? 'open the pause menu in input.onPause(cb)' : 'open your pause menu when that happens'}`
             )
+          } else if (!sawSettings) {
+            // 3. A game whose Settings is only in its pause menu: its text is measured from there.
+            const menu = await menuOf(page, 'pauseMenu')
+            const item = menu?.items.find((it) => it.open && SETTINGS(it))
+            if (item && (await focus(page, 'pauseMenu', item.id, menu.items.length))) {
+              await page.keyboard.press('Enter')
+              await moved(page, 'paused')
+            }
           }
         } else if (manifest.party && partyBack === false) {
           reasons.push(`Back on the remote didn't open the game's menu during a party: with phones playing, the app's pause (the ${slug}:pause event) left state.screen as it was, not "paused". Open the pause menu in input.onPause(cb)`)
         }
 
-        const small = await page.evaluate(() => [...window.__kitTv.small.values()]).catch(() => [])
-        if (small.length) {
-          const list = small
-            .slice(0, 5)
-            .map((t) => `${Math.round(t.game)}px (font "${t.font}", e.g. ${t.samples.map((x) => `"${x}"`).join(', ')})`)
-            .join('; ')
-          reasons.push(
-            `on a TV, text is drawn too small to read from a sofa: ${list}${small.length > 5 ? ` and ${small.length - 5} more` : ''}. Keep every fillText at ${TV_MIN_TEXT_PX}px or more, measured in game units of an 800-tall space (menus and HUD read best at 24px and up)`
-          )
-        }
+        await collect(page)
+        if (small.size) reasons.push(smallTextReason([...small.values()]))
       } finally {
         await context.close()
       }
