@@ -51,6 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v55: HTML art draws its canvas again once the fonts are in
+
+- The build's art render and `art-shots` send an HTML or SVG art page an `art:ready` event on `window`, and a `resize`, once its fonts have loaded, then wait two frames before the picture. A page that draws canvas text at load and again on either event gets it in the bundled font it named; before, it was drawn in a fallback font and nothing said so.
+- A page that draws its canvas once and listens for neither is drawn as before. `docs/pushplay-build.md` (*What the check does*) says what a page should do.
+- Games: nothing to update. The next build of a game whose art already redraws on `resize` may show its canvas text in the right font for the first time.
+
 ## v54: menu looks with lanes and a part that scrolls
 
 - `menu.js`: a look given with `menu.place({ look })` may have `lane(i, box)`. With `nav: 'row'` or `'grid'`, up and down then stay in the focused item's lane and wrap inside it; left and right still go to the nearest item of any lane. For a side rail beside a page of cards: down from the last card no longer jumps into the rail.

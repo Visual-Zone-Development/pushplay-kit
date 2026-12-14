@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { artSource, launchBrowser, renderArt } from '../pipeline.mjs'
 import { serve } from '../server.mjs'
 import { ART, ART_SHAPES, CMD } from '../config.mjs'
-import { fontFaces, FONTSOURCE } from './fonts.mjs'
+import { fontFaces, FONTSOURCE, redrawAfterFonts } from './fonts.mjs'
 import { findGame, layout, listGames, outDir } from '../repo.mjs'
 
 // A one-game repo needs no id: the game is the repo.
@@ -78,6 +78,7 @@ try {
     // These pages may be bigger than the default viewport: grow to fit.
     const box = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }))
     await page.setViewportSize(box)
+    await redrawAfterFonts(page)
     await page.waitForTimeout(150)
     const target = join(out, file.replace(/\.\w+$/, '.png'))
     writeFileSync(target, await page.screenshot({ type: 'png' }))
