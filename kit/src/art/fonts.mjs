@@ -19,6 +19,25 @@ export function fontFaces(base) {
     .join('\n')
 }
 
+/** The event an art page is sent once its fonts have loaded: draw canvas text again when it arrives. */
+export const ART_READY = 'art:ready'
+
+/**
+ * Tell an art page its fonts are in, then give it two frames to draw. A page that drew its canvas
+ * once at load drew the text in a fallback font: the bundled fonts' @font-face rules are only
+ * added after load. It is sent `art:ready`, and a `resize` for pages that already redraw on that.
+ * Call it after the fonts have loaded and before the screenshot.
+ */
+export function redrawAfterFonts(page) {
+  return page.evaluate(async (ready) => {
+    window.dispatchEvent(new Event(ready))
+    window.dispatchEvent(new Event('resize'))
+    const frame = () => new Promise((done) => requestAnimationFrame(done))
+    // A page that isn't being painted gets no frames: don't wait for ever.
+    await Promise.race([frame().then(frame), new Promise((done) => setTimeout(done, 500))])
+  }, ART_READY)
+}
+
 /** The bundled families as a sentence fragment, for messages: `Anton`, `Bangers`, … */
 export const bundledFontList = () => Object.keys(ART_FONTS).sort((a, b) => a.localeCompare(b)).map((f) => `\`${f}\``).join(', ')
 
