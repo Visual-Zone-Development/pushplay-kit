@@ -61,7 +61,7 @@ touch.draw(ctx) // last, over the HUD; draws nothing unless input.mode === 'touc
 
   | Topic | What phone.md adds for PushPlay |
   |---|---|
-  | Labels | Plays on (Phone, Tablet, TV, PC & handheld) and Plays with (Controller, Keyboard & mouse, Touch, Phones as controllers, Motion) are worked out from `pushplay.json` and backed by `pushplay check`. Phone needs `"phone": { "orientation": … }`, `"touch"` in `inputs` and a green phone pass; Touch needs `"touch"` in `inputs` and a green touch pass |
+  | Labels | Plays on (Phone, Tablet, TV, PC & handheld) and Plays with (Controller, Keyboard & mouse, Touch, Phones as controllers, Motion) are worked out from `pushplay.json` and backed by `pushplay check`. Phone needs `"phone": { "orientation": … }`, `"touch"` (or, played with a controller paired to the phone, `"gamepad"`) in `inputs` and a green phone pass; Touch needs `"touch"` in `inputs` and a green touch pass |
   | The spaces | 1280×800 is the default (the Deck's screen and the launcher's window). Phone spaces are `fitCanvas` with `{ w: 720, h: 1280 }` or `{ w: 1280, h: 720 }`, set up by `pushplay new-game <id> --phone portrait\|landscape`. `input.attach(canvas, w, h)` agrees with the manifest's `phone` field. `"orientation": "any"` swaps layouts on `fit.onResize`. A 1280×720 game letterboxes on the Deck (1280×720 in 1280×800) |
   | Fill the screen | `fitCanvas(canvas, { w, h, fill: true })` (kit v11), `fit.w` / `fit.h`, `fit.minW` × `fit.minH`, `fit.onResize`. `input` and `touch.js` follow the live size on their own |
   | Safe areas | `fit.safe` → `{ top, right, bottom, left }`, e.g. `x = fit.safe.left + 32`. Use it instead of reading `env(safe-area-inset-*)` yourself |

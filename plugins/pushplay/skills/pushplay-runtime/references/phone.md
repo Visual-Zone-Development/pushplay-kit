@@ -12,7 +12,8 @@ the two screens that take design work, **Phone** and **Tablet**, and about **Tou
 the on-screen controls.
 
 A game earns **Phone** when its manifest has `"phone": { "orientation": … }` and `"touch"` in
-`inputs`, and it passes the phone pass. It earns **Tablet** with `"touch"` or `"gamepad"` in
+`inputs` (or `"gamepad"`, for a game played on a phone with a controller: see *Phones with a
+controller* below), and it passes the phone pass. It earns **Tablet** with `"touch"` or `"gamepad"` in
 `inputs`, and **Touch** with `"touch"` there and a green touch pass. A game that stays in the
 1280×800 space earns PC & handheld and Tablet (and Controller, Keyboard & mouse and Touch with
 the right `inputs`); it only earns Phone once it is laid out for a phone.
@@ -188,6 +189,53 @@ button names, and the on-screen controls hide themselves (`touch.js` draws nothi
   keyboard; touch can't join as an extra player (same rule as on the Deck).
 - When a pad is connected, the thumb zones stop mattering and the safe areas still do.
 
+## Phones with a controller
+
+A game built for a controller (a shooter, a racer, a 3D adventure) can play on a phone once a
+controller is paired, without on-screen controls. Leave `"touch"` out of `inputs` and say so:
+
+```json
+"inputs": ["gamepad", "keyboard", "mouse"],
+"phone": { "orientation": "landscape" }
+```
+
+It earns **Phone** and **Controller**, so the app lists it on a phone with "Pair a controller to
+play" until one is paired. Keep the 1280×800 space with `fill: true`: a phone held sideways is
+wider, so the space grows to it. Stand the device gate in front of the game's screens, so a
+phone with only its touch screen never shows menus that touch can't play:
+
+```js
+import { createDeviceGate } from './device-gate.js'
+const gate = createDeviceGate(input, fit, { inputs: ['gamepad', 'keyboard', 'mouse'], title: 'Star Drift' })
+
+function update(dt) {
+  if (gate.update()) {                                  // after input.update(dt)
+    if (state.screen === 'playing') pause()             // the phone was turned upright mid-game
+    return                                              // no menus or play while it stands
+  }
+  // … the game's screens
+}
+// draw last: gate.draw(ctx)
+```
+
+On a phone or tablet with only its touch screen the gate asks a phone held upright to turn
+sideways, then asks for a controller and lets the game in on its first press (`gate.blocking`
+stays true for that frame, so the press doesn't also pick a menu item). A keyboard or mouse used
+on the device lets the game in too, when `inputs` lists them. A controller that disconnects
+already pauses the game (`input.onPause`); the gate then stands over the pause menu until one is
+paired again.
+
+It reads `window.pushplay.device.kind` inside the launcher and the app, and the
+browser's pointer and screen size elsewhere; on a Steam Deck, a PC or a TV it never shows. A tap
+on it in a phone's own browser goes full screen and locks the screen sideways; inside the app it
+leaves the orientation alone. Restyle its card with `accent`, `ink`, `quiet`, `panel` and `font`,
+or draw your own from `gate.need` (`'turn'` or `'controller'`).
+
+The text minimum still matters: a phone held in a controller clip is no bigger than one held in
+the hand. The check notes (⚠) text under 32 px in the phone space for these games instead of
+failing them, because the same layout also plays on a handheld and a TV; grow the HUD and menus
+on a phone (`window.pushplay?.device?.kind === 'phone'`, or `fit.h` against `fit.w`) where it can.
+
 ## Online games on phones
 
 The relay connection is a WebSocket, and phones suspend it the moment the app is hidden.
@@ -221,6 +269,10 @@ a table).
   taps through the title menu, taps the pause button and expects `state.screen === 'paused'`,
   fires `visibilitychange` during play and expects a pause, and fails on any text drawn under
   **32 game px** in the phone space. `"orientation": "any"` runs both sizes.
+- **Phone with a controller**, for games with `phone` and no `"touch"` in `inputs`: the same
+  phone sizes, first with no controller, where a tap on the title must not start play (a ⚠ when
+  it does: stand `device-gate.js` in front), then with a controller paired, where A must start
+  play, `visibilitychange` must pause and Start must pause. Small text is a ⚠ here.
 
 Try it yourself in DevTools device mode (iPhone 14 or Pixel 7 presets, touch emulation on):
 menus by tap, play with thumbs, lock the "screen" with `document.dispatchEvent(new Event('visibilitychange'))`
