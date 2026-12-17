@@ -588,7 +588,7 @@ describe('build kit', () => {
     write(join(tinyDir, 'art/hero.svg'), SVG)
     // And one that claims to be a phone game without touch.
     write(join(root, 'games/notouch/index.html'), DRAW)
-    write(join(root, 'games/notouch', MANIFEST_FILE), manifest('notouch', { phone: { orientation: 'any' }, inputs: ['gamepad', 'keyboard'] }))
+    write(join(root, 'games/notouch', MANIFEST_FILE), manifest('notouch', { phone: { orientation: 'any' }, inputs: ['keyboard', 'mouse'] }))
 
     const { status, output, index } = runCi(root)
     expect(status).toBe(1)
@@ -596,8 +596,45 @@ describe('build kit', () => {
     expect(output).not.toMatch(/tap-tap[\s\S]*?⚠[\s\S]*?▶ tiny/)
     expect(existsSync(join(root, KIT_DIR, '.work/out/tap-tap/__art/screenshot-phone-portrait.png'))).toBe(true)
     expect(index.games.tiny.error.message).toMatch(/text is drawn too small to read: \d+px/)
-    expect(index.games.notouch.error.message).toMatch(/"inputs" must include "touch"/)
+    expect(index.games.notouch.error.message).toMatch(/"inputs" must include "touch" or "gamepad"/)
   }, 200_000)
+
+  it('passes a phone game played with a controller that stands the device gate in front, and notes one that lets touch in', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    const CONTROLLER = ['gamepad', 'keyboard', 'mouse']
+    for (const id of ['padded', 'ungated']) {
+      const made = runKit('new-game.mjs', root, [id])
+      expect(made.status, made.output).toBe(0)
+      const dir = join(root, 'games', id)
+      expect(existsSync(join(dir, 'device-gate.js'))).toBe(true)
+      const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
+      write(join(dir, MANIFEST_FILE), { ...m, phone: { orientation: 'landscape' }, inputs: CONTROLLER, description: 'Collect orbs on your phone with a controller paired to it.', tags: ['arcade'], art: { ...m.art, screenshots: [SHOT_FILE] } })
+      write(join(dir, 'art/cover.svg'), SVG)
+      write(join(dir, 'art/hero.svg'), SVG)
+      write(join(dir, SHOT_FILE), solidPng(1920, 1200, [0, 0, 255]))
+    }
+    // The first stands the gate in front of its screens, as device-gate.js says to.
+    const padded = join(root, 'games/padded/game.js')
+    write(
+      padded,
+      readFileSync(padded, 'utf8')
+        .replace("import { createTouchControls } from './touch.js'", "import { createTouchControls } from './touch.js'\nimport { createDeviceGate } from './device-gate.js'")
+        .replace('const ctx = fit.ctx', `const ctx = fit.ctx\nconst gate = createDeviceGate(input, fit, { inputs: ${JSON.stringify(CONTROLLER)} })`)
+        .replace('function update(dt) {', "function update(dt) {\n  if (gate.update()) {\n    if (state.screen === 'playing') pause()\n    return\n  }")
+        .replace('  ctx.restore()\n  if (debug) drawDebug()', '  ctx.restore()\n  gate.draw(ctx)\n  if (debug) drawDebug()')
+    )
+    expect(readFileSync(padded, 'utf8')).toContain('gate.draw(ctx)')
+
+    const { output, index } = runCi(root)
+    expect(index.games.padded, output).toMatchObject({ error: null, phone: { orientation: 'landscape' } })
+    expect(existsSync(join(root, KIT_DIR, '.work/out/padded/__art/screenshot-phone-landscape.png'))).toBe(true)
+    // Only the ungated game is told, once for its tap and once for the import it is missing.
+    expect(output.match(/a tap started play/g)).toHaveLength(1)
+    expect(output.match(/should stand createDeviceGate/g)).toHaveLength(1)
+    // The second lets a tap start play on a phone with no controller: a note, not a failure.
+    expect(index.games.ungated.error).toBe(null)
+    expect(output).toMatch(/a tap started play[\s\S]*createDeviceGate/)
+  }, 300_000)
 
   it('fails the mouse-only pass when a game promising mouse play has no pause button to click', () => {
     const root = makeRepo((r) => {

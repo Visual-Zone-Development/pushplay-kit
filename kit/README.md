@@ -51,6 +51,14 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v55: phones with a controller
+
+- New runtime file, `device-gate.js` (`createDeviceGate(input, fit, { inputs })`), added to every game by `new-game` and `update-runtime`. On a phone or tablet with only its touch screen, a game that doesn't play by touch shows a card in front of its screens until it has one of its inputs: a phone held upright is asked to turn sideways, then the player is asked to pair a controller and press any button (a keyboard or mouse lets it in too, for a game that lists them). It reads `window.pushplay.device.kind` where the launcher or the app gives it, and the browser's pointer and screen size elsewhere, so it never shows on a Deck, a PC or a TV. A tap on it in a phone's own browser goes full screen and locks the screen sideways.
+- Manifest: `phone` no longer needs `"touch"` in `inputs` when `"gamepad"` is there. Such a game plays on a phone with a controller paired; the PushPlay app already lists a Phone + Controller game with "Pair a controller to play". A `phone` game with neither is still a ✗; one without touch that isn't `landscape` gets a ⚠.
+- New check pass for those games, the **phone pass with a controller** (in place of the touch-only phone pass): at 390×844 or 844×390 at 3×, a tap on the title with no controller must not start play (⚠, pointing at `device-gate.js`), then with a controller paired A must start play, the page being hidden must pause and Start must pause. Text under 32 px in the phone space is a ⚠ for them, not a ✗. A static ⚠ asks such a game to import `device-gate.js`.
+- `fit.js`: pins the page's body (`position: fixed; inset: 0`). On a phone, a canvas wider than the screen before it is fitted (a 3D engine sizes its canvas to 1280×800 first) widened the page, so `innerWidth` read too large and the page stayed zoomed out after the phone turned (lesson issue #100).
+- Games: nothing changes until `update-runtime`. The Phone label for a controller game also needs PushPlay's site to count `"gamepad"` where it now counts only `"touch"` (pushplay-studio).
+
 ## v54: menu looks with lanes and a part that scrolls
 
 - `menu.js`: a look given with `menu.place({ look })` may have `lane(i, box)`. With `nav: 'row'` or `'grid'`, up and down then stay in the focused item's lane and wrap inside it; left and right still go to the nearest item of any lane. For a side rail beside a page of cards: down from the last card no longer jumps into the rail.

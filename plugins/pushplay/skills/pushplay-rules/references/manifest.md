@@ -53,7 +53,7 @@ A game with its own build adds where its finished files are (any engine; here a 
 | `controls` | `"gamepad"` once the game works with a controller (every game on the runtime files); `"keyboard-mapped"` only for an existing game with no controller support yet. |
 | `players` | `"1"`, or a range like `"1-4"` or `"2-4"`. |
 | `online`, `party` | `true` only for a game scaffolded with `--online` (it may then connect to the relay) or `--party`. |
-| `phone` | Only for a game laid out in a phone space: `{ "orientation": "portrait" \| "landscape" \| "any" }`, matching the size passed to `fitCanvas` (720×1280, 1280×720, or both). `inputs` must then include `"touch"`. Leave it out of a 1280×800 game. |
+| `phone` | Only for a game laid out in a phone space: `{ "orientation": "portrait" \| "landscape" \| "any" }`, matching the size passed to `fitCanvas` (720×1280, 1280×720, or both). `inputs` must then include `"touch"`. Leave it out of a 1280×800 game, unless the game plays on a phone with a controller: then `{ "orientation": "landscape" }` with `"gamepad"` and no `"touch"` in `inputs`, and `device-gate.js` in front of its screens (*Phones with a controller* in [phone.md](../../pushplay-runtime/references/phone.md)). |
 | `build.outputs` | For a game whose own build makes the files: the finished folder per platform, same keys as `entry`, as paths from the game's root. **Every platform in `entry` needs a folder here and every folder here needs an `entry`.** The folders are committed, made by `build.command`, or unpacked from an artifact the repo's own workflow uploaded (the `port-game` skill has the workflow). |
 | `build.command` | A command run in the game's folder before packaging, in place of the npm `build` script (up to 1000 characters), with `PUSHPLAY_BUILD=1` in its environment. |
 | `build.preset`, `build.output` | `"vite"` or `"static"`, nothing else (there is no engine preset). `{ "preset": "vite", "output": "dist" }` is what `--vite` scaffolds; `"static"` ships the folder as it is even when `package.json` has a `build` script. With no preset, a game with an npm `build` script is built with it, and `output` names its folder when that isn't `dist`. |
@@ -108,7 +108,7 @@ A game plays on a device when the screen matches and the device has one of its c
 |---|---|
 | **PC & handheld** | A green controller pass, or green keyboard-only and mouse-only passes: every game on the runtime files. |
 | **Tablet** | `"touch"` or `"gamepad"` in `inputs`. |
-| **Phone** | `phone` set, `"touch"` in `inputs`, and a green phone pass (touch only at 390×844 or 844×390, DPR 3). The `mobile-port` skill gets a game there. A party game doesn't earn it: phones join one as controllers. |
+| **Phone** | `phone` set, `"touch"` or `"gamepad"` in `inputs`, and a green phone pass at 390×844 or 844×390, DPR 3: touch only, or with a controller paired for a game that leaves out `"touch"` (*Phones with a controller* in [phone.md](../../pushplay-runtime/references/phone.md)). The `mobile-port` skill gets a touch game there. A party game doesn't earn it: phones join one as controllers. |
 | **TV** | A green TV pass, the one part of the check that is earned and can't fail a build: at a TV's 960×540 the game plays with a controller or phones, the remote's OK gets it going, Back opens its pause menu, it shows no bars and no tiny text, its runtime files are v26 or later, and it isn't grossly slow with the CPU slowed (a 3D game's frame rate is measured there but not judged). The check prints why when it isn't earned: see *The TV pass* in [verification.md](verification.md). |
 
 | Plays with | What earns it |
@@ -130,7 +130,7 @@ Run `pushplay check` (with the game id in a workshop) and read what it prints ab
 | `add "inputs"` | Add the inputs the game really plays with. |
 | ⚠ `art.cover … is still the placeholder` | The `cover-art` skill. |
 | `"id" must match the folder name` | Someone renamed the folder or the id. Put the id back; rename the folder to match it, not the other way round. |
-| `a phone game … "inputs" must include "touch"` | Make touch gameplay work (the `touch-controls` skill), then list it; or remove `phone`. |
+| `a phone game … "inputs" must include "touch" or "gamepad"` | Make touch gameplay work (the `touch-controls` skill) and list it, or list `"gamepad"` for a game played on a phone with a controller (*Phones with a controller* in [phone.md](../../pushplay-runtime/references/phone.md)); or remove `phone`. |
 | `entry.web "…" doesn't exist` | Point it at the real page, usually `index.html`. With a build command, the command didn't write it. |
 | `build.outputs.<platform>: the folder "…" doesn't exist` | The game's own build hasn't made it here. Commit the folder, make it with `build.command`, or have the repo's own workflow upload it before the PushPlay job (then it exists on GitHub Actions, not on your machine, unless you export locally first). |
 | `entry.<platform> "…" isn't in <folder>` | `entry` is a path inside the output folder: drop the folder prefix, or fix the file name to what the build really writes. |

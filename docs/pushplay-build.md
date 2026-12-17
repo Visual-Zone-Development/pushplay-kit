@@ -98,14 +98,14 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `web.isolated` | `true` serves the web build cross-origin isolated, which engine exports that use threads (`SharedArrayBuffer`) need. Everything the game loads must then be its own files. |
 | `online` | `true` for an online multiplayer game built on PushPlay's relay; it may then connect to the relay. |
 | `party` | `true` for a party game (see [Party games](#party-games)). |
-| `phone` | `{ "orientation": "portrait" \| "landscape" \| "any" }` for a game laid out for a phone (see [Phones](#phones)). `inputs` must then include `"touch"`. |
+| `phone` | `{ "orientation": "portrait" \| "landscape" \| "any" }` for a game laid out for a phone (see [Phones](#phones)). `inputs` must then include `"touch"`, or `"gamepad"` for a game played on a phone with a controller paired to it ([Phones with a controller](#phones-with-a-controller)). |
 | `movedFrom` | Written by `pushplay promote` so players' copies follow a game to its new repo. Don't edit it. |
 
 A game's labels are worked out from the manifest and the check, never typed in. There are two lists. **Plays on** says which screens it plays on:
 
 | Plays on | What earns it |
 |---|---|
-| **Phone** | `phone`, `touch` in `inputs`, and a passing phone check (see [Phones](#phones)) |
+| **Phone** | `phone`, `touch` or `gamepad` in `inputs`, and a passing phone check (see [Phones](#phones)) |
 | **Tablet** | `touch` or `gamepad` in `inputs`, or a game played with phones |
 | **TV** | The check's TV pass (see [TVs](#tvs)) |
 | **PC & handheld** | The check's controller pass, or its keyboard and mouse passes, or a game played with phones: anything the launcher runs, on a PC, a Steam Deck or another handheld |
@@ -541,7 +541,7 @@ Each folder holds the program and every file it needs beside it. With no web bui
 |---|---|
 | **Every game** | The manifest is valid; `inputs` is there; art files that are named exist, screenshots and the clip included (at most 8 screenshots, a `.webm` clip of at most 8 MB); every `entry` exists. A missing `description`, `genres` or (for a web game) screenshots, a tag on none of the lists, and art that is still the starter's placeholder are ⚠ notes: the game still passes. |
 | **A web build** (your own engine, or an engine's export) | Must not crash, must not request the internet, must not open `alert` / `confirm` dialogs, must have no missing files, and must show a picture within 30 seconds (a loading screen counts). Pausing and menus are only reported (⚠), never failed. Nothing inside an exported folder is scanned. An `F10` binding in your own JavaScript is only pointed out. What the phone app's content policy would block (inline scripts, `eval`, iframes; see [Phones](#phones)) is a ⚠. |
-| **A JavaScript game on the runtime files** | All of the above within 3 seconds, plus every play pass: a controller, keyboard only (Enter starts, Esc pauses), mouse only, touch, a 16:9 window at 2× pixels, and for a `phone` game a touch-only pass at phone size. A pass fails the game only for an input it lists in `inputs`; for one it leaves out, it is a ⚠ note. The 16:9 pass also notes (⚠) a game that shows bars there. See [The runtime files](#the-runtime-files-optional-javascript-only). |
+| **A JavaScript game on the runtime files** | All of the above within 3 seconds, plus every play pass: a controller, keyboard only (Enter starts, Esc pauses), mouse only, touch, a 16:9 window at 2× pixels, and for a `phone` game a pass at phone size: touch only, or with a controller paired for a game that leaves out `touch`. A pass fails the game only for an input it lists in `inputs`; for one it leaves out, it is a ⚠ note. The 16:9 pass also notes (⚠) a game that shows bars there. See [The runtime files](#the-runtime-files-optional-javascript-only). |
 | **A native build** | The entry exists in its folder and is a real program for that platform. It is not played. |
 | **No web build** | `art.cover` and `art.hero` are required: there is no screenshot to make them from. |
 
@@ -565,6 +565,9 @@ The messages you are most likely to see:
 | `"inputs" lists "motion", which needs "phones" in "inputs" and the kit's motion.js` | List `"phones"` too and use `motion.js` (`pushplay new-game <id> --party --controller motion`), or remove `"motion"`. |
 | ⚠ `the game takes phones, so add "phones" to "inputs"` | Add it (and `"motion"` for a motion game). The game still builds without it. |
 | ⚠ `"inputs" leaves out "gamepad": add a controller if the game can be played with one` | Most players on a TV or a handheld have a controller. Leave it out if it doesn't suit the game; a game that lists `"phones"` isn't asked. |
+| `a phone game … "inputs" must include "touch" or "gamepad"` | Make touch play work and list `"touch"`, or list `"gamepad"` for a phone game played with a controller ([Phones with a controller](#phones-with-a-controller)), or remove `phone`. |
+| ⚠ `on a phone with no controller, a tap started play …` / `… should stand createDeviceGate from device-gate.js in front of its screens` | A phone game without `"touch"` let a tap into a game touch can't play. Stand `createDeviceGate` in front of the game's screens ([Phones with a controller](#phones-with-a-controller)). |
+| `on a phone with a controller paired, pressing A on the title didn't start the game` | Once a controller is paired the game must play like on a handheld: let it in (the device gate stands down by itself) and make the title menu's first item start play. |
 | ⚠ `<file> is still the placeholder, so the library shows the starter's picture` | Replace the starter image with your own before you share the game (see [The art](#the-art)). |
 | ⚠ `add screenshots for the game's page: write the moments to show in art/shots.json and run pushplay screenshots …` | Take them before you share the game (see [Screenshots and clip](#screenshots-and-clip)). |
 | ⚠ `art.screenshots "<file>" is 1600 × 900 (16:9); the build crops it to 16:10 (1920 × 1200)` / `… smaller than 1920 × 1200, so the build scales it up` | Take it again at 1920×1200: `pushplay screenshots` does. |
@@ -697,6 +700,21 @@ What a phone layout needs:
 - **A controller still works.** A phone or tablet with a Bluetooth controller should play like a handheld: hide on-screen controls when a controller is in use. Don't write your own orientation lock; the PushPlay app turns the game as the manifest says.
 
 For a JavaScript game on the runtime files the check plays a phone game with touch only at 390×844 (portrait) or 844×390 (landscape) at 3× pixels: menus by tap, the pause button, a pause when the page is hidden, and no text under 32 px. `pushplay new-game <id> --phone portrait|landscape` starts a game already laid out this way, and `pushplay dev --host` serves it on your Wi-Fi to try on a real phone.
+
+### Phones with a controller
+
+A game that doesn't play by touch (a shooter, a racer, anything built for a controller) can still play on a phone once a controller is paired to it. Say so with `phone` and leave `touch` out of `inputs`:
+
+```json
+"inputs": ["gamepad", "keyboard", "mouse"],
+"phone": { "orientation": "landscape" }
+```
+
+The game earns **Phone** and **Controller**, so the phone app lists it on a phone with "Pair a controller to play" until one is paired, and as playing there once one is. `landscape` fits it best: a phone in a controller clip or on a stand is held sideways, and a game laid out in 1280×800 is already landscape.
+
+On a phone or tablet with only its touch screen, the game must not show menus that touch can't play. For a game on the runtime files, `device-gate.js` does it ([The runtime files](#the-runtime-files-optional-javascript-only)): it stands in front of the game's screens, asks a phone held upright to turn sideways, then asks for a controller and lets the game in on its first press. A keyboard or mouse used on the device lets it in too, for a game that lists them. A controller that disconnects pauses the game (the runtime's pause hook) and the gate comes back until one is paired again. On a Steam Deck, a PC or a TV it never shows. A tap on it in a phone's own browser goes full screen and locks the screen sideways; inside the launcher and the app it leaves the screen alone.
+
+The check plays such a game on a phone (844×390 at 3× pixels for `landscape`): first with no controller, where a tap on the title must not start play (a ⚠ when it does), then with a controller paired, where A must start play, the page being hidden must pause and Start must pause. Text under 32 px is a ⚠ here, not a failure, because the same layout also plays on a handheld and a TV: make the HUD and menus larger on a phone where you can.
 
 ## TVs
 
@@ -884,6 +902,7 @@ It writes a working starter with title, pause and settings screens, the runtime 
 | `ui.js`, `ui-templates.js`, `fonts.js` | A game's screens: the title with the game's key art, the pause screen with its stats, the results. `createTheme()` gives them the game's colours, fonts and logo. `createUI({ template })` picks the layout: `console` (PushPlay's own look, the default), `marquee`, `storybook`, `party`, `cinematic` or `zen`, or one of the game's own. New games start on it |
 | `prompts.js` | Button-prompt icons for the device in use |
 | `touch.js` | An on-screen stick and buttons for touch play |
+| `device-gate.js` | For a game that doesn't play by touch: on a phone or tablet with only its touch screen, asks the player to turn the phone sideways and pair a controller before the game takes input (see [Phones with a controller](#phones-with-a-controller)) |
 | `net.js`, `lobby.js` | Online games (`--online`): rooms, synced state and a lobby through PushPlay's relay |
 | `party.js`, `party-lobby.js`, `qr.js`, `controller.js`, `controller-layouts.js`, `phone-menus.js`, `net.js` | Party games (`--party`): phones as controllers and their shared layouts, the lobby and its QR code, the TV's menus and the safety card on the phones |
 | `motion.js` | Motion party games (`--controller motion`): tilt, steering and swings from the phones |

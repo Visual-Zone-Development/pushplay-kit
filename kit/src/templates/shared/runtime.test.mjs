@@ -1009,6 +1009,75 @@ describe('touch controls', async () => {
   })
 })
 
+describe('device gate', async () => {
+  const { gateFor, probeDevice, createDeviceGate } = await load('device-gate.js')
+  const CONTROLLER_GAME = ['gamepad', 'keyboard', 'mouse']
+  const phone = { inputs: CONTROLLER_GAME, touchOnly: true, phone: true }
+
+  it('never stands on a PC, a Deck or a TV', () => {
+    expect(gateFor({ inputs: CONTROLLER_GAME })).toBe(null)
+    expect(gateFor({ inputs: CONTROLLER_GAME, portrait: true })).toBe(null)
+  })
+
+  it('asks a phone held upright to turn first, then for a controller, and lifts once one is connected', () => {
+    expect(gateFor({ ...phone, portrait: true })).toBe('turn')
+    expect(gateFor({ ...phone, portrait: true, pad: true })).toBe('turn')
+    expect(gateFor(phone)).toBe('controller')
+    expect(gateFor({ ...phone, pad: true })).toBe(null)
+  })
+
+  it('lets a keyboard or mouse lift it only for a game that lists them', () => {
+    expect(gateFor({ ...phone, keys: true })).toBe(null)
+    expect(gateFor({ ...phone, inputs: ['gamepad'], keys: true })).toBe('controller')
+  })
+
+  it('never asks a tablet to turn, and never asks a touch game for a controller', () => {
+    expect(gateFor({ inputs: CONTROLLER_GAME, touchOnly: true, portrait: true })).toBe('controller')
+    expect(gateFor({ ...phone, inputs: [...CONTROLLER_GAME, 'touch'] })).toBe(null)
+    expect(gateFor({ ...phone, inputs: ['touch'], portrait: true })).toBe('turn')
+    expect(gateFor({ ...phone, inputs: ['touch'], orientation: 'portrait', portrait: true })).toBe(null)
+    expect(gateFor({ ...phone, orientation: 'any', portrait: true })).toBe('controller')
+  })
+
+  const browser = ({ touch = 5, fine = false, hover = false, width = 390, height = 844, pushplay } = {}) => ({
+    navigator: { maxTouchPoints: touch },
+    matchMedia: (q) => ({ matches: q.includes('pointer: fine') ? fine : q.includes('hover') ? hover : false }),
+    screen: { width, height },
+    pushplay
+  })
+
+  it("tells a phone, a tablet and a computer apart, and takes the launcher's word for the device", () => {
+    expect(probeDevice(browser())).toEqual({ touchOnly: true, phone: true })
+    expect(probeDevice(browser({ width: 820, height: 1180 }))).toEqual({ touchOnly: true, phone: false })
+    expect(probeDevice(browser({ fine: true, hover: true, width: 1920, height: 1080 }))).toEqual({ touchOnly: false, phone: false })
+    expect(probeDevice(browser({ fine: true, pushplay: { device: { kind: 'phone' } } }))).toEqual({ touchOnly: true, phone: true })
+    expect(probeDevice(browser({ pushplay: { device: { kind: 'tv', performance: 'low' } } }))).toEqual({ touchOnly: false, phone: false })
+  })
+
+  it('follows the controller and the way the phone is held, and holds back the frame that lifts it', () => {
+    const pads = [{ connected: false }]
+    const fit = { orientation: 'portrait' }
+    const fakeInput = { pads, pointer: { pressed: false }, space: { w: 1280, h: 800 } }
+    const gate = createDeviceGate(fakeInput, fit, { inputs: CONTROLLER_GAME, env: browser() })
+    expect(gate.update()).toBe(true)
+    expect(gate.need).toBe('turn')
+    fit.orientation = 'landscape'
+    gate.update()
+    expect(gate.need).toBe('controller')
+    pads[0].connected = true
+    expect(gate.update()).toBe(true) // the press that connected it doesn't reach the menu
+    expect(gate.need).toBe(null)
+    expect(gate.update()).toBe(false)
+    pads[0].connected = false
+    gate.update()
+    expect(gate.need).toBe('controller')
+  })
+
+  it('needs the game\'s inputs', () => {
+    expect(() => createDeviceGate({ pads: [] }, {}, {})).toThrow(/inputs/)
+  })
+})
+
 describe('fit', async () => {
   const { fitCanvas } = await load('fit.js')
 
@@ -1026,6 +1095,9 @@ describe('fit', async () => {
     expect(transforms.at(-1)).toEqual([1.35, 0, 0, 1.35, 0, 0])
     expect(fit.toGame(96 + 135, 540)).toEqual({ x: 100, y: 400 })
     expect(document.body.style.background).toBe('rgb(17, 34, 51)')
+    // Pinned, so a canvas wider than a phone (before it is fitted) can't widen the page and zoom it out.
+    expect(document.body.style.position).toBe('fixed')
+    expect(document.body.style.inset).toMatch(/^0(px)?$/)
   })
 
   it('fits the phone spaces, reports safe-area insets in game units and asks for an orientation without throwing', () => {

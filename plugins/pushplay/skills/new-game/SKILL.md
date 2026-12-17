@@ -92,7 +92,7 @@ Run `pushplay check` after each milestone and fix every ✗.
   - `players`, `version`.
   - `genres` (the check notes their absence; never ship without them): 1–3 from the list in the build guide's *Genres, modes and tags*; `modes` for every way it's played together (`online-coop`, `local-versus`, `phones`…); and optionally `tags` from the curated list only (the check names any word that will be dropped).
   - `inputs` (required): the inputs the whole game is playable with; drop `"mouse"` or `"touch"` only when gameplay genuinely can't, and say so on the title screen.
-  - `online` if the game is networked (the `--online` scaffold sets it), or `party` for a party game (`--party` sets it), or `phone: { orientation }` for a phone game (`--phone` sets it; it needs `"touch"` in `inputs`).
+  - `online` if the game is networked (the `--online` scaffold sets it), or `party` for a party game (`--party` sets it), or `phone: { orientation }` for a phone game (`--phone` sets it; it needs `"touch"` in `inputs`, or `"gamepad"` for a controller game that plays on a phone with a controller paired: *Phones with a controller* in the `pushplay-runtime` skill's phone.md).
 - **Art** (use the `cover-art` skill):
   - `art/cover.svg`: 720×500, big title.
   - `art/hero.svg`: 3840×900, no text, key visual in the middle 40% of the width and the top 55% of the height, lower left dark. The build draws the banner (3840×640) and the landscape (1920×1080) from it.
