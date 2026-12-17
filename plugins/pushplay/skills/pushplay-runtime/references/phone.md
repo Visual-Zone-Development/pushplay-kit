@@ -236,6 +236,11 @@ the hand. The check notes (⚠) text under 32 px in the phone space for these ga
 failing them, because the same layout also plays on a handheld and a TV; grow the HUD and menus
 on a phone (`window.pushplay?.device?.kind === 'phone'`, or `fit.h` against `fit.w`) where it can.
 
+Many controllers paired to an Android phone are in a Nintendo layout (an 8BitDo in its Switch
+mode), and Android reports those by their labels, so the bottom button would read as B. `input.js`
+swaps such a pad back on Android, and the settings screen's **Swap A/B and X/Y** row (pass `input`
+to `createSettingsScreen`) lets the player force it either way for a pad it can't tell.
+
 ## Online games on phones
 
 The relay connection is a WebSocket, and phones suspend it the moment the app is hidden.

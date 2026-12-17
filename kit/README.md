@@ -51,6 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v56: a controller's bottom button is A everywhere
+
+- `input.js`: Android reports a controller in its Nintendo layout (a Switch Pro Controller, or an 8BitDo in its Switch mode) by its labels, A on the right, so its bottom button read as B and X and Y were swapped. On Android such a pad (its name says Nintendo, Pro Controller, Joy-Con or Switch) is now read by position, the bottom button as `a`; `input.pads[i].swapped` and `.id` say what it decided. `input.setFaceButtons('auto' | 'on' | 'off')` lets the player override it for every controller.
+- `settings.js`: given `input` (`createSettingsScreen({ settings, audio, input })`), the screen has a **Swap A/B and X/Y** row (Auto, Off, On, saved as `settings.data.faceButtons`), in a new Controller section of the console look, and applies the saved choice when it is made. The templates pass `input`.
+- Games: `update-runtime` brings both; then pass `input` to `createSettingsScreen`, or, with a settings screen of your own, offer the row and call `input.setFaceButtons` with the saved choice at startup.
+
 ## v55: phones with a controller
 
 - New runtime file, `device-gate.js` (`createDeviceGate(input, fit, { inputs })`), added to every game by `new-game` and `update-runtime`. On a phone or tablet with only its touch screen, a game that doesn't play by touch shows a card in front of its screens until it has one of its inputs: a phone held upright is asked to turn sideways, then the player is asked to pair a controller and press any button (a keyboard or mouse lets it in too, for a game that lists them). It reads `window.pushplay.device.kind` where the launcher or the app gives it, and the browser's pointer and screen size elsewhere, so it never shows on a Deck, a PC or a TV. A tap on it in a phone's own browser goes full screen and locks the screen sideways.

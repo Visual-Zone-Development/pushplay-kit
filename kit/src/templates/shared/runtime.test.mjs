@@ -176,6 +176,69 @@ describe('input', async () => {
     off()
   })
 
+  it('reads a controller in its Nintendo layout on Android by where its buttons sit: the bottom one is a', () => {
+    const agent = navigator.userAgent
+    const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
+    const as = (ua) => Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true })
+    // Android reports a Switch-layout pad by its labels: the bottom button (B on it) comes as button 1.
+    const switchPad = (buttons) => ({ ...pad(buttons), id: 'Pro Controller' })
+    try {
+      as(android)
+      pads = [switchPad({ 1: true })]
+      input.update(1 / 60)
+      expect(input.pressed('a')).toBe(true)
+      expect(input.held('b')).toBe(false)
+      expect(input.pads[0].swapped).toBe(true)
+      pads = [switchPad({ 3: true })]
+      input.update(1 / 60)
+      expect(input.pressed('x')).toBe(true)
+      // An Xbox-layout pad on Android is read as it is.
+      pads = [{ ...pad({ 0: true }), id: 'Xbox Wireless Controller' }]
+      input.update(1 / 60)
+      expect(input.pressed('a')).toBe(true)
+      expect(input.pads[0].swapped).toBe(false)
+      // On a PC the browser already maps a Switch pad by position.
+      as(agent)
+      pads = [switchPad({ 0: true })]
+      input.update(1 / 60)
+      expect(input.held('a')).toBe(true)
+      expect(input.pads[0].swapped).toBe(false)
+    } finally {
+      as(agent)
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
+  it('setFaceButtons swaps A with B and X with Y on every controller, or on none', () => {
+    const agent = navigator.userAgent
+    const as = (ua) => Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true })
+    try {
+      input.setFaceButtons('on')
+      expect(input.faceButtons).toBe('on')
+      pads = [pad({ 0: true, 2: true })]
+      input.update(1 / 60)
+      expect(input.held('b')).toBe(true)
+      expect(input.held('y')).toBe(true)
+      expect(input.held('a')).toBe(false)
+      // Start, the bumpers and the d-pad never move.
+      pads = [pad({ 9: true, 4: true, 12: true })]
+      input.update(1 / 60)
+      expect(['start', 'lb', 'up'].every((b) => input.held(b))).toBe(true)
+      input.setFaceButtons('off')
+      as('Mozilla/5.0 (Linux; Android 14)')
+      pads = [{ ...pad({ 1: true }), id: 'Pro Controller' }]
+      input.update(1 / 60)
+      expect(input.held('b')).toBe(true)
+      expect(() => input.setFaceButtons('sideways')).toThrow(/auto.*on.*off/)
+    } finally {
+      input.setFaceButtons('auto')
+      as(agent)
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
   it('inject adds an on-screen stick and buttons to the frame, with pressed and released', () => {
     let presses = 0
     const off = input.onAnyPress(() => presses++)
@@ -875,6 +938,27 @@ describe('settings screen', async () => {
     }
     const later = open()
     expect(later.screen.menu.display(later.row)).toBe('Medium')
+  })
+
+  it('with input, adds Swap A/B and X/Y (Auto, Off, On) to the controller rows, applies the saved choice and saves a new one', () => {
+    localStorage.clear()
+    const calls = []
+    const fakeIn = { setFaceButtons: (v) => calls.push(v) }
+    localStorage.setItem('demo-settings-v1', JSON.stringify({ faceButtons: 'on' }))
+    const settings = createSettings('demo')
+    const screen = createSettingsScreen({ settings, input: fakeIn })
+    expect(calls).toEqual(['on'])
+    const row = screen.menu.items.find((i) => i.id === 'faceButtons')
+    expect(row.label).toBe('Swap A/B and X/Y')
+    expect(row.options.map((o) => o.label)).toEqual(['Auto', 'Off', 'On'])
+    screen.menu.select('faceButtons')
+    screen.update(fakeInput([], { navX: -1 }))
+    expect(settings.data.faceButtons).toBe('off')
+    expect(calls).toEqual(['on', 'off'])
+    expect(screen.update(fakeInput(['b']))).toBe('back')
+    expect(JSON.parse(localStorage.getItem('demo-settings-v1')).faceButtons).toBe('off')
+    // Without input, the screen has no such row (a game with no controller support).
+    expect(createSettingsScreen({ settings }).menu.items.some((i) => i.id === 'faceButtons')).toBe(false)
   })
 
   it("a game's own item with the id quality takes the place of the Graphics row", () => {

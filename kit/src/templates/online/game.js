@@ -85,7 +85,7 @@ const pauseMenu = createMenu(
   ],
   { style: 'console' }
 )
-const settingsScreen = createSettingsScreen({ settings, audio, style: 'console', name: '{{NAME}}' })
+const settingsScreen = createSettingsScreen({ settings, audio, input, style: 'console', name: '{{NAME}}' })
 
 /** Follow the screen's shape (ui.js places the menus). */
 function layout() {

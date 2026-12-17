@@ -105,7 +105,7 @@ const overMenu = createMenu(
   ],
   { style: 'console', direction: 'row' }
 )
-const settingsScreen = createSettingsScreen({ settings, audio, style: 'console', name: '{{NAME}}' })
+const settingsScreen = createSettingsScreen({ settings, audio, input, style: 'console', name: '{{NAME}}' })
 
 /** Keep the player and orb where they were in the middle when the screen changes shape. */
 function layout() {

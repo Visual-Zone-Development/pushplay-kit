@@ -1,4 +1,4 @@
-// pushplay runtime v51 — replaced by `update-runtime`; don't edit, extend from game.js.
+// pushplay runtime v56 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // Controller, keyboard, mouse and touch input behind one API. Games run on handhelds and on
 // Linux, Windows and Mac PCs, so every action has to work with each of them.
@@ -31,6 +31,11 @@
 // reaches the game ends it too, since the launcher's menu keeps those from the game while it is open.
 // input.inject({ x, y, buttons }) feeds this frame from on-screen controls (touch.js does this
 // for its virtual stick and buttons); call it after input.update().
+// Face buttons go by where they sit: `a` is the bottom one on every controller. Android reports a
+// pad in its Nintendo layout (a Switch Pro Controller, an 8BitDo in its Switch mode) by its labels
+// instead, A on the right, so there such a pad is swapped back (input.pads[i].swapped says so).
+// input.setFaceButtons('auto' | 'on' | 'off') is the player's say: 'on' swaps A with B and X with
+// Y on every controller, 'off' on none. settings.js offers it as "Swap A/B and X/Y" when given input.
 
 const BUTTONS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'select', 'start', 'ls', 'rs', 'up', 'down', 'left', 'right']
 const DEFAULT_KEYS = {
@@ -58,6 +63,18 @@ const DEFAULT_KEYS = {
   KeyP: 'menu'
 }
 const DEADZONE = 0.2
+const FACE_BUTTONS = ['auto', 'on', 'off']
+let faceButtons = 'auto'
+
+/**
+ * True for a controller that reports its face buttons by their Nintendo labels (A on the right, B
+ * at the bottom) rather than by where they sit. Android does that for a Switch Pro Controller and
+ * for a pad that passes as one (an 8BitDo in its Switch mode); other systems' browsers map such a
+ * pad by position, so only Android is matched.
+ */
+export function nintendoByLabel({ id = '', userAgent = '' } = {}) {
+  return /android/i.test(userAgent) && /nintendo|pro controller|joy-?con|switch|057e/i.test(id)
+}
 /** Menu navigation repeat: first repeat after 380 ms, then every 110 ms. */
 const NAV_FIRST_S = 0.38
 const NAV_REPEAT_S = 0.11
@@ -155,6 +172,10 @@ function makePad(index, read = null) {
     y: 0,
     aimX: 0,
     aimY: 0,
+    /** The controller's name, as the browser gives it. */
+    id: '',
+    /** True while A and B, and X and Y, are read swapped (see the header). */
+    swapped: false,
     held: (button) => padNow.has(button),
     pressed: (button) => padNow.has(button) && !padBefore.has(button),
     released: (button) => !padNow.has(button) && padBefore.has(button),
@@ -165,10 +186,14 @@ function makePad(index, read = null) {
       this.connected = Boolean(pad?.connected)
       this.x = this.y = this.aimX = this.aimY = 0
       if (!pad) return
+      this.id = pad.id ?? ''
+      this.swapped = faceButtons === 'on' || (faceButtons === 'auto' && nintendoByLabel({ id: this.id, userAgent: navigator.userAgent }))
       pad.buttons.forEach((b, i) => {
-        if (!(b.pressed || b.value > 0.5) || !BUTTONS[i]) return
-        padNow.add(BUTTONS[i])
-        if (BUTTONS[i] === 'start') padNow.add('menu')
+        // i ^ 1 swaps 0 with 1 (A, B) and 2 with 3 (X, Y).
+        const name = this.swapped && i < 4 ? BUTTONS[i ^ 1] : BUTTONS[i]
+        if (!(b.pressed || b.value > 0.5) || !name) return
+        padNow.add(name)
+        if (name === 'start') padNow.add('menu')
       })
       const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes
       if (Math.hypot(lx, ly) > DEADZONE) {
@@ -416,6 +441,15 @@ export const input = {
   /** The game's own on-screen pause button was tapped: counts as one press of `menu`. */
   requestMenu() {
     menuRequested = true
+  },
+
+  /** 'auto' (the default), 'on' or 'off': see the header. */
+  get faceButtons() {
+    return faceButtons
+  },
+  setFaceButtons(mode) {
+    if (!FACE_BUTTONS.includes(mode)) throw new Error(`setFaceButtons takes ${FACE_BUTTONS.map((m) => `'${m}'`).join(', ')}, not ${JSON.stringify(mode)}`)
+    faceButtons = mode
   },
 
   /** Extra key bindings, by KeyboardEvent.code: input.extendKeys({ KeyR: 'y', KeyX: 'b' }). */
