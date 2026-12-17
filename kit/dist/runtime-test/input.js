@@ -31,11 +31,14 @@
 // reaches the game ends it too, since the launcher's menu keeps those from the game while it is open.
 // input.inject({ x, y, buttons }) feeds this frame from on-screen controls (touch.js does this
 // for its virtual stick and buttons); call it after input.update().
-// Face buttons go by where they sit: `a` is the bottom one on every controller. Android reports a
-// pad in its Nintendo layout (a Switch Pro Controller, an 8BitDo in its Switch mode) by its labels
-// instead, A on the right, so there such a pad is swapped back (input.pads[i].swapped says so).
-// input.setFaceButtons('auto' | 'on' | 'off') is the player's say: 'on' swaps A with B and X with
-// Y on every controller, 'off' on none. settings.js offers it as "Swap A/B and X/Y" when given input.
+// `a` is the button labelled A. Some controllers can have it at the bottom or on the right and
+// all give the same name: an 8BitDo in its Switch mode says "Pro Controller" whether it is printed
+// with Xbox letters or Nintendo ones. The first time such a controller is used, a card over the
+// game asks the player to press A (input.asking is true and onPause fires meanwhile); whichever
+// face button they press becomes `a`, and the answer is kept in localStorage for that controller.
+// input.pads[i].swapped says whether A/B and X/Y are read swapped. input.setFaceButtons('auto' |
+// 'on' | 'off') is the player's say: 'auto' asks and remembers, 'on' swaps every controller, 'off'
+// none. settings.js offers it as "Swap A/B and X/Y" when given input.
 
 const BUTTONS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'select', 'start', 'ls', 'rs', 'up', 'down', 'left', 'right']
 const DEFAULT_KEYS = {
@@ -65,16 +68,78 @@ const DEFAULT_KEYS = {
 const DEADZONE = 0.2
 const FACE_BUTTONS = ['auto', 'on', 'off']
 let faceButtons = 'auto'
+const PADS_KEY = 'pushplay-pads-v1'
 
 /**
- * True for a controller that reports its face buttons by their Nintendo labels (A on the right, B
- * at the bottom) rather than by where they sit. Android does that for a Switch Pro Controller and
- * for a pad that passes as one (an 8BitDo in its Switch mode); other systems' browsers map such a
- * pad by position, so only Android is matched.
+ * True for a controller whose name can't say where its A is: a Nintendo-layout pad, or one that
+ * passes as it (an 8BitDo in its Switch mode is a "Pro Controller" whatever letters it has).
  */
-export function nintendoByLabel({ id = '', userAgent = '' } = {}) {
-  return /android/i.test(userAgent) && /nintendo|pro controller|joy-?con|switch|057e/i.test(id)
+export function unsureOfA(id = '') {
+  return /nintendo|pro controller|joy-?con|switch|057e|8bitdo/i.test(id)
 }
+
+/** What players said about their controllers, by name: 'swap' or 'keep'. */
+const padMemory = {
+  read() {
+    try {
+      const v = JSON.parse(globalThis.localStorage?.getItem(PADS_KEY) ?? '{}')
+      return v && typeof v === 'object' ? v : {}
+    } catch {
+      return {}
+    }
+  },
+  get(id) {
+    return this.read()[id]
+  },
+  set(id, answer) {
+    try {
+      globalThis.localStorage?.setItem(PADS_KEY, JSON.stringify({ ...this.read(), [id]: answer }))
+    } catch {
+      /* private mode: asked again next time */
+    }
+  },
+  clear() {
+    try {
+      globalThis.localStorage?.removeItem(PADS_KEY)
+    } catch {
+      /* nothing kept */
+    }
+  }
+}
+/** This session's answers too, for when localStorage can't keep them. */
+const answered = new Map()
+
+/** The "Press A" card: plain DOM over the game, so every game has it without drawing it. */
+const askCard = {
+  el: null,
+  show(onSkip) {
+    if (typeof document === 'undefined' || this.el) return
+    const el = document.createElement('div')
+    el.setAttribute('role', 'dialog')
+    el.setAttribute('aria-live', 'assertive')
+    el.style.cssText =
+      'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;background:rgba(6,8,12,0.72);font-family:system-ui,sans-serif;color:#eef0f5;text-align:center'
+    el.innerHTML =
+      '<div style="background:#14171f;border:2px solid rgba(255,255,255,0.18);border-radius:18px;padding:5vmin 7vmin;max-width:80vw">' +
+      '<div style="font-size:clamp(28px,7vmin,64px);font-weight:700;line-height:1.15">Press <span style="display:inline-block;min-width:1.3em;border-radius:50%;background:#3fbf5f;color:#fff">A</span> on your controller</div>' +
+      '<div style="font-size:clamp(16px,3.2vmin,30px);opacity:0.75;margin-top:2.5vmin">So the game knows which button is A. It asks once for this controller.</div></div>'
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      onSkip()
+    })
+    document.body?.appendChild(el)
+    this.el = el
+  },
+  hide() {
+    this.el?.remove()
+    this.el = null
+  }
+}
+/** The pad being asked about (its index in getGamepads), or null; armed once its buttons were all let go. */
+let asking = null
+let armed = false
+
 /** Menu navigation repeat: first repeat after 380 ms, then every 110 ms. */
 const NAV_FIRST_S = 0.38
 const NAV_REPEAT_S = 0.11
@@ -176,6 +241,8 @@ function makePad(index, read = null) {
     id: '',
     /** True while A and B, and X and Y, are read swapped (see the header). */
     swapped: false,
+    /** @internal Buttons still down from answering the card: kept from the game until let go. */
+    _hush: false,
     held: (button) => padNow.has(button),
     pressed: (button) => padNow.has(button) && !padBefore.has(button),
     released: (button) => !padNow.has(button) && padBefore.has(button),
@@ -187,7 +254,46 @@ function makePad(index, read = null) {
       this.x = this.y = this.aimX = this.aimY = 0
       if (!pad) return
       this.id = pad.id ?? ''
-      this.swapped = faceButtons === 'on' || (faceButtons === 'auto' && nintendoByLabel({ id: this.id, userAgent: navigator.userAgent }))
+      const down = (i) => Boolean(pad.buttons[i]?.pressed || pad.buttons[i]?.value > 0.5)
+      const any = pad.buttons.some((b, i) => BUTTONS[i] && (b.pressed || b.value > 0.5))
+      if (faceButtons === 'auto' && unsureOfA(this.id)) {
+        const said = answered.get(this.id) ?? padMemory.get(this.id)
+        if (!said) {
+          if (asking === null && any) {
+            asking = this.index
+            armed = false
+            askCard.show(() => {
+              answered.set(this.id, 'keep')
+              asking = null
+              askCard.hide()
+            })
+            firePause()
+          }
+          if (asking === this.index) {
+            // The press that brought the card up doesn't answer it: wait for every button to be let go.
+            if (!any) armed = true
+            if (armed && (down(0) || down(1))) {
+              const answer = down(1) ? 'swap' : 'keep'
+              answered.set(this.id, answer)
+              padMemory.set(this.id, answer)
+              asking = null
+              askCard.hide()
+              this._hush = true
+            }
+            this.swapped = false
+            return padNow
+          }
+          // Another controller waiting for its turn stays quiet while the card is up.
+          if (asking !== null) return padNow
+        }
+        this.swapped = (answered.get(this.id) ?? padMemory.get(this.id)) === 'swap'
+      } else {
+        this.swapped = faceButtons === 'on'
+      }
+      if (this._hush) {
+        if (any) return padNow
+        this._hush = false
+      }
       pad.buttons.forEach((b, i) => {
         // i ^ 1 swaps 0 with 1 (A, B) and 2 with 3 (X, Y).
         const name = this.swapped && i < 4 ? BUTTONS[i ^ 1] : BUTTONS[i]
@@ -447,8 +553,21 @@ export const input = {
   get faceButtons() {
     return faceButtons
   },
+  /** True while the "Press A" card is up (see the header). */
+  get asking() {
+    return asking !== null
+  },
+  /** Back to 'auto' from another choice forgets every controller, so each is asked again. */
   setFaceButtons(mode) {
     if (!FACE_BUTTONS.includes(mode)) throw new Error(`setFaceButtons takes ${FACE_BUTTONS.map((m) => `'${m}'`).join(', ')}, not ${JSON.stringify(mode)}`)
+    if (mode === 'auto' && faceButtons !== 'auto') {
+      padMemory.clear()
+      answered.clear()
+    }
+    if (mode !== 'auto' && asking !== null) {
+      asking = null
+      askCard.hide()
+    }
     faceButtons = mode
   },
 

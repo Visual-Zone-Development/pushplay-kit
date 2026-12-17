@@ -51,11 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
-## v56: a controller's bottom button is A everywhere
+## v56: the game asks which button is A on a controller that could have it either way
 
-- `input.js`: Android reports a controller in its Nintendo layout (a Switch Pro Controller, or an 8BitDo in its Switch mode) by its labels, A on the right, so its bottom button read as B and X and Y were swapped. On Android such a pad (its name says Nintendo, Pro Controller, Joy-Con or Switch) is now read by position, the bottom button as `a`; `input.pads[i].swapped` and `.id` say what it decided. `input.setFaceButtons('auto' | 'on' | 'off')` lets the player override it for every controller.
+- `input.js`: some controllers can have A at the bottom or on the right and give the same name either way. An 8BitDo in its Switch mode is a "Pro Controller" whether it is printed with Xbox letters or Nintendo ones, so its A came in as B on one and as A on the other, and nothing could tell which from the name. The first time a controller like that is used (its name says Nintendo, Pro Controller, Joy-Con, Switch or 8BitDo), a "Press A on your controller" card goes over the game, in plain DOM, so no game has to draw it. Whichever face button the player presses becomes `a` (X and Y follow), and the answer is kept in localStorage under that controller's name, so it is asked once per game. Meanwhile `input.asking` is true, onPause fires and that controller reaches the game as nothing; a tap on the card skips it for the session. `input.pads[i].swapped` says what was decided. `input.setFaceButtons('auto' | 'on' | 'off')` is the player's say: 'auto' asks (and, chosen again, forgets every answer), 'on' swaps every controller, 'off' none.
 - `settings.js`: given `input` (`createSettingsScreen({ settings, audio, input })`), the screen has a **Swap A/B and X/Y** row (Auto, Off, On, saved as `settings.data.faceButtons`), in a new Controller section of the console look, and applies the saved choice when it is made. The templates pass `input`.
 - Games: `update-runtime` brings both; then pass `input` to `createSettingsScreen`, or, with a settings screen of your own, offer the row and call `input.setFaceButtons` with the saved choice at startup.
+- Each game remembers its own answers: the launcher and the app give every game its own storage. Asking once for every game would need them to keep the answers.
 
 ## v55: phones with a controller
 

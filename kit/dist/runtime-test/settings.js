@@ -20,8 +20,8 @@
 // Mouse and touch: click a section, click a choice, click along a volume bar; Back at the top.
 //
 // Pass input and a Controller section gets "Swap A/B and X/Y" (settings.data.faceButtons: Auto, Off,
-// On), for a controller whose bottom button acts as B; the saved choice is applied when the screen
-// is made (input.setFaceButtons), so make the screen at startup.
+// On; see input.js on asking which button is A); the saved choice is applied when the screen is
+// made (input.setFaceButtons), so make the screen at startup.
 //
 // Graphics is settings.data.quality: Low, Medium or High. It starts where createSettings put it
 // (Low on a device the launcher or the app calls slow, otherwise High) and is saved once the
@@ -157,7 +157,7 @@ const DESCRIPTION_OF = {
   textScale: 'Makes every word in the game bigger.',
   quality: 'Low draws less: for an older device, or to save battery.',
   reducedShake: 'Keeps the screen still when something hits hard.',
-  faceButtons: "If your controller's bottom button acts as B, turn this On. Auto does it for a controller in its Nintendo layout on Android."
+  faceButtons: 'Auto asks you to press A the first time you use a controller that could have it at the bottom or on the right, and remembers it. Choose Auto again to be asked again.'
 }
 const SECTION_ORDER = ['Sound', 'Display', 'Controller', 'Accessibility']
 

@@ -176,43 +176,90 @@ describe('input', async () => {
     off()
   })
 
-  it('reads a controller in its Nintendo layout on Android by where its buttons sit: the bottom one is a', () => {
-    const agent = navigator.userAgent
-    const android = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
-    const as = (ua) => Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true })
-    // Android reports a Switch-layout pad by its labels: the bottom button (B on it) comes as button 1.
-    const switchPad = (buttons) => ({ ...pad(buttons), id: 'Pro Controller' })
+  it('asks which button is A on a controller that could have it either way, and remembers the answer', () => {
+    localStorage.clear()
+    let paused = 0
+    const off = input.onPause(() => paused++)
+    // An 8BitDo in its Switch mode: a "Pro Controller" whatever letters are printed on it.
+    const pro = (buttons) => ({ ...pad(buttons), id: 'Pro Controller' })
+    const card = () => document.querySelector('[role="dialog"]')
     try {
-      as(android)
-      pads = [switchPad({ 1: true })]
+      // Its first press brings the card up, reaches the game as nothing and pauses it.
+      pads = [pro({ 9: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      expect(card().textContent).toMatch(/Press A on your controller/)
+      expect(input.held('start')).toBe(false)
+      expect(paused).toBe(1)
+      // Still held, a face button doesn't answer: the card waits for a fresh press.
+      pads = [pro({ 9: true, 1: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      pads = [pro({})]
+      input.update(1 / 60)
+      // Its A is the button it reports as 1 (Xbox letters, Nintendo order): from now on that is a.
+      pads = [pro({ 1: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      expect(card()).toBeNull()
+      expect(input.held('a')).toBe(false) // the answer itself never reaches the game
+      pads = [pro({})]
+      input.update(1 / 60)
+      pads = [pro({ 1: true, 2: true })]
       input.update(1 / 60)
       expect(input.pressed('a')).toBe(true)
-      expect(input.held('b')).toBe(false)
+      expect(input.held('y')).toBe(true)
       expect(input.pads[0].swapped).toBe(true)
-      pads = [switchPad({ 3: true })]
-      input.update(1 / 60)
-      expect(input.pressed('x')).toBe(true)
-      // An Xbox-layout pad on Android is read as it is.
+      expect(JSON.parse(localStorage.getItem(`${brand.slug}-pads-v1`))).toEqual({ 'Pro Controller': 'swap' })
+      // A controller whose name says where A is (an Xbox pad) is never asked.
       pads = [{ ...pad({ 0: true }), id: 'Xbox Wireless Controller' }]
       input.update(1 / 60)
-      expect(input.pressed('a')).toBe(true)
-      expect(input.pads[0].swapped).toBe(false)
-      // On a PC the browser already maps a Switch pad by position.
-      as(agent)
-      pads = [switchPad({ 0: true })]
-      input.update(1 / 60)
+      expect(input.asking).toBe(false)
       expect(input.held('a')).toBe(true)
-      expect(input.pads[0].swapped).toBe(false)
     } finally {
-      as(agent)
+      off()
       pads = []
       input.update(1 / 60)
     }
   })
 
-  it('setFaceButtons swaps A with B and X with Y on every controller, or on none', () => {
-    const agent = navigator.userAgent
-    const as = (ua) => Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true })
+  it('a Nintendo-lettered controller answers with the button it reports as 0, and a tap on the card skips it for now', () => {
+    localStorage.clear()
+    input.setFaceButtons('off')
+    input.setFaceButtons('auto') // back to Auto forgets what this session was told
+    const pro = (id, buttons) => ({ ...pad(buttons), id })
+    try {
+      pads = [pro('8BitDo SN30 Pro', { 3: true })]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', {})]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', { 0: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      pads = [pro('8BitDo SN30 Pro', {})]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', { 0: true })]
+      input.update(1 / 60)
+      expect(input.pressed('a')).toBe(true)
+      expect(input.pads[0].swapped).toBe(false)
+      // Another one: the player taps the card instead (no A to press). It is read as it reports, unremembered.
+      pads = [pro('Joy-Con (L/R)', { 5: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      document.querySelector('[role="dialog"]').dispatchEvent(new Event('pointerdown'))
+      expect(input.asking).toBe(false)
+      pads = [pro('Joy-Con (L/R)', { 0: true })]
+      input.update(1 / 60)
+      expect(input.held('a')).toBe(true)
+      expect(JSON.parse(localStorage.getItem(`${brand.slug}-pads-v1`))).toEqual({ '8BitDo SN30 Pro': 'keep' })
+    } finally {
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
+  it('setFaceButtons swaps A with B and X with Y on every controller, or on none, and never asks then', () => {
+    localStorage.clear()
     try {
       input.setFaceButtons('on')
       expect(input.faceButtons).toBe('on')
@@ -226,14 +273,13 @@ describe('input', async () => {
       input.update(1 / 60)
       expect(['start', 'lb', 'up'].every((b) => input.held(b))).toBe(true)
       input.setFaceButtons('off')
-      as('Mozilla/5.0 (Linux; Android 14)')
       pads = [{ ...pad({ 1: true }), id: 'Pro Controller' }]
       input.update(1 / 60)
+      expect(input.asking).toBe(false)
       expect(input.held('b')).toBe(true)
       expect(() => input.setFaceButtons('sideways')).toThrow(/auto.*on.*off/)
     } finally {
       input.setFaceButtons('auto')
-      as(agent)
       pads = []
       input.update(1 / 60)
     }
