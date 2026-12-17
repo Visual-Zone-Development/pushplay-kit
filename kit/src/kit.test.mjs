@@ -1,7 +1,7 @@
 // End-to-end tests of the build kit against throwaway game repos (DRY_RUN: no GitHub calls).
 // Each run builds games in headless Chromium, so these take a few seconds each.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { chromium } from 'playwright'
@@ -48,6 +48,18 @@ function runCi(root, env = {}) {
   return { status, output, index: existsSync(indexPath) ? JSON.parse(readFileSync(indexPath, 'utf8')) : null }
 }
 
+/**
+ * A build zip in the work folder, by the name it had before kit 57 ("orbit-web.zip"): the file is
+ * now "orbit-web-<first 12 of its sha256>.zip" (old-builds.mjs).
+ */
+function distZip(root, name) {
+  const dir = join(root, KIT_DIR, '.work/dist')
+  const stem = name.replace(/\.zip$/, '-')
+  const found = readdirSync(dir).filter((n) => n.startsWith(stem) && /^[0-9a-f]{12}\.zip$/.test(n.slice(stem.length)))
+  if (found.length !== 1) throw new Error(`expected one build zip for ${name}, found ${found.join(', ') || 'none'}`)
+  return join(dir, found[0])
+}
+
 const write = (file, contents) => {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, typeof contents === 'string' || Buffer.isBuffer(contents) ? contents : JSON.stringify(contents, null, 2))
@@ -83,7 +95,8 @@ describe('build kit', () => {
     const game = index.games['gamepad-tester']
     expect(game).toMatchObject({ name: 'Gamepad Tester', platform: 'web', error: null })
     expect(Object.keys(game.assets).sort()).toEqual(['banner', 'cover', 'hero', 'landscape', 'screenshot', 'web'])
-    expect(existsSync(join(root, KIT_DIR, '.work/dist/gamepad-tester-web.zip'))).toBe(true)
+    expect(game.assets.web.name).toBe(`gamepad-tester-web-${game.assets.web.sha256.slice(0, 12)}.zip`)
+    expect(basename(distZip(root, 'gamepad-tester-web.zip'))).toBe(game.assets.web.name)
     // No window.__game and no menu.js: the pause and menu checks only warn.
     expect(output).toMatch(/window\.__game\.state\.screen is missing/)
     expect(output).toMatch(/nothing imports menu\.js/)
@@ -98,6 +111,23 @@ describe('build kit', () => {
     const { status, output, index } = runCi(root)
     expect(status, output).toBe(0)
     expect(index.games['my-game'].error).toBeNull()
+  }, 120_000)
+
+  it('names a changed build differently, so a link to the last one keeps serving it', () => {
+    const root = makeRepo((r) => {
+      write(join(r, 'index.html'), DRAW)
+      write(join(r, MANIFEST_FILE), manifest('orbit', { name: 'Orbit' }))
+    })
+    const first = runCi(root)
+    expect(first.status, first.output).toBe(0)
+    write(join(root, 'index.html'), DRAW.replace('#f80', '#0f8'))
+    const second = runCi(root)
+    expect(second.status, second.output).toBe(0)
+    const [before, after] = [first.index, second.index].map((index) => index.games.orbit.assets.web)
+    expect(after.name).not.toBe(before.name)
+    expect(after.name).toBe(`orbit-web-${after.sha256.slice(0, 12)}.zip`)
+    // Only the newest build is left to upload.
+    expect(readdirSync(join(root, KIT_DIR, '.work/dist')).filter((n) => n.endsWith('.zip'))).toEqual([after.name])
   }, 120_000)
 
   it("builds everything on a brand-new repo's first push, and records where a promoted game came from", () => {
@@ -821,8 +851,8 @@ describe('any kind of build', () => {
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, bytes)
   }
-  const zipList = (root, name) => execFileSync('unzip', ['-Z1', join(root, KIT_DIR, '.work/dist', name)], { encoding: 'utf8' })
-  const zipFile = (root, name, file) => execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist', name), file], { encoding: 'utf8' })
+  const zipList = (root, name) => execFileSync('unzip', ['-Z1', distZip(root, name)], { encoding: 'utf8' })
+  const zipFile = (root, name, file) => execFileSync('unzip', ['-p', distZip(root, name), file], { encoding: 'utf8' })
 
   it('packages a web export an engine wrote to a folder, waiting for its first picture', () => {
     const root = makeRepo((r) => {
@@ -910,15 +940,15 @@ describe('any kind of build', () => {
     expect(status, output).toBe(0)
     const game = index.games.both
     expect(game.platforms).toEqual(['web', 'linux-x64'])
-    expect(game.assets['linux-x64'].name).toBe('both-linux-x64.zip')
-    expect(game.assets.web.name).toBe('both-web.zip')
+    expect(game.assets['linux-x64'].name).toBe(`both-linux-x64-${game.assets['linux-x64'].sha256.slice(0, 12)}.zip`)
+    expect(game.assets.web.name).toBe(`both-web-${game.assets.web.sha256.slice(0, 12)}.zip`)
     const shipped = JSON.parse(zipFile(root, 'both-linux-x64.zip', MANIFEST_FILE))
     expect(shipped.entry).toEqual({ 'linux-x64': 'game.x86_64' })
     expect(shipped.launch['linux-x64'].args).toEqual(['--fullscreen'])
     expect(shipped.build).toBeUndefined()
     expect(zipList(root, 'both-linux-x64.zip')).toContain('__art/cover.png')
     // The run bit survives, so the launcher can start it.
-    expect(execFileSync('unzip', ['-Z', join(root, KIT_DIR, '.work/dist/both-linux-x64.zip'), 'game.x86_64'], { encoding: 'utf8' })).toMatch(/^-rwx/m)
+    expect(execFileSync('unzip', ['-Z', distZip(root, 'both-linux-x64.zip'), 'game.x86_64'], { encoding: 'utf8' })).toMatch(/^-rwx/m)
     expect(JSON.parse(zipFile(root, 'both-web.zip', MANIFEST_FILE)).entry).toEqual({ web: 'index.html' })
   }, 150_000)
 
@@ -1108,7 +1138,7 @@ describe('a game that plays from the repo\'s normal releases', () => {
     const game = index.games['star-drift']
     expect(game.platforms).toEqual(['web', 'linux-x64'])
     expect(game.version).toBe('v1.2.0')
-    const shipped = JSON.parse(execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist/star-drift-linux-x64.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
+    const shipped = JSON.parse(execFileSync('unzip', ['-p', distZip(root, 'star-drift-linux-x64.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
     expect(shipped.entry).toEqual({ 'linux-x64': 'StarDrift.x86_64' })
     expect(shipped.release).toBeUndefined()
   }, 150_000)
@@ -1289,9 +1319,9 @@ describe('art in every shape', () => {
       expect(game.assets[shape].name).toBe(`svg-art-${shape}.png`)
       expect(existsSync(join(root, KIT_DIR, '.work/dist', `svg-art-${shape}.png`)), shape).toBe(true)
     }
-    const shipped = JSON.parse(execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist/svg-art-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
+    const shipped = JSON.parse(execFileSync('unzip', ['-p', distZip(root, 'svg-art-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
     expect(shipped.art).toEqual({ cover: '__art/cover.png', hero: '__art/hero.png', banner: '__art/banner.png', landscape: '__art/landscape.png', screenshots: ['__art/screenshot.png'] })
-    const zipped = execFileSync('unzip', ['-Z1', join(root, KIT_DIR, '.work/dist/svg-art-web.zip')], { encoding: 'utf8' })
+    const zipped = execFileSync('unzip', ['-Z1', distZip(root, 'svg-art-web.zip')], { encoding: 'utf8' })
     for (const shape of ART_SHAPES) expect(zipped).toContain(`__art/${shape}.png`)
   })
 
@@ -1426,7 +1456,7 @@ describe("the game page's screenshots and clip", () => {
   })
 
   it("points the shipped manifest at the rendered screenshots and the clip, and keeps their sources out of the build", () => {
-    const zip = join(root, KIT_DIR, '.work/dist/media-web.zip')
+    const zip = distZip(root, 'media-web.zip')
     const shipped = JSON.parse(execFileSync('unzip', ['-p', zip, MANIFEST_FILE], { encoding: 'utf8' }))
     expect(shipped.art.screenshots).toEqual(['__art/shot-1.jpg', '__art/shot-2.jpg'])
     expect(shipped.art.clip).toBe('__art/clip.webm')
@@ -1436,7 +1466,7 @@ describe("the game page's screenshots and clip", () => {
     expect(zipped).not.toContain('art/wide.png')
     expect(zipped).not.toContain('art/clip.webm')
     // Without screenshots of its own, a game ships the controller pass's, as before.
-    const plain = JSON.parse(execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist/plain-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
+    const plain = JSON.parse(execFileSync('unzip', ['-p', distZip(root, 'plain-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
     expect(plain.art.screenshots).toEqual(['__art/screenshot.png'])
     expect(plain.art.clip).toBeUndefined()
   })

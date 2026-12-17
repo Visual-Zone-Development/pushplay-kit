@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { chromium } from 'playwright'
 import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, SHOT_SHAPE_SLACK, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { fontFaces, fontProblems, FONTSOURCE, missingFonts } from './art/fonts.mjs'
 import { startLocalRelay } from './local-relay.mjs'
+import { buildZipName, isBuildZipOf } from './old-builds.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
 import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesMotion, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
 import { serve } from './server.mjs'
@@ -1621,15 +1622,20 @@ function fallbackArt(kind, name, base, size) {
   </style><img src="${base}/${ART_DIR}/screenshot.png"><div class="shade"></div>${cover ? `<h1>${escapeHtml(name)}</h1>` : ''}`
 }
 
-/** Zip each platform's build (a web zip, one per native platform) and copy the art next to them under release-asset names. */
+/** Zip each platform's build (a web zip, one per native platform, each named by its checksum) and copy the art next to them under release-asset names. */
 function packageGame(id, out, { web, natives, shippedFor, art, shots = 0, clip = false }) {
   mkdirSync(distDir, { recursive: true })
   const zipDir = (dir, platform) => {
     const zip = join(distDir, `${id}-${platform}.zip`)
     rmSync(zip, { force: true })
+    for (const name of readdirSync(distDir)) if (isBuildZipOf(name, id, platform)) rmSync(join(distDir, name))
     const result = spawnSync('zip', ['-qr', '-X', zip, '.'], { cwd: dir, encoding: 'utf8' })
     if (result.status !== 0) throw new GameError(id, `zip failed: ${result.stderr}`)
-    return describeFile(zip)
+    // Named by its checksum, so a link to this build never serves another (old-builds.mjs).
+    const file = describeFile(zip)
+    const named = join(distDir, buildZipName(id, platform, file.sha256))
+    renameSync(zip, named)
+    return { ...file, path: named, name: basename(named) }
   }
   const files = {}
   if (web) files.web = zipDir(out, 'web')
