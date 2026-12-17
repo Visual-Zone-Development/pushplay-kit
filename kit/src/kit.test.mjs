@@ -49,7 +49,7 @@ function runCi(root, env = {}) {
 }
 
 /**
- * A build zip in the work folder, by the name it had before kit 56 ("orbit-web.zip"): the file is
+ * A build zip in the work folder, by the name it had before kit 57 ("orbit-web.zip"): the file is
  * now "orbit-web-<first 12 of its sha256>.zip" (old-builds.mjs).
  */
 function distZip(root, name) {

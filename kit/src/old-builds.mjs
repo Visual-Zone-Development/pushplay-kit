@@ -1,6 +1,6 @@
 // A build's zip has its own name in the rolling release: <id>-<platform>-<first 12 characters of
 // its sha256>.zip. The link Studio and the launchers hold for a build then keeps serving that
-// build, when a later push publishes a bigger or different one (until kit 56 every build was
+// build, when a later push publishes a bigger or different one (until kit 57 every build was
 // <id>-<platform>.zip, overwritten in place, so a launcher that hadn't heard of the new build yet
 // downloaded it against the old one's size and checksum and refused it). A promoted beta keeps
 // pointing at its beta's file the same way.
