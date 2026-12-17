@@ -51,6 +51,13 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v56: each build's zip has its own name
+
+- A build's zip is `<id>-<platform>-<first 12 characters of its sha256>.zip` in the rolling release and the index (`old-builds.mjs`), instead of `<id>-<platform>.zip` overwritten by every build. The launchers and Studio read the name from the index, so nothing else changes for them. Before, a launcher that hadn't heard of a new build yet downloaded it from the old link against the old build's size and checksum, and refused it ("Download is larger than 27 MB" for a growing Livefire beta). A beta promoted in Studio pointed at the beta's file in the same way, so the next beta push changed it.
+- Publish deletes the build zips the index no longer lists once they were last uploaded more than 30 days ago (`KEEP_OLD_BUILDS_DAYS`), the old-style names included. A failure there is a line in the log, never a failed build.
+- Publish then asks PushPlay's API to read the release now (`POST <apiUrl>/v1/repos/<owner>/<repo>/sync`; `apiUrl` is new in `brand.json`, from the launcher's), so a new build reaches players in seconds instead of at Studio's next check, at most 10 minutes later. No answer only means the usual wait.
+- Games: nothing to change. The next push publishes the new names.
+
 ## v55: phones with a controller
 
 - New runtime file, `device-gate.js` (`createDeviceGate(input, fit, { inputs })`), added to every game by `new-game` and `update-runtime`. On a phone or tablet with only its touch screen, a game that doesn't play by touch shows a card in front of its screens until it has one of its inputs: a phone held upright is asked to turn sideways, then the player is asked to pair a controller and press any button (a keyboard or mouse lets it in too, for a game that lists them). It reads `window.pushplay.device.kind` where the launcher or the app gives it, and the browser's pointer and screen size elsewhere, so it never shows on a Deck, a PC or a TV. A tap on it in a phone's own browser goes full screen and locks the screen sideways.

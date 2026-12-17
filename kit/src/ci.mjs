@@ -5,11 +5,13 @@
 //                  those to the rolling release the launcher watches, using the `gh` CLI with the
 //                  workflow's token, and updates the index. The default branch publishes to
 //                  RELEASE_TAG (stable), `beta` to BETA_RELEASE_TAG, any other channel branch to
-//                  its own release (branchReleaseTag), each with its own index.
+//                  its own release (branchReleaseTag), each with its own index. Then it asks
+//                  PushPlay's API to read the release now (brand.json apiUrl).
 // With no STAGE both run in one go (local runs and tests).
 //
-// The release holds one index (INDEX_ASSET) plus, per game: <id>-web.zip (and a zip per native
-// platform), the art as <id>-cover.png, <id>-hero.png, <id>-banner.png and <id>-landscape.png,
+// The release holds one index (INDEX_ASSET) plus, per game: <id>-web-<hash>.zip (and a zip per
+// native platform; each build's zip has its own name, and old ones go after a while:
+// old-builds.mjs), the art as <id>-cover.png, <id>-hero.png, <id>-banner.png and <id>-landscape.png,
 // and <id>-screenshot.png (the controller pass's). A game with screenshots of its own adds
 // <id>-shot-1.jpg … <id>-shot-8.jpg (index keys shot-1 … shot-8, in order) and with a clip
 // <id>-clip.webm (key clip). A failed build keeps the game's last good build
@@ -27,7 +29,8 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { INDEX_ASSET, INDEX_INPUTS, KIT_VERSION, RELAY_URL, RELEASE_TAG, releaseTagFor, WORKFLOW_FILE } from './config.mjs'
+import { brand, INDEX_ASSET, INDEX_INPUTS, KIT_VERSION, RELAY_URL, RELEASE_TAG, releaseTagFor, WORKFLOW_FILE } from './config.mjs'
+import { KEEP_OLD_BUILDS_DAYS, oldBuilds } from './old-builds.mjs'
 import { categoryAdvice, channelBranches, distDir, layout, listGames, log, readManifest, ROOT, usesPhonePads, validateIndex, WORK_DIR } from './repo.mjs'
 import { whatsNewLine } from './whats-new.mjs'
 import { tvLines } from './tv-pass.mjs'
@@ -263,7 +266,41 @@ async function publish(results) {
   const problems = validateIndex(index)
   if (problems.length) throw new Error(`the index the kit produced is invalid (a kit bug, please report it):\n${problems.join('\n')}`)
   writeFileSync(indexPath, JSON.stringify(index, null, 2) + '\n')
-  if (!dryRun) gh('release', 'upload', releaseTag, '--clobber', indexPath)
+  if (dryRun) return
+  gh('release', 'upload', releaseTag, '--clobber', indexPath)
+  deleteOldBuilds(releaseTag, index)
+  await askForSync()
+}
+
+/** Build zips the index stopped listing a while ago (old-builds.mjs). A failure here only costs space. */
+function deleteOldBuilds(releaseTag, index) {
+  try {
+    const release = JSON.parse(gh('api', `repos/${repo}/releases/tags/${releaseTag}`))
+    // Every page of its files, one JSON object a line.
+    const lines = gh('api', '--paginate', `repos/${repo}/releases/${release.id}/assets?per_page=100`, '--jq', '.[] | {id, name, created_at, updated_at}')
+    const assets = lines.split('\n').filter(Boolean).map((line) => JSON.parse(line))
+    for (const asset of oldBuilds(assets, index)) {
+      gh('api', '-X', 'DELETE', `repos/${repo}/releases/assets/${asset.id}`)
+      log(`Deleted ${asset.name}, a build from over ${KEEP_OLD_BUILDS_DAYS} days ago`)
+    }
+  } catch (err) {
+    log(`Couldn't tidy old builds out of ${releaseTag} (${String(err.message).split('\n')[0]}); they stay for now`)
+  }
+}
+
+/**
+ * Ask PushPlay to read the release now instead of at its next check (every 10 minutes), so players
+ * get the build at once. It only reads what the workflow uploaded, so the call needs no secret.
+ */
+async function askForSync() {
+  if (!brand.apiUrl) return
+  const later = `${brand.name} picks the build up within 10 minutes`
+  try {
+    const res = await fetch(`${brand.apiUrl}/v1/repos/${repo}/sync`, { method: 'POST', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15_000) })
+    log(res.ok ? `Asked ${brand.name} to pick up the build now` : `${brand.name} answered ${res.status}; ${later}`)
+  } catch (err) {
+    log(`Couldn't reach ${brand.name} (${err.message}); ${later}`)
+  }
 }
 
 // --- Summary on the workflow run page ---

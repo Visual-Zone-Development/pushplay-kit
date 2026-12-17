@@ -316,6 +316,7 @@ What it does:
 - On every push, on any branch, it builds the games that changed and checks them. Running it by hand (`workflow_dispatch`) rebuilds every game.
 - On the default branch it publishes them to a release named `pushplay-latest`, where the launcher picks them up. A branch named `beta` publishes to `pushplay-beta`, and a branch one of your [channels](#other-versions-channels) names (`"branch": "next"`) to `pushplay-next`. Other branches only check.
 - `pushplay-latest` is a prerelease, so your repo's own "Latest" release is untouched.
+- Each build's zip gets its own name there (`<id>-web-<12 characters of its checksum>.zip`), so a new build never replaces a file a player is still downloading. A zip the newest builds no longer use is deleted 30 days after it was published. Once it has published, the workflow tells PushPlay, which offers the new build to players straight away.
 - For a game with `release` in its manifest, publishing one of your own releases is what triggers it: it takes that release's zips, checks them, renders the art and publishes them to `pushplay-latest`. Pushes only check the manifest.
 - The build itself is shared by every game repo, so there is nothing to keep up to date in yours.
 - Keep both permissions, whatever the game. The shared build asks for `id-token` for every game (it is how an online game proves which repo built it), and GitHub refuses to start a called workflow that asks for more than its caller grants.

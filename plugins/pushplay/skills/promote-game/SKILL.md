@@ -35,7 +35,7 @@ pushplay promote <id> --no-create --out ../<name>
 Create the empty repo with the connector (for example `create_repository`, public, no auto-init), give this session push access to it if your environment needs that (for example `add_repo` with push access), then `git -C ../<name> remote add origin https://github.com/<owner>/<name>.git && git -C ../<name> push -u origin main`. Then `git rm -r -q games/<id> && git commit -m "<Name>: moved to <owner>/<name>"` and push. Never push the game to any repo other than the one just created.
 
 ## 3. Verify
-- The new repo's build run goes green and its `pushplay-latest` release has `<id>-web.zip` (the first push builds everything).
+- The new repo's build run goes green and its `pushplay-latest` release has `<id>-web-<checksum>.zip` (the first push builds everything).
 - This workshop no longer has `games/<id>`, and that commit is pushed.
 
 ## 4. Hand back

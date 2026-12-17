@@ -1,6 +1,7 @@
 {
   "name": "PushPlay",
   "slug": "pushplay",
+  "apiUrl": "https://api.pushplay.gg",
   "manifestFiles": [
     "pushplay.json"
   ],
