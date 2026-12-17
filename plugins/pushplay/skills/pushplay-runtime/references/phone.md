@@ -236,6 +236,11 @@ the hand. The check notes (⚠) text under 32 px in the phone space for these ga
 failing them, because the same layout also plays on a handheld and a TV; grow the HUD and menus
 on a phone (`window.pushplay?.device?.kind === 'phone'`, or `fit.h` against `fit.w`) where it can.
 
+Many controllers paired to a phone can have A at the bottom or on the right under one name (an
+8BitDo in its Switch mode is a "Pro Controller" either way). `input.js` asks the player to press A
+the first time such a controller is used and remembers it; the settings screen's **Swap A/B and
+X/Y** row (pass `input` to `createSettingsScreen`) lets them change it later.
+
 ## Online games on phones
 
 The relay connection is a WebSocket, and phones suspend it the moment the app is hidden.

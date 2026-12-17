@@ -176,6 +176,115 @@ describe('input', async () => {
     off()
   })
 
+  it('asks which button is A on a controller that could have it either way, and remembers the answer', () => {
+    localStorage.clear()
+    let paused = 0
+    const off = input.onPause(() => paused++)
+    // An 8BitDo in its Switch mode: a "Pro Controller" whatever letters are printed on it.
+    const pro = (buttons) => ({ ...pad(buttons), id: 'Pro Controller' })
+    const card = () => document.querySelector('[role="dialog"]')
+    try {
+      // Its first press brings the card up, reaches the game as nothing and pauses it.
+      pads = [pro({ 9: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      expect(card().textContent).toMatch(/Press A on your controller/)
+      expect(input.held('start')).toBe(false)
+      expect(paused).toBe(1)
+      // Still held, a face button doesn't answer: the card waits for a fresh press.
+      pads = [pro({ 9: true, 1: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      pads = [pro({})]
+      input.update(1 / 60)
+      // Its A is the button it reports as 1 (Xbox letters, Nintendo order): from now on that is a.
+      pads = [pro({ 1: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      expect(card()).toBeNull()
+      expect(input.held('a')).toBe(false) // the answer itself never reaches the game
+      pads = [pro({})]
+      input.update(1 / 60)
+      pads = [pro({ 1: true, 2: true })]
+      input.update(1 / 60)
+      expect(input.pressed('a')).toBe(true)
+      expect(input.held('y')).toBe(true)
+      expect(input.pads[0].swapped).toBe(true)
+      expect(JSON.parse(localStorage.getItem(`${brand.slug}-pads-v1`))).toEqual({ 'Pro Controller': 'swap' })
+      // A controller whose name says where A is (an Xbox pad) is never asked.
+      pads = [{ ...pad({ 0: true }), id: 'Xbox Wireless Controller' }]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      expect(input.held('a')).toBe(true)
+    } finally {
+      off()
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
+  it('a Nintendo-lettered controller answers with the button it reports as 0, and a tap on the card skips it for now', () => {
+    localStorage.clear()
+    input.setFaceButtons('off')
+    input.setFaceButtons('auto') // back to Auto forgets what this session was told
+    const pro = (id, buttons) => ({ ...pad(buttons), id })
+    try {
+      pads = [pro('8BitDo SN30 Pro', { 3: true })]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', {})]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', { 0: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      pads = [pro('8BitDo SN30 Pro', {})]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', { 0: true })]
+      input.update(1 / 60)
+      expect(input.pressed('a')).toBe(true)
+      expect(input.pads[0].swapped).toBe(false)
+      // Another one: the player taps the card instead (no A to press). It is read as it reports, unremembered.
+      pads = [pro('Joy-Con (L/R)', { 5: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      document.querySelector('[role="dialog"]').dispatchEvent(new Event('pointerdown'))
+      expect(input.asking).toBe(false)
+      pads = [pro('Joy-Con (L/R)', { 0: true })]
+      input.update(1 / 60)
+      expect(input.held('a')).toBe(true)
+      expect(JSON.parse(localStorage.getItem(`${brand.slug}-pads-v1`))).toEqual({ '8BitDo SN30 Pro': 'keep' })
+    } finally {
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
+  it('setFaceButtons swaps A with B and X with Y on every controller, or on none, and never asks then', () => {
+    localStorage.clear()
+    try {
+      input.setFaceButtons('on')
+      expect(input.faceButtons).toBe('on')
+      pads = [pad({ 0: true, 2: true })]
+      input.update(1 / 60)
+      expect(input.held('b')).toBe(true)
+      expect(input.held('y')).toBe(true)
+      expect(input.held('a')).toBe(false)
+      // Start, the bumpers and the d-pad never move.
+      pads = [pad({ 9: true, 4: true, 12: true })]
+      input.update(1 / 60)
+      expect(['start', 'lb', 'up'].every((b) => input.held(b))).toBe(true)
+      input.setFaceButtons('off')
+      pads = [{ ...pad({ 1: true }), id: 'Pro Controller' }]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      expect(input.held('b')).toBe(true)
+      expect(() => input.setFaceButtons('sideways')).toThrow(/auto.*on.*off/)
+    } finally {
+      input.setFaceButtons('auto')
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
   it('inject adds an on-screen stick and buttons to the frame, with pressed and released', () => {
     let presses = 0
     const off = input.onAnyPress(() => presses++)
@@ -875,6 +984,27 @@ describe('settings screen', async () => {
     }
     const later = open()
     expect(later.screen.menu.display(later.row)).toBe('Medium')
+  })
+
+  it('with input, adds Swap A/B and X/Y (Auto, Off, On) to the controller rows, applies the saved choice and saves a new one', () => {
+    localStorage.clear()
+    const calls = []
+    const fakeIn = { setFaceButtons: (v) => calls.push(v) }
+    localStorage.setItem('demo-settings-v1', JSON.stringify({ faceButtons: 'on' }))
+    const settings = createSettings('demo')
+    const screen = createSettingsScreen({ settings, input: fakeIn })
+    expect(calls).toEqual(['on'])
+    const row = screen.menu.items.find((i) => i.id === 'faceButtons')
+    expect(row.label).toBe('Swap A/B and X/Y')
+    expect(row.options.map((o) => o.label)).toEqual(['Auto', 'Off', 'On'])
+    screen.menu.select('faceButtons')
+    screen.update(fakeInput([], { navX: -1 }))
+    expect(settings.data.faceButtons).toBe('off')
+    expect(calls).toEqual(['on', 'off'])
+    expect(screen.update(fakeInput(['b']))).toBe('back')
+    expect(JSON.parse(localStorage.getItem('demo-settings-v1')).faceButtons).toBe('off')
+    // Without input, the screen has no such row (a game with no controller support).
+    expect(createSettingsScreen({ settings }).menu.items.some((i) => i.id === 'faceButtons')).toBe(false)
   })
 
   it("a game's own item with the id quality takes the place of the Graphics row", () => {
