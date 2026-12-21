@@ -39,9 +39,16 @@ export const WORK = `let perMs = 0
  *            only looks at what the browser supports
  *   drawEvery  it asks for every animation frame but draws on one in this many, as a game capped
  *            at 30 does with 2 (Infinity: it asks for frames and never draws)
+ *   menu     it shows the check its menus (window.__game.titleMenu and pauseMenu, with the items
+ *            and the focused one, as createMenu has them) and the arrows move their focus. The
+ *            title is Play, then what `menu` lists of 'settings', 'credits' (both screens that B
+ *            leaves), 'versus' (a second way into play) and 'sound' (a toggle, which opens
+ *            nothing), then Quit to library, which crashes the game if it is ever chosen. The
+ *            pause menu is Resume and Settings. [] for a title of Play and Quit to library alone
+ *   settingsText, creditsText  the smallest text on those two screens (`text` when not given)
  * Esc and Start always pause it, so it also gets through the check's required passes.
  */
-export function fixtureGame({ enter = 'playing', first = 'title', silent = false, pauses = true, canvas = 'fill', hint = true, text = 24, work = 0, webgl = false, probe = false, drawEvery = 1 } = {}) {
+export function fixtureGame({ enter = 'playing', first = 'title', silent = false, pauses = true, canvas = 'fill', hint = true, text = 24, work = 0, webgl = false, probe = false, drawEvery = 1, menu = null, settingsText = text, creditsText = text } = {}) {
   return `<!doctype html><html><head><style>html,body{margin:0;height:100%;background:#101420;overflow:hidden}canvas{display:block;${canvas === 'fill' ? 'width:100vw;height:100vh' : 'width:600px;height:450px;margin:45px auto'}}</style></head><body><canvas id="c"></canvas><script>
   const c = document.getElementById('c')
   const api = window[${JSON.stringify(brand.slug)}]
@@ -61,13 +68,40 @@ export function fixtureGame({ enter = 'playing', first = 'title', silent = false
   const state = { screen: ${JSON.stringify(first)} }
   if (!${silent}) window.__game = { state }
   const ENTER = ${JSON.stringify(enter)}
+  const MENU = ${JSON.stringify(menu)}
+  const menuOf = (items) => {
+    let at = 0
+    return { items, get selected() { return items[at] }, move(by) { at = (at + by + items.length) % items.length }, first() { at = 0 } }
+  }
+  const ITEMS = { settings: { id: 'settings', label: 'Settings' }, credits: { id: 'credits', label: 'Credits' }, versus: { id: 'versus', label: 'Versus' }, sound: { id: 'sound', label: 'Sound', type: 'toggle', value: true } }
+  const titleMenu = menuOf([{ id: 'play', label: 'Play' }, ...(MENU ?? []).map((id) => ITEMS[id]), { id: 'quit-to-library', label: 'Quit to library' }])
+  const pauseMenu = menuOf([{ id: 'resume', label: 'Resume' }, ITEMS.settings])
+  if (MENU && !${silent}) Object.assign(window.__game, { titleMenu, pauseMenu, chosen: [] })
+  const play = () => { if (ENTER !== 'nothing') state.screen = ENTER }
+  const open = (to) => { state.from = state.screen; state.screen = to }
   addEventListener('keydown', (e) => {
+    if (e.repeat) return
     // Esc and Start pause, as the check's required passes ask of any game that says which screen it is on.
-    if (e.code === 'Escape' && state.screen === 'playing') state.screen = 'paused'
+    if (e.code === 'Escape' && state.screen === 'playing') { pauseMenu.first(); state.screen = 'paused'; return }
+    if (MENU) {
+      const shown = state.screen === 'title' ? titleMenu : state.screen === 'paused' ? pauseMenu : null
+      if (shown && e.code === 'ArrowDown') shown.move(1)
+      if (shown && e.code === 'ArrowUp') shown.move(-1)
+      // B (Backspace) and the menu button (Escape) leave a screen the title or the pause menu opened.
+      if ((e.code === 'Backspace' || e.code === 'Escape') && (state.screen === 'settings' || state.screen === 'credits')) state.screen = state.from
+      if (e.code !== 'Enter' || !shown) return
+      const id = shown.selected.id
+      window.__game.chosen.push(id)
+      if (id === 'quit-to-library') throw new Error('Quit to library was chosen')
+      if (id === 'play' || id === 'versus') play()
+      if (id === 'resume') state.screen = 'playing'
+      if (id === 'settings' || id === 'credits') open(id)
+      return
+    }
     if (e.code !== 'Enter' || state.screen !== 'title') return
-    if (ENTER !== 'nothing') state.screen = ENTER
+    play()
   })
-  if (${pauses}) api?.onPause?.(() => { if (state.screen === 'playing') state.screen = 'paused' })
+  if (${pauses}) api?.onPause?.(() => { if (state.screen === 'playing') { pauseMenu.first(); state.screen = 'paused' } })
   ${WORK}
   let was = false
   let count = 0
@@ -95,7 +129,7 @@ export function fixtureGame({ enter = 'playing', first = 'title', silent = false
     x.fillStyle = '#eef0f5'
     x.font = '600 48px sans-serif'
     x.fillText(state.screen, 80, 120)
-    x.font = '500 ${text}px sans-serif'
+    x.font = '500 ' + (state.screen === 'settings' ? ${settingsText} : state.screen === 'credits' ? ${creditsText} : ${text}) + 'px sans-serif'
     x.fillText('small print', 80, 200)
     requestAnimationFrame(frame)
   }

@@ -12,7 +12,7 @@ import { brand, RUNTIME_HEADER, TV_CPU_THROTTLE, TV_MIN_TEXT_PX, TV_PLAY_MS, TV_
 import { launchBrowser } from './pipeline.mjs'
 import { usesMotion, validateIndex } from './repo.mjs'
 import { serve } from './server.mjs'
-import { frameStats, hintRuntime, slowSession, tvCheck, tvLines, tvPassOf, tvSkipped } from './tv-pass.mjs'
+import { frameStats, hintRuntime, slowSession, smallTextReason, tvCheck, tvLines, tvPassOf, tvSkipped } from './tv-pass.mjs'
 import { fixtureGame } from './tv-pass.test-helper.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'kit-tv-'))
@@ -264,6 +264,57 @@ describe('the TV pass, played', () => {
     expect(tiny.result).toBe('fail')
     expect(why(tiny)).toMatch(/text is drawn too small to read from a sofa: 11px \(font "500 11px sans-serif", e\.g\. "small print"\)/)
     expect(why(await run('small-text', { text: TV_MIN_TEXT_PX }))).toBe('')
+  }, 60_000)
+
+  it('3: fails a game whose only small text is on its Settings screen, naming the screen, and still gets it into play', async () => {
+    const tv = await run('small-settings', { menu: ['settings'], settingsText: 12 })
+    expect(tv.result).toBe('fail')
+    expect(tv.reasons).toHaveLength(1)
+    expect(why(tv)).toMatch(/text is drawn too small to read from a sofa: 12px \(font "500 12px sans-serif", e\.g\. "small print"\) on the "settings" screen\./)
+    // The tour left the title as it found it: OK still started play, and the frames are of play.
+    expect(tv.frames.on).toBe('playing')
+    // The same game with Settings at the floor earns the label.
+    const fine = await run('fine-settings', { menu: ['settings'], settingsText: TV_MIN_TEXT_PX })
+    expect(fine.reasons).toEqual([])
+  }, 60_000)
+
+  it('3: opens every item of the title menu, each named with its own small text, but never Quit to library or a value item', async () => {
+    const tv = await run('small-everywhere', { menu: ['sound', 'settings', 'credits'], settingsText: 12, creditsText: 10 })
+    // Choosing Quit to library crashes this fixture, which would be a reason of its own.
+    expect(tv.reasons).toHaveLength(1)
+    expect(why(tv)).toMatch(/12px \(font "500 12px sans-serif", e\.g\. "small print"\) on the "settings" screen; 10px \(font "500 10px sans-serif", e\.g\. "small print"\) on the "credits" screen\./)
+    expect(tv.frames.on).toBe('playing')
+  }, 60_000)
+
+  it('3: measures Settings from the pause menu when the title menu has none', async () => {
+    const tv = await run('settings-in-pause', { menu: [], settingsText: 12 })
+    expect(tv.reasons).toHaveLength(1)
+    expect(why(tv)).toMatch(/12px \(font "500 12px sans-serif", e\.g\. "small print"\) on the "settings" screen\./)
+  }, 60_000)
+
+  it('3: a title item that starts play too is looked at, and the game is opened again so the first item still starts it', async () => {
+    const tv = await run('two-ways-in', { menu: ['versus', 'settings'], settingsText: 12 })
+    expect(tv.reasons).toHaveLength(1)
+    expect(why(tv)).toMatch(/on the "settings" screen\./)
+    expect(tv.frames.on).toBe('playing')
+  }, 60_000)
+
+  it('3: text that is small on every screen is listed once, with the screens it was seen on', async () => {
+    const tv = await run('small-all-over', { menu: ['settings'], text: 11 })
+    expect(why(tv)).toMatch(/11px \(font "500 11px sans-serif", e\.g\. "small print"\) on the "title", "settings", "playing" and "paused" screens\./)
+    expect(smallTextReason([{ font: '11px serif', game: 11, samples: ['a'], screens: [] }])).toMatch(/11px \(font "11px serif", e\.g\. "a"\)\. Keep every fillText/)
+  }, 60_000)
+
+  it('3: visiting the title menu adds no more than a few seconds to the pass', async () => {
+    const timed = async (name, game) => {
+      const started = Date.now()
+      const tv = await run(name, game)
+      expect(tv.reasons).toEqual([])
+      return Date.now() - started
+    }
+    const plain = await timed('untoured', {})
+    const toured = await timed('toured', { menu: ['settings', 'credits'] })
+    expect(toured - plain).toBeLessThan(3000)
   }, 60_000)
 
   it(`4: fails a game whose runtime files are from before kit v${TV_RUNTIME_KIT}, saying to run update-runtime`, async () => {

@@ -51,6 +51,13 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v60: the TV pass measures text on every screen the title menu opens
+
+- The TV pass's text check (*reads from the sofa*, no `fillText` under 15 px) now opens each item of the title menu in turn with the remote (arrows, then Enter), and Settings from the pause menu when the title has none. It never chooses Quit to library or a value item, and the focused item, which starts play, stays last. B, then Esc, must come back to the title; from a screen neither leaves, the game is opened again.
+- The reason names the screen (`state.screen`) the small text was on.
+- It reads `window.__game.titleMenu` and `pauseMenu` (`items` and `selected`, as `createMenu` has them). A game that doesn't show them is measured on the title, in play and when paused, as before.
+- Games: no runtime file changed. A game with small text on Settings or another menu screen stops earning the TV label on its next build, and is told where.
+
 ## v60: HTML art draws its canvas again once the fonts are in
 
 - The build's art render and `art-shots` send an HTML or SVG art page an `art:ready` event on `window`, and a `resize`, once its fonts have loaded, then wait two frames before the picture. A page that draws canvas text at load and again on either event gets it in the bundled font it named; before, it was drawn in a fallback font and nothing said so.
