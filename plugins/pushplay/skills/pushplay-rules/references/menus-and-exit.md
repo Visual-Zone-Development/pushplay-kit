@@ -44,6 +44,7 @@ An ejected template, or menus drawn from scratch, keep these whatever they look 
 
 - Every menu is a `menu.js` menu, placed with `menu.place({ x, y, width, look })` or drawn where `menu.rect(i)` says, so every input works and the check finds the items. Draw from `menu.items`, `menu.selected` and `menu.hovered`.
 - `window.__game` keeps `state`, `titleMenu`, `pauseMenu` and `pauseButton` (see *Flow*).
+- Settings wears the same look: `createSettingsScreen({ settings, audio, extra, look })` puts every setting on a menu placed and drawn by `look` (`screen.menu`, with `screen.sections` for headings), and still applies and saves each change. Never rebuild the settings by hand.
 - The pause menu keeps Resume (id `resume`), Restart (if the game has one), Settings and Quit to title, in that order.
 - Text at least 15 px (32 in a phone game; menus read best from 24 px up) through `ui.px()` / `ui.font()`, so the Text size setting applies; everything inside `fit.safe`.
 - Focus never moves or resizes an item, and an accent edge is a straight line on a square shape: a rounded item shows focus with a ring or a fill.
@@ -72,6 +73,6 @@ So:
 ## Flow
 
 - Screens: `title` → `playing` ↔ `paused` → `gameover`, plus `settings` (and `lobby` between `title` and `playing` in an online or party game). Keep the current one in `state.screen` with exactly those names, and expose `window.__game = { state, TUNING }` (the check presses Start and expects `'paused'`).
-- The check's touch pass taps the title menu through `window.__game.titleMenu` (the starter exposes it), so keep that getter if you move the title menu.
+- The check's touch pass taps the title menu through `window.__game.titleMenu` (the starter exposes it), so keep that getter if you move the title menu. The TV pass opens each of its items in turn to measure the text on every screen (see [verification.md](verification.md)), so a screen the title menu opens must go back to the title on B.
 - The title screen is the first thing drawn, and its menu is how the game starts. Game over shows score, best and retries in one press.
 - Restart (from pause or game over) resets everything the run touched: timers, particles, audio loops, RNG seed if seeded.

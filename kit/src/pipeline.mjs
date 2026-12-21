@@ -4,7 +4,7 @@ import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, open
 import { basename, join, relative } from 'node:path'
 import { chromium } from 'playwright'
 import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
-import { fontFaces, fontProblems, FONTSOURCE, missingFonts } from './art/fonts.mjs'
+import { fontFaces, fontProblems, FONTSOURCE, missingFonts, redrawAfterFonts } from './art/fonts.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { buildZipName, isBuildZipOf } from './old-builds.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
@@ -1535,6 +1535,7 @@ export async function renderArt(browser, server, manifest, kind, target, { error
           root.setAttribute('viewBox', `${x + (w - cw) * 0.5} ${y + (h - ch) * 0.3} ${cw} ${ch}`)
         }
       }, { css: fontFaces(server.url), size })
+      await redrawAfterFonts(page)
       problems = fontProblems(source, await missingFonts(page), DOCS_URL)
     } else if (source) {
       await page.setContent(

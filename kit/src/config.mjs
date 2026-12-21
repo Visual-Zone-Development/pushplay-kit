@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 59
+export const KIT_VERSION = 60
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -260,3 +260,12 @@ export const ART_FONTS = {
  * phonePads and motion).
  */
 export const INDEX_INPUTS = ['gamepad', 'keyboard', 'mouse', 'touch']
+/**
+ * The screens the text is measured on: the pass opens each item of the title menu in turn with the
+ * remote (and Settings from the pause menu, when the title has none). At most TV_TOUR_ITEMS of
+ * them, in at most TV_TOUR_MS, each looked at for TV_LOOK_MS: a few frames, not TV_SETTLE_MS, so
+ * the tour adds a second or so to a build, not a minute.
+ */
+export const TV_TOUR_ITEMS = 8
+export const TV_TOUR_MS = 8000
+export const TV_LOOK_MS = 150

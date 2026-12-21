@@ -1020,6 +1020,106 @@ describe('settings screen', async () => {
     screen.update(fakeInput(['a']))
     expect(settings.data.quality).toBe('low')
   })
+
+  describe("a look of the game's own", () => {
+    const EXTRA = () => [
+      { id: 'hard', label: 'Hard mode', type: 'toggle', value: false },
+      { id: 'credits', label: 'Credits', section: 'About' }
+    ]
+    /** A trivial look: two columns of tiles, drawn by the game. */
+    const tiles = () => {
+      const drawn = []
+      return {
+        drawn,
+        look: {
+          rect: (i, box) => ({ x: box.x + (i % 2) * 320, y: box.y + Math.floor(i / 2) * 90, w: 300, h: 80 }),
+          draw: (ctx, d) => drawn.push(d)
+        }
+      }
+    }
+    /** Open Settings (built-in look, or the game's), counting what each change does. */
+    const open = (look) => {
+      localStorage.clear()
+      const settings = createSettings('demo')
+      const volumes = []
+      let saves = 0
+      const save = settings.save
+      settings.save = () => {
+        saves++
+        return save.call(settings)
+      }
+      const audio = { setVolume: (bus, v) => volumes.push([bus, v]), tone: () => {} }
+      const screen = createSettingsScreen({ settings, audio, extra: EXTRA(), look })
+      return { settings, screen, volumes, saves: () => saves }
+    }
+    /** The same presses on every setting, picked by id, then the extra action and Back. */
+    const playThrough = ({ screen }) => {
+      const results = []
+      for (const id of ['master', 'music', 'sfx', 'reducedShake', 'textScale', 'quality', 'hard']) {
+        screen.menu.select(id)
+        expect(screen.menu.selected.id).toBe(id)
+        results.push(screen.update(fakeInput([], { navX: -1 })))
+        results.push(screen.update(fakeInput([], { navX: -1 })))
+        results.push(screen.update(fakeInput(['a'])))
+      }
+      screen.menu.select('credits')
+      results.push(screen.update(fakeInput(['a'])))
+      results.push(screen.update(fakeInput(['b'])))
+      return results
+    }
+
+    it('saves and applies every setting exactly as the built-in look does', () => {
+      const untouched = { ...open().settings.data, hard: false }
+      const builtIn = open()
+      const builtInResults = playThrough(builtIn)
+      const stored = localStorage.getItem('demo-settings-v1')
+      const own = open(tiles().look)
+      const ownResults = playThrough(own)
+
+      expect(ownResults).toEqual(builtInResults)
+      expect(ownResults.slice(-2)).toEqual(['credits', 'back'])
+      expect(own.settings.data).toEqual(builtIn.settings.data)
+      expect(own.volumes).toEqual(builtIn.volumes)
+      expect(own.volumes.length).toBeGreaterThan(0)
+      expect(own.saves()).toBe(builtIn.saves())
+      expect(own.saves()).toBe(1)
+      expect(localStorage.getItem('demo-settings-v1')).toBe(stored)
+      // Something did change on every row, so the comparison isn't of two untouched screens.
+      for (const id of ['master', 'music', 'sfx', 'reducedShake', 'textScale', 'quality', 'hard']) expect(own.settings.data[id], id).not.toEqual(untouched[id])
+      expect(own.volumes.map(([bus]) => bus)).toEqual(['master', 'master', 'music', 'music', 'sfx', 'sfx'])
+    })
+
+    it('puts every row where the look says, and takes clicks there', () => {
+      const { look } = tiles()
+      const { screen, settings } = open(look)
+      const i = screen.menu.items.findIndex((it) => it.id === 'reducedShake')
+      expect(screen.menu.rect(i)).toEqual(look.rect(i, { x: 640, y: 190 }))
+      const r = screen.menu.rect(i)
+      screen.update(fakeInput([], { mode: 'mouse', pointer: { active: true, x: r.x + r.w - 10, y: r.y + 10, pressed: true, released: true } }))
+      expect(settings.data.reducedShake).toBe(true)
+      screen.place({ x: 100, y: 50 })
+      expect(screen.menu.rect(0)).toEqual({ x: 100, y: 50, w: 300, h: 80 })
+    })
+
+    it('hands the look the rows in sections, the game’s own first and Back last, and draws through it', () => {
+      const { look, drawn } = tiles()
+      const { screen } = open(look)
+      expect(screen.sections.map((s) => [s.name, s.items.map((it) => it.id)])).toEqual([
+        ['Game', ['hard']],
+        ['About', ['credits']],
+        ['Sound', ['master', 'music', 'sfx']],
+        ['Display', ['textScale', 'quality']],
+        ['Accessibility', ['reducedShake']]
+      ])
+      expect(screen.menu.items.map((it) => it.id)).toEqual(['hard', 'credits', 'master', 'music', 'sfx', 'textScale', 'quality', 'reducedShake', 'back'])
+      expect(screen.menu.items.find((it) => it.id === 'music')).toMatchObject({ section: 'Sound', description: 'The music, under the sound effects.' })
+      const ui = { scale: 1, minText: 0 }
+      screen.draw({}, { ui })
+      expect(drawn).toHaveLength(1)
+      expect(drawn[0].menu).toBe(screen.menu)
+      expect(drawn[0].ui).toBe(ui)
+    })
+  })
 })
 
 describe('touch controls', async () => {

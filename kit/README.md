@@ -51,6 +51,25 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v60: the TV pass measures text on every screen the title menu opens
+
+- The TV pass's text check (*reads from the sofa*, no `fillText` under 15 px) now opens each item of the title menu in turn with the remote (arrows, then Enter), and Settings from the pause menu when the title has none. It never chooses Quit to library or a value item, and the focused item, which starts play, stays last. B, then Esc, must come back to the title; from a screen neither leaves, the game is opened again.
+- The reason names the screen (`state.screen`) the small text was on.
+- It reads `window.__game.titleMenu` and `pauseMenu` (`items` and `selected`, as `createMenu` has them). A game that doesn't show them is measured on the title, in play and when paused, as before.
+- Games: no runtime file changed. A game with small text on Settings or another menu screen stops earning the TV label on its next build, and is told where.
+
+## v60: HTML art draws its canvas again once the fonts are in
+
+- The build's art render and `art-shots` send an HTML or SVG art page an `art:ready` event on `window`, and a `resize`, once its fonts have loaded, then wait two frames before the picture. A page that draws canvas text at load and again on either event gets it in the bundled font it named; before, it was drawn in a fallback font and nothing said so.
+- A page that draws its canvas once and listens for neither is drawn as before. `docs/pushplay-build.md` (*What the check does*) says what a page should do.
+- Games: nothing to update. The next build of a game whose art already redraws on `resize` may show its canvas text in the right font for the first time.
+
+## v60: a settings screen in the game's own look
+
+- `settings.js`: `createSettingsScreen` takes a `look`, the same shape `menu.place({ look })` takes. The settings then sit on one `menu.js` menu that the look places and draws (`screen.menu`), in section order with Back last; each row carries its `section` and `description`, and `screen.sections` lists them as `[{ name, items }]` for headings. Everything a change does is unchanged: the steps and words of each setting, `audio.setVolume`, and `settings.save()` on leaving. A runtime test drives every setting through the built-in look and through a look of its own and compares the values, the volume calls and the saves.
+- Without `look`, the classic and console screens are as they were.
+- Games: a game with menus of its own (ejected, or drawn from scratch) that rebuilt Settings by hand over `settings.data` can pass its look instead.
+
 ## v57: each build's zip has its own name
 
 - A build's zip is `<id>-<platform>-<first 12 characters of its sha256>.zip` in the rolling release and the index (`old-builds.mjs`), instead of `<id>-<platform>.zip` overwritten by every build. The launchers and Studio read the name from the index, so nothing else changes for them. Before, a launcher that hadn't heard of a new build yet downloaded it from the old link against the old build's size and checksum, and refused it ("Download is larger than 27 MB" for a growing Livefire beta). A beta promoted in Studio pointed at the beta's file in the same way, so the next beta push changed it.
