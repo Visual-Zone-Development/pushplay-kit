@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { chromium } from 'playwright'
-import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, SHOT_SHAPE_SLACK, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { fontFaces, fontProblems, FONTSOURCE, missingFonts } from './art/fonts.mjs'
 import { startLocalRelay } from './local-relay.mjs'
+import { buildZipName, isBuildZipOf } from './old-builds.mjs'
 import { PLATFORMS, releaseFolder } from './release-files.mjs'
 import { buildMode, display, distDir, GameError, ignored, ignorePatterns, inside, npmSpawn, outDir, quote, readManifest, ROOT, usesMotion, usesPhonePads, validateManifest, WORK_DIR } from './repo.mjs'
 import { serve } from './server.mjs'
@@ -86,6 +87,8 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
     warnings.push('no headless browser, so the play passes (controller, keyboard, mouse, touch, phone), the art and the screenshot were skipped. Run `' + CMD + ' setup` (or set KIT_BROWSER to a Chrome/Chromium executable) to run them; GitHub Actions runs them on push')
     return { id, manifest: shippedFor(webEntry ? { web: webEntry } : Object.fromEntries(Object.entries(natives).map(([p, n]) => [p, n.entry]))), out, files: {}, warnings, share, platforms, skipped: true, tv: tvSkipped('no headless browser'), phonePads: false, motion: false }
   }
+  // Give the starter the same game identity in checks and in the packaged build.
+  if (webEntry) writeFileSync(join(out, MANIFEST_FILE), JSON.stringify(shippedFor({ web: webEntry })))
   const net = webEntry && manifest.online ? netLibrary(game.dir) : null
   if (net) warnings.push(...net.warnings)
   const phonePads = Boolean(webEntry && !manifest.party && usesPhonePads(game.dir))
@@ -254,6 +257,57 @@ function copyGameFiles(from, to, patterns = [], rel = '', skip = new Set()) {
   }
 }
 
+/**
+ * Runs in the page (addInitScript): records every fillText drawn smaller than `min` game units of a
+ * 720-wide (short side) space in window.__kitSmallText, for the phone passes.
+ */
+function smallTextProbe(min) {
+  // Every fillText, with its size in game units of a 720-wide (short side) space: font px ×
+  // the context's scale → canvas px, then relative to the canvas' short side.
+  const small = (window.__kitSmallText = new Map())
+  const proto = CanvasRenderingContext2D.prototype
+  const original = proto.fillText
+  proto.fillText = function (text, ...rest) {
+    try {
+      const px = parseFloat(String(this.font).match(/(\d+(?:\.\d+)?)px/)?.[1] ?? '0')
+      const m = this.getTransform()
+      const scale = Math.hypot(m.a, m.b) || 1
+      const short = Math.min(this.canvas.width, this.canvas.height) || 1
+      const game = (px * scale * 720) / short
+      const s = String(text).trim()
+      if (px > 0 && s && game < min) {
+        const key = this.font
+        const seen = small.get(key)
+        if (!seen) small.set(key, { font: this.font, game, samples: [s.slice(0, 40)] })
+        else if (seen.samples.length < 3 && !seen.samples.includes(s.slice(0, 40))) seen.samples.push(s.slice(0, 40))
+      }
+    } catch {
+      /* measuring only */
+    }
+    return original.call(this, text, ...rest)
+  }
+}
+
+/** The phone passes' line about text drawn too small (smallTextProbe), or '' when there is none. */
+async function smallText(page) {
+  const small = await page.evaluate(() => [...window.__kitSmallText.values()]).catch(() => [])
+  if (!small.length) return ''
+  const list = small
+    .slice(0, 5)
+    .map((t) => `${Math.round(t.game)}px (font "${t.font}", e.g. ${t.samples.map((x) => `"${x}"`).join(', ')})`)
+    .join('; ')
+  return `on a phone, text is drawn too small to read: ${list}${small.length > 5 ? ` and ${small.length - 5} more` : ''}. Phone games keep every fillText at ${PHONE_MIN_TEXT_PX}px or more, measured in game units of a 720-wide space (settings.data.textScale applies on top). Prompts: drawPrompts(…, { size: 44 }); menus: menu.draw(ctx, '600 40px system-ui')`
+}
+
+/**
+ * A phone game played with a controller paired to the phone: "phone" in the manifest, "gamepad" and
+ * no "touch" in "inputs". The phone pass then plays it with a controller (device-gate.js asks for one).
+ */
+export function phoneByController(manifest) {
+  const inputs = manifest?.inputs
+  return Boolean(manifest?.phone) && Array.isArray(inputs) && inputs.includes('gamepad') && !inputs.includes('touch')
+}
+
 /** True when the game is built on the kit's runtime modules (it has one, with the runtime header). */
 export function usesKitRuntime(game) {
   for (const dir of [game.dir, join(game.dir, 'src')]) {
@@ -360,7 +414,9 @@ function sourceChecks(game, manifest, { kit = true, scan = true } = {}) {
   if (manifest.inputs && !manifest.inputs.includes('gamepad') && !manifest.inputs.includes('phones') && !manifest.party && !usesPhonePads(game.dir)) {
     warnings.push('"inputs" leaves out "gamepad": add a controller if the game can be played with one (most players on a TV or a handheld have one)')
   }
-  if (manifest.phone) {
+  if (manifest.phone && phoneByController(manifest)) {
+    if (!/from\s+['"][^'"]*\/device-gate\.js['"]/.test(all)) warnings.push('a phone game played with a controller ("phone" without "touch" in "inputs") should stand createDeviceGate from device-gate.js in front of its screens: on a phone with no controller it asks the player to pair one (and to turn the phone sideways) instead of showing menus that touch can\'t play')
+  } else if (manifest.phone) {
     if (!/from\s+['"][^'"]*\/touch\.js['"]/.test(all)) warnings.push('a phone game is played with thumbs: import createTouchControls from touch.js (a floating stick and buttons that feed input.x/y and input.held) unless the game is tap-only by design')
     if (!/\.safe\b/.test(all)) warnings.push('nothing reads fit.safe: on a phone the notch and the home bar cover part of the canvas. Keep the HUD and buttons inside fit.safe ({ top, right, bottom, left } in game units)')
   }
@@ -893,7 +949,7 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
   // --- Pass 5: phone games. Touch only on a phone (390×844 or 844×390 at 3×): tap the title menu, the
   // screen locking (visibilitychange) must pause, the on-screen pause button must pause, and no text may be
   // drawn smaller than PHONE_MIN_TEXT_PX game units of a 720-wide space.
-  if (manifest.phone) {
+  if (manifest.phone && !phoneByController(manifest)) {
     const orientations = manifest.phone.orientation === 'any' ? ['portrait', 'landscape'] : [manifest.phone.orientation]
     for (const orientation of orientations) {
       const { deviceScaleFactor, ...viewport } = VIEWPORT_PHONE[orientation]
@@ -902,32 +958,7 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
       await offline(context)
       const page = await context.newPage()
       try {
-        await page.addInitScript((min) => {
-          // Every fillText, with its size in game units of a 720-wide (short side) space: font px ×
-          // the context's scale → canvas px, then relative to the canvas' short side.
-          const small = (window.__kitSmallText = new Map())
-          const proto = CanvasRenderingContext2D.prototype
-          const original = proto.fillText
-          proto.fillText = function (text, ...rest) {
-            try {
-              const px = parseFloat(String(this.font).match(/(\d+(?:\.\d+)?)px/)?.[1] ?? '0')
-              const m = this.getTransform()
-              const scale = Math.hypot(m.a, m.b) || 1
-              const short = Math.min(this.canvas.width, this.canvas.height) || 1
-              const game = (px * scale * 720) / short
-              const s = String(text).trim()
-              if (px > 0 && s && game < min) {
-                const key = this.font
-                const seen = small.get(key)
-                if (!seen) small.set(key, { font: this.font, game, samples: [s.slice(0, 40)] })
-                else if (seen.samples.length < 3 && !seen.samples.includes(s.slice(0, 40))) seen.samples.push(s.slice(0, 40))
-              }
-            } catch {
-              /* measuring only */
-            }
-            return original.call(this, text, ...rest)
-          }
-        }, PHONE_MIN_TEXT_PX)
+        await page.addInitScript(smallTextProbe, PHONE_MIN_TEXT_PX)
         watch(page)
         await open(page, label)
         await drawn(page)
@@ -980,16 +1011,113 @@ async function playCheck(browser, server, out, entry, manifest, { kit = true, hi
         const shot = await capture(page, label, 30_000)
         if (shot) writeFileSync(join(out, ART_DIR, `screenshot-phone-${orientation}.png`), shot)
         if (shot && (await looksBlank(page, shot))) errors.push(`on a ${orientation} phone the screen is one flat color. Use fitCanvas from fit.js with the ${orientation} space (${orientation === 'portrait' ? 'w: 720, h: 1280' : 'w: 1280, h: 720'})`)
-        const small = await page.evaluate(() => [...window.__kitSmallText.values()]).catch(() => [])
-        if (small.length) {
-          const list = small
-            .slice(0, 5)
-            .map((t) => `${Math.round(t.game)}px (font "${t.font}", e.g. ${t.samples.map((x) => `"${x}"`).join(', ')})`)
-            .join('; ')
-          errors.push(
-            `on a phone, text is drawn too small to read: ${list}${small.length > 5 ? ` and ${small.length - 5} more` : ''}. Phone games keep every fillText at ${PHONE_MIN_TEXT_PX}px or more, measured in game units of a 720-wide space (settings.data.textScale applies on top). Prompts: drawPrompts(…, { size: 44 }); menus: menu.draw(ctx, '600 40px system-ui')`
-          )
+        const small = await smallText(page)
+        if (small) errors.push(small)
+      } finally {
+        await context.close()
+      }
+    }
+  }
+
+  // --- Pass 5b: phone games played with a controller ("phone", "gamepad" and no "touch" in inputs).
+  // A phone (390×844 or 844×390 at 3×), first with no controller: a tap must not start play (touch
+  // can't play it; device-gate.js asks for a controller). Then a controller is paired: A on the title
+  // must start play, the screen locking must pause, and Start must pause. Text below PHONE_MIN_TEXT_PX
+  // is a note here, not a failure: the game is laid out for a controller's screens too.
+  if (phoneByController(manifest)) {
+    const orientations = manifest.phone.orientation === 'any' ? ['portrait', 'landscape'] : [manifest.phone.orientation]
+    const lobbyFirst = Boolean(manifest.online || manifest.party)
+    for (const orientation of orientations) {
+      const { deviceScaleFactor, ...viewport } = VIEWPORT_PHONE[orientation]
+      const label = ` (phone pass with a controller, ${orientation} ${viewport.width}×${viewport.height} @${deviceScaleFactor}x)`
+      const context = await browser.newContext({ viewport, deviceScaleFactor, hasTouch: true, isMobile: true })
+      await offline(context)
+      const page = await context.newPage()
+      try {
+        await page.addInitScript(smallTextProbe, PHONE_MIN_TEXT_PX)
+        await page.addInitScript(() => {
+          // No controller until the check pairs one (kit.paired); then A and Start as the check presses them.
+          const kit = (window.__kitPhonePad = { paired: false, a: false, start: false })
+          const button = (pressed) => ({ pressed, touched: pressed, value: pressed ? 1 : 0 })
+          const pad = () => ({
+            id: 'Headless check gamepad (STANDARD GAMEPAD)',
+            index: 0,
+            connected: true,
+            mapping: 'standard',
+            timestamp: performance.now(),
+            axes: [0, 0, 0, 0],
+            buttons: Array.from({ length: 17 }, (_, i) => button((i === 0 && kit.a) || (i === 9 && kit.start))),
+            vibrationActuator: null
+          })
+          Object.defineProperty(Navigator.prototype, 'getGamepads', { value: () => (kit.paired ? [pad(), null, null, null] : [null, null, null, null]) })
+        })
+        watch(page)
+        const frames = () => page.evaluate(() => window.__kitFrames).catch(() => 0)
+        const waitFrames = async (n) => {
+          const target = (await frames()) + n
+          await page.waitForFunction((t) => window.__kitFrames >= t, target, { timeout: 5000 }).catch(() => {})
         }
+        /** Hold a pad button for three of the game's frames, then release it for three. */
+        const press = async (button) => {
+          await page.evaluate((b) => (window.__kitPhonePad[b] = true), button)
+          await waitFrames(3)
+          await page.evaluate((b) => (window.__kitPhonePad[b] = false), button)
+          await waitFrames(3)
+        }
+        await open(page, label)
+        await drawn(page)
+        const state = await screen(page)
+        // No controller yet: a tap on the title's first item must not start play.
+        const spot = await titleSpot(page)
+        await page.touchscreen.tap(spot.x, spot.y)
+        await page.waitForTimeout(500)
+        const tapped = await screen(page)
+        if (state !== null && tapped === 'playing') {
+          warnings.push(`on a phone with no controller, a tap started play${label}, but "inputs" leaves out "touch", so nothing on the screen can play it. Stand createDeviceGate from device-gate.js in front of the game's screens: it asks the player to pair a controller`)
+        }
+        // Pair a controller and press A until the title is left.
+        await page.evaluate(() => (window.__kitPhonePad.paired = true))
+        await waitFrames(3)
+        for (let i = 0; i < 4; i++) {
+          await press('a')
+          const now = await screen(page)
+          if (now === 'playing' || (lobbyFirst && now === 'lobby')) break
+        }
+        const after = await screen(page)
+        if (state !== null && after !== 'playing' && !(lobbyFirst && after === 'lobby')) {
+          errors.push(`on a phone with a controller paired, pressing A on the title didn't start the game${label}: state.screen is "${after}", not "playing"${lobbyFirst ? ' (or "lobby")' : ''}. Let the controller in once it is paired (device-gate.js stands down by itself) and make the title menu's first item start play`)
+        } else if (after === 'playing') {
+          // The screen locks / the app goes to the background: input.onPause must pause the game.
+          await page.evaluate(() => {
+            Object.defineProperty(document, 'hidden', { get: () => true, configurable: true })
+            Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true })
+            document.dispatchEvent(new Event('visibilitychange'))
+          })
+          await acted(page, 'paused')
+          const hidden = await screen(page)
+          if (hidden !== 'paused') errors.push(`on a phone, the screen locking (visibilitychange → hidden) didn't pause${label}: state.screen is "${hidden}", not "paused". Pause in input.onPause(cb) (the runtime fires it) and save there`)
+          await page.evaluate(() => {
+            Object.defineProperty(document, 'hidden', { get: () => false, configurable: true })
+            Object.defineProperty(document, 'visibilityState', { get: () => 'visible', configurable: true })
+            document.dispatchEvent(new Event('visibilitychange'))
+          })
+          // Back to play (the pause menu's first item resumes), then Start must pause.
+          if (hidden === 'paused') {
+            await press('a')
+            await acted(page, 'playing')
+          }
+          if ((await screen(page)) === 'playing') {
+            await press('start')
+            await acted(page, 'paused')
+            const paused = await screen(page)
+            if (paused !== 'paused') errors.push(`on a phone with a controller, pressing Start during play didn't pause${label}: state.screen is "${paused}", not "paused". Open the pause menu on input.pressed('menu')`)
+          }
+        }
+        const shot = await capture(page, label, 30_000)
+        if (shot) writeFileSync(join(out, ART_DIR, `screenshot-phone-${orientation}.png`), shot)
+        if (shot && (await looksBlank(page, shot))) errors.push(`on a ${orientation} phone the screen is one flat color${label}. Use fitCanvas from fit.js with fill: true`)
+        const small = await smallText(page)
+        if (small) warnings.push(`${small}. Played with a controller the phone is held further away, if anything: make the HUD and menus larger on a phone (fit.w and fit.h say how big the space has grown)`)
       } finally {
         await context.close()
       }
@@ -1427,47 +1555,34 @@ export async function renderArt(browser, server, manifest, kind, target, { error
   return problems
 }
 
-/**
- * Render one of the game page's screenshots at exactly SHOT's size, as a JPEG: the picture fills
- * it (object-fit: cover), centred, and is cropped to fit. Returns the source's own pixel size, for
- * shotWarnings.
- */
+/** Fit inside the capture budget without cropping HUD elements or enlarging small images. */
 export async function renderShot(browser, server, source, target) {
   const page = await browser.newPage({ viewport: SHOT, deviceScaleFactor: 1 })
   try {
     await page.setContent(
-      `<style>html,body{margin:0;background:#000}img{display:block;width:${SHOT.width}px;height:${SHOT.height}px;object-fit:cover;object-position:center}</style>` +
+      `<style>html,body{margin:0;background:#000}img{display:block;width:100vw;height:100vh;object-fit:contain}</style>` +
         `<img src="${server.url}/__src/${encodeURI(source)}">`
     )
     const size = await page.locator('img').evaluate(async (img) => {
       await img.decode()
       return { width: img.naturalWidth, height: img.naturalHeight }
     })
-    await page.screenshot({ path: target, type: 'jpeg', quality: 85, clip: { x: 0, y: 0, ...SHOT } })
+    const scale = Math.min(1, SHOT.width / size.width, SHOT.height / size.height)
+    await page.setViewportSize({
+      width: Math.max(1, Math.round(size.width * scale)),
+      height: Math.max(1, Math.round(size.height * scale))
+    })
+    await page.screenshot({ path: target, type: 'jpeg', quality: 85 })
     return size
   } finally {
     await page.close()
   }
 }
 
-/** The name of a picture's shape: "16:9", "4:3" … for the common ones, else its ratio to 1. */
-function shapeName({ width, height }) {
-  const ratio = width / height
-  const known = [[16, 10], [16, 9], [4, 3], [3, 2], [21, 9], [1, 1], [10, 16], [9, 16], [3, 4]].find(([w, h]) => Math.abs(ratio / (w / h) - 1) < 0.01)
-  return known ? `${known[0]}:${known[1]}` : `${ratio.toFixed(2)}:1`
-}
-
-/** What the build changes about a screenshot: a crop when its shape is off 16:10, scaling up when it is small. */
 export function shotWarnings(rel, size) {
-  const warnings = []
-  const target = `${SHOT.width} × ${SHOT.height}`
-  const is = `art.screenshots "${rel}" is ${size.width} × ${size.height}`
-  if (Math.abs(size.width / size.height / (SHOT.width / SHOT.height) - 1) > SHOT_SHAPE_SLACK) {
-    warnings.push(`${is} (${shapeName(size)}); the build crops it to 16:10 (${target}). Take it again with ${CMD} screenshots to keep the edges`)
-  } else if (size.width < SHOT.width || size.height < SHOT.height) {
-    warnings.push(`${is}, smaller than ${target}, so the build scales it up and it looks soft. Take it again with ${CMD} screenshots, which takes it at ${target}`)
-  }
-  return warnings
+  return size.width < SHOT.width && size.height < 1080
+    ? [`art.screenshots "${rel}" is ${size.width} × ${size.height}. For sharper images use a 1920 px wide capture.`]
+    : []
 }
 
 /** A warning for each rendered art PNG over ART_WARN_BYTES. */
@@ -1496,15 +1611,20 @@ function fallbackArt(kind, name, base, size) {
   </style><img src="${base}/${ART_DIR}/screenshot.png"><div class="shade"></div>${cover ? `<h1>${escapeHtml(name)}</h1>` : ''}`
 }
 
-/** Zip each platform's build (a web zip, one per native platform) and copy the art next to them under release-asset names. */
+/** Zip each platform's build (a web zip, one per native platform, each named by its checksum) and copy the art next to them under release-asset names. */
 function packageGame(id, out, { web, natives, shippedFor, art, shots = 0, clip = false }) {
   mkdirSync(distDir, { recursive: true })
   const zipDir = (dir, platform) => {
     const zip = join(distDir, `${id}-${platform}.zip`)
     rmSync(zip, { force: true })
+    for (const name of readdirSync(distDir)) if (isBuildZipOf(name, id, platform)) rmSync(join(distDir, name))
     const result = spawnSync('zip', ['-qr', '-X', zip, '.'], { cwd: dir, encoding: 'utf8' })
     if (result.status !== 0) throw new GameError(id, `zip failed: ${result.stderr}`)
-    return describeFile(zip)
+    // Named by its checksum, so a link to this build never serves another (old-builds.mjs).
+    const file = describeFile(zip)
+    const named = join(distDir, buildZipName(id, platform, file.sha256))
+    renameSync(zip, named)
+    return { ...file, path: named, name: basename(named) }
   }
   const files = {}
   if (web) files.web = zipDir(out, 'web')

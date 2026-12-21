@@ -1,7 +1,7 @@
 // End-to-end tests of the build kit against throwaway game repos (DRY_RUN: no GitHub calls).
 // Each run builds games in headless Chromium, so these take a few seconds each.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { chromium } from 'playwright'
@@ -48,6 +48,18 @@ function runCi(root, env = {}) {
   return { status, output, index: existsSync(indexPath) ? JSON.parse(readFileSync(indexPath, 'utf8')) : null }
 }
 
+/**
+ * A build zip in the work folder, by the name it had before kit 57 ("orbit-web.zip"): the file is
+ * now "orbit-web-<first 12 of its sha256>.zip" (old-builds.mjs).
+ */
+function distZip(root, name) {
+  const dir = join(root, KIT_DIR, '.work/dist')
+  const stem = name.replace(/\.zip$/, '-')
+  const found = readdirSync(dir).filter((n) => n.startsWith(stem) && /^[0-9a-f]{12}\.zip$/.test(n.slice(stem.length)))
+  if (found.length !== 1) throw new Error(`expected one build zip for ${name}, found ${found.join(', ') || 'none'}`)
+  return join(dir, found[0])
+}
+
 const write = (file, contents) => {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, typeof contents === 'string' || Buffer.isBuffer(contents) ? contents : JSON.stringify(contents, null, 2))
@@ -83,7 +95,8 @@ describe('build kit', () => {
     const game = index.games['gamepad-tester']
     expect(game).toMatchObject({ name: 'Gamepad Tester', platform: 'web', error: null })
     expect(Object.keys(game.assets).sort()).toEqual(['banner', 'cover', 'hero', 'landscape', 'screenshot', 'web'])
-    expect(existsSync(join(root, KIT_DIR, '.work/dist/gamepad-tester-web.zip'))).toBe(true)
+    expect(game.assets.web.name).toBe(`gamepad-tester-web-${game.assets.web.sha256.slice(0, 12)}.zip`)
+    expect(basename(distZip(root, 'gamepad-tester-web.zip'))).toBe(game.assets.web.name)
     // No window.__game and no menu.js: the pause and menu checks only warn.
     expect(output).toMatch(/window\.__game\.state\.screen is missing/)
     expect(output).toMatch(/nothing imports menu\.js/)
@@ -98,6 +111,23 @@ describe('build kit', () => {
     const { status, output, index } = runCi(root)
     expect(status, output).toBe(0)
     expect(index.games['my-game'].error).toBeNull()
+  }, 120_000)
+
+  it('names a changed build differently, so a link to the last one keeps serving it', () => {
+    const root = makeRepo((r) => {
+      write(join(r, 'index.html'), DRAW)
+      write(join(r, MANIFEST_FILE), manifest('orbit', { name: 'Orbit' }))
+    })
+    const first = runCi(root)
+    expect(first.status, first.output).toBe(0)
+    write(join(root, 'index.html'), DRAW.replace('#f80', '#0f8'))
+    const second = runCi(root)
+    expect(second.status, second.output).toBe(0)
+    const [before, after] = [first.index, second.index].map((index) => index.games.orbit.assets.web)
+    expect(after.name).not.toBe(before.name)
+    expect(after.name).toBe(`orbit-web-${after.sha256.slice(0, 12)}.zip`)
+    // Only the newest build is left to upload.
+    expect(readdirSync(join(root, KIT_DIR, '.work/dist')).filter((n) => n.endsWith('.zip'))).toEqual([after.name])
   }, 120_000)
 
   it("builds everything on a brand-new repo's first push, and records where a promoted game came from", () => {
@@ -279,7 +309,7 @@ describe('build kit', () => {
       expect(readFileSync(join(dir, file), 'utf8').startsWith(RUNTIME_HEADER)).toBe(true)
       expect(readFileSync(join(dir, file), 'utf8')).not.toContain('{{SLUG}}')
     }
-    expect(readFileSync(join(dir, 'game.js'), 'utf8')).toContain("const ID = 'orb-run'")
+    expect(readFileSync(join(dir, 'game.js'), 'utf8')).toContain("new URL('./pushplay.json', import.meta.url)")
     const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
     expect(m.inputs).toEqual(['gamepad', 'keyboard', 'mouse', 'touch'])
     // What a person (or the AI) fills in before the first check.
@@ -588,7 +618,7 @@ describe('build kit', () => {
     write(join(tinyDir, 'art/hero.svg'), SVG)
     // And one that claims to be a phone game without touch.
     write(join(root, 'games/notouch/index.html'), DRAW)
-    write(join(root, 'games/notouch', MANIFEST_FILE), manifest('notouch', { phone: { orientation: 'any' }, inputs: ['gamepad', 'keyboard'] }))
+    write(join(root, 'games/notouch', MANIFEST_FILE), manifest('notouch', { phone: { orientation: 'any' }, inputs: ['keyboard', 'mouse'] }))
 
     const { status, output, index } = runCi(root)
     expect(status).toBe(1)
@@ -596,8 +626,45 @@ describe('build kit', () => {
     expect(output).not.toMatch(/tap-tap[\s\S]*?⚠[\s\S]*?▶ tiny/)
     expect(existsSync(join(root, KIT_DIR, '.work/out/tap-tap/__art/screenshot-phone-portrait.png'))).toBe(true)
     expect(index.games.tiny.error.message).toMatch(/text is drawn too small to read: \d+px/)
-    expect(index.games.notouch.error.message).toMatch(/"inputs" must include "touch"/)
+    expect(index.games.notouch.error.message).toMatch(/"inputs" must include "touch" or "gamepad"/)
   }, 200_000)
+
+  it('passes a phone game played with a controller that stands the device gate in front, and notes one that lets touch in', () => {
+    const root = makeRepo((r) => mkdirSync(join(r, 'games')))
+    const CONTROLLER = ['gamepad', 'keyboard', 'mouse']
+    for (const id of ['padded', 'ungated']) {
+      const made = runKit('new-game.mjs', root, [id])
+      expect(made.status, made.output).toBe(0)
+      const dir = join(root, 'games', id)
+      expect(existsSync(join(dir, 'device-gate.js'))).toBe(true)
+      const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
+      write(join(dir, MANIFEST_FILE), { ...m, phone: { orientation: 'landscape' }, inputs: CONTROLLER, description: 'Collect orbs on your phone with a controller paired to it.', tags: ['arcade'], art: { ...m.art, screenshots: [SHOT_FILE] } })
+      write(join(dir, 'art/cover.svg'), SVG)
+      write(join(dir, 'art/hero.svg'), SVG)
+      write(join(dir, SHOT_FILE), solidPng(1920, 1200, [0, 0, 255]))
+    }
+    // The first stands the gate in front of its screens, as device-gate.js says to.
+    const padded = join(root, 'games/padded/game.js')
+    write(
+      padded,
+      readFileSync(padded, 'utf8')
+        .replace("import { createTouchControls } from './touch.js'", "import { createTouchControls } from './touch.js'\nimport { createDeviceGate } from './device-gate.js'")
+        .replace('const ctx = fit.ctx', `const ctx = fit.ctx\nconst gate = createDeviceGate(input, fit, { inputs: ${JSON.stringify(CONTROLLER)} })`)
+        .replace('function update(dt) {', "function update(dt) {\n  if (gate.update()) {\n    if (state.screen === 'playing') pause()\n    return\n  }")
+        .replace('  ctx.restore()\n  if (debug) drawDebug()', '  ctx.restore()\n  gate.draw(ctx)\n  if (debug) drawDebug()')
+    )
+    expect(readFileSync(padded, 'utf8')).toContain('gate.draw(ctx)')
+
+    const { output, index } = runCi(root)
+    expect(index.games.padded, output).toMatchObject({ error: null, phone: { orientation: 'landscape' } })
+    expect(existsSync(join(root, KIT_DIR, '.work/out/padded/__art/screenshot-phone-landscape.png'))).toBe(true)
+    // Only the ungated game is told, once for its tap and once for the import it is missing.
+    expect(output.match(/a tap started play/g)).toHaveLength(1)
+    expect(output.match(/should stand createDeviceGate/g)).toHaveLength(1)
+    // The second lets a tap start play on a phone with no controller: a note, not a failure.
+    expect(index.games.ungated.error).toBe(null)
+    expect(output).toMatch(/a tap started play[\s\S]*createDeviceGate/)
+  }, 300_000)
 
   it('fails the mouse-only pass when a game promising mouse play has no pause button to click', () => {
     const root = makeRepo((r) => {
@@ -784,8 +851,8 @@ describe('any kind of build', () => {
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, bytes)
   }
-  const zipList = (root, name) => execFileSync('unzip', ['-Z1', join(root, KIT_DIR, '.work/dist', name)], { encoding: 'utf8' })
-  const zipFile = (root, name, file) => execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist', name), file], { encoding: 'utf8' })
+  const zipList = (root, name) => execFileSync('unzip', ['-Z1', distZip(root, name)], { encoding: 'utf8' })
+  const zipFile = (root, name, file) => execFileSync('unzip', ['-p', distZip(root, name), file], { encoding: 'utf8' })
 
   it('packages a web export an engine wrote to a folder, waiting for its first picture', () => {
     const root = makeRepo((r) => {
@@ -873,15 +940,15 @@ describe('any kind of build', () => {
     expect(status, output).toBe(0)
     const game = index.games.both
     expect(game.platforms).toEqual(['web', 'linux-x64'])
-    expect(game.assets['linux-x64'].name).toBe('both-linux-x64.zip')
-    expect(game.assets.web.name).toBe('both-web.zip')
+    expect(game.assets['linux-x64'].name).toBe(`both-linux-x64-${game.assets['linux-x64'].sha256.slice(0, 12)}.zip`)
+    expect(game.assets.web.name).toBe(`both-web-${game.assets.web.sha256.slice(0, 12)}.zip`)
     const shipped = JSON.parse(zipFile(root, 'both-linux-x64.zip', MANIFEST_FILE))
     expect(shipped.entry).toEqual({ 'linux-x64': 'game.x86_64' })
     expect(shipped.launch['linux-x64'].args).toEqual(['--fullscreen'])
     expect(shipped.build).toBeUndefined()
     expect(zipList(root, 'both-linux-x64.zip')).toContain('__art/cover.png')
     // The run bit survives, so the launcher can start it.
-    expect(execFileSync('unzip', ['-Z', join(root, KIT_DIR, '.work/dist/both-linux-x64.zip'), 'game.x86_64'], { encoding: 'utf8' })).toMatch(/^-rwx/m)
+    expect(execFileSync('unzip', ['-Z', distZip(root, 'both-linux-x64.zip'), 'game.x86_64'], { encoding: 'utf8' })).toMatch(/^-rwx/m)
     expect(JSON.parse(zipFile(root, 'both-web.zip', MANIFEST_FILE)).entry).toEqual({ web: 'index.html' })
   }, 150_000)
 
@@ -1071,7 +1138,7 @@ describe('a game that plays from the repo\'s normal releases', () => {
     const game = index.games['star-drift']
     expect(game.platforms).toEqual(['web', 'linux-x64'])
     expect(game.version).toBe('v1.2.0')
-    const shipped = JSON.parse(execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist/star-drift-linux-x64.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
+    const shipped = JSON.parse(execFileSync('unzip', ['-p', distZip(root, 'star-drift-linux-x64.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
     expect(shipped.entry).toEqual({ 'linux-x64': 'StarDrift.x86_64' })
     expect(shipped.release).toBeUndefined()
   }, 150_000)
@@ -1225,8 +1292,8 @@ describe('art in every shape', () => {
     })
   }
 
-  it('renders the hero at 3840×900, the banner at 3840×640 and the landscape at 1920×1080', () => {
-    expect(ART).toEqual({ cover: { width: 720, height: 500 }, hero: { width: 3840, height: 900 }, banner: { width: 3840, height: 640 }, landscape: { width: 1920, height: 1080 } })
+  it('renders the hero at 3840×1240, the banner at 3840×640 and the landscape at 1920×1080', () => {
+    expect(ART).toEqual({ cover: { width: 1232, height: 706 }, hero: { width: 3840, height: 1240 }, banner: { width: 3840, height: 640 }, landscape: { width: 1920, height: 1080 } })
   })
 
   it('renders the banner and the landscape from the hero source, filling them to the edges', async () => {
@@ -1252,9 +1319,9 @@ describe('art in every shape', () => {
       expect(game.assets[shape].name).toBe(`svg-art-${shape}.png`)
       expect(existsSync(join(root, KIT_DIR, '.work/dist', `svg-art-${shape}.png`)), shape).toBe(true)
     }
-    const shipped = JSON.parse(execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist/svg-art-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
+    const shipped = JSON.parse(execFileSync('unzip', ['-p', distZip(root, 'svg-art-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
     expect(shipped.art).toEqual({ cover: '__art/cover.png', hero: '__art/hero.png', banner: '__art/banner.png', landscape: '__art/landscape.png', screenshots: ['__art/screenshot.png'] })
-    const zipped = execFileSync('unzip', ['-Z1', join(root, KIT_DIR, '.work/dist/svg-art-web.zip')], { encoding: 'utf8' })
+    const zipped = execFileSync('unzip', ['-Z1', distZip(root, 'svg-art-web.zip')], { encoding: 'utf8' })
     for (const shape of ART_SHAPES) expect(zipped).toContain(`__art/${shape}.png`)
   })
 
@@ -1304,7 +1371,7 @@ describe('art in every shape', () => {
 })
 
 describe("the game page's screenshots and clip", () => {
-  /** A 16:9 picture, red with green stripes 60 px wide at its sides: the crop to 16:10 cuts them off. */
+  /** A 16:9 picture, red with green stripes 60 px wide at its sides: both edges should survive. */
   const WIDE = solidPng(1600, 900, [255, 0, 0], { width: 60, color: [0, 255, 0] })
   let root, run, browser
   const shot = (n) => join(root, KIT_DIR, `.work/dist/media-shot-${n}.jpg`)
@@ -1359,17 +1426,15 @@ describe("the game page's screenshots and clip", () => {
   }, 300_000)
   afterAll(async () => browser?.close())
 
-  it('renders every screenshot as a 1920×1200 JPEG, whatever its size', () => {
+  it('preserves both screenshot ratios', () => {
     expect(run.status, run.output).toBe(0)
     expect(jpegSize(shot(1))).toEqual({ width: 1920, height: 1200 })
-    expect(jpegSize(shot(2))).toEqual({ width: 1920, height: 1200 })
+    expect(jpegSize(shot(2))).toEqual({ width: 1600, height: 900 })
   })
 
-  it('crops a 16:9 screenshot to 16:10 and says so', async () => {
-    // The green stripes at the sides are cut off: the edges are the red middle.
-    expect(near(await pixel(shot(2), 0, 0.5), [255, 0, 0]), 'left edge').toBe(true)
-    expect(near(await pixel(shot(2), 1, 0.5), [255, 0, 0]), 'right edge').toBe(true)
-    expect(run.output).toMatch(/⚠ art\.screenshots "art\/wide\.png" is 1600 × 900 \(16:9\); the build crops it to 16:10 \(1920 × 1200\)\. Take it again with \S+ screenshots to keep the edges/)
+  it('keeps the green stripes at both edges of a 16:9 screenshot', async () => {
+    expect(near(await pixel(shot(2), 0, 0.5), [0, 255, 0]), 'left edge').toBe(true)
+    expect(near(await pixel(shot(2), 1, 0.5), [0, 255, 0]), 'right edge').toBe(true)
     expect(run.output).not.toMatch(/fight\.png" is/)
   })
 
@@ -1389,7 +1454,7 @@ describe("the game page's screenshots and clip", () => {
   })
 
   it("points the shipped manifest at the rendered screenshots and the clip, and keeps their sources out of the build", () => {
-    const zip = join(root, KIT_DIR, '.work/dist/media-web.zip')
+    const zip = distZip(root, 'media-web.zip')
     const shipped = JSON.parse(execFileSync('unzip', ['-p', zip, MANIFEST_FILE], { encoding: 'utf8' }))
     expect(shipped.art.screenshots).toEqual(['__art/shot-1.jpg', '__art/shot-2.jpg'])
     expect(shipped.art.clip).toBe('__art/clip.webm')
@@ -1399,7 +1464,7 @@ describe("the game page's screenshots and clip", () => {
     expect(zipped).not.toContain('art/wide.png')
     expect(zipped).not.toContain('art/clip.webm')
     // Without screenshots of its own, a game ships the controller pass's, as before.
-    const plain = JSON.parse(execFileSync('unzip', ['-p', join(root, KIT_DIR, '.work/dist/plain-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
+    const plain = JSON.parse(execFileSync('unzip', ['-p', distZip(root, 'plain-web.zip'), MANIFEST_FILE], { encoding: 'utf8' }))
     expect(plain.art.screenshots).toEqual(['__art/screenshot.png'])
     expect(plain.art.clip).toBeUndefined()
   })

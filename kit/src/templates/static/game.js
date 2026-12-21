@@ -14,7 +14,7 @@ import { createTheme, createUI, glow } from './ui.js'
 import { createTouchControls } from './touch.js'
 import { connectPhones } from './phone-pads.js' // {{PHONES}}
 
-const ID = '{{ID}}'
+const { id: ID } = await fetch(new URL('./pushplay.json', import.meta.url)).then(response => response.json())
 // The drawing space is at least 1280×800 (a Deck's screen), or a phone's 720×1280 / 1280×720 for a
 // phone game. fill makes it grow to the screen's shape, so a TV, a tablet or a tall phone has no
 // bars: W and H follow the screen (layout() runs on every resize), and what decides the game stays
@@ -105,7 +105,7 @@ const overMenu = createMenu(
   ],
   { style: 'console', direction: 'row' }
 )
-const settingsScreen = createSettingsScreen({ settings, audio, style: 'console', name: '{{NAME}}' })
+const settingsScreen = createSettingsScreen({ settings, audio, input, style: 'console', name: '{{NAME}}' })
 
 /** Keep the player and orb where they were in the middle when the screen changes shape. */
 function layout() {

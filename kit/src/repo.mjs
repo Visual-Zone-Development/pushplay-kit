@@ -481,8 +481,12 @@ export function validateManifest(game, manifest) {
       warnings.push(`${where}: the game takes phones, so add "phones" to "inputs"${usesMotion(game.dir) ? ' (and "motion": it reads their motion)' : ''}`)
     }
   }
-  if (manifest.phone && manifest.inputs?.length && !manifest.inputs.includes('touch')) {
-    errors.push(`${where}: a phone game ("phone": { "orientation": "${manifest.phone.orientation}" }) is played with touch alone, so "inputs" must include "touch" (the phone pass plays it that way)`)
+  // A phone game plays by touch, or (with no "touch") with a controller paired to the phone: device-gate.js asks for one.
+  if (manifest.phone && manifest.inputs?.length && !manifest.inputs.includes('touch') && !manifest.inputs.includes('gamepad')) {
+    errors.push(`${where}: a phone game ("phone": { "orientation": "${manifest.phone.orientation}" }) is played by touch, or with a controller paired to the phone, so "inputs" must include "touch" or "gamepad" (the phone pass plays it that way)`)
+  }
+  if (manifest.phone && manifest.inputs?.length && !manifest.inputs.includes('touch') && manifest.phone.orientation !== 'landscape') {
+    warnings.push(`${where}: a phone game played with a controller ("phone" without "touch" in "inputs") is held sideways in a controller clip or on a stand: "orientation": "landscape" fits it best`)
   }
 
   return { errors, warnings, share }

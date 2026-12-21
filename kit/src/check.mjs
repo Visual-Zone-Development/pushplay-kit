@@ -11,7 +11,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { ART, brand, CHECK_RUN_MS, CMD, DOCS_URL, MANIFEST_FILE, VIEWPORT, VIEWPORT_PHONE } from './config.mjs'
 import { display, gamesNamed, listGames, log, layout, ROOT } from './repo.mjs'
-import { ART_DIR, buildGame, launchBrowser } from './pipeline.mjs'
+import { ART_DIR, buildGame, launchBrowser, phoneByController } from './pipeline.mjs'
 import { tvLines } from './tv-pass.mjs'
 
 /** "a, b and c". */
@@ -59,7 +59,7 @@ for (const game of selected) {
     const phone = result.manifest.phone?.orientation
     for (const o of phone === 'any' ? ['portrait', 'landscape'] : phone ? [phone] : []) {
       const v = VIEWPORT_PHONE[o]
-      log(`    ${art(`screenshot-phone-${o}`)}  (on a ${o} phone, ${v.width}×${v.height} @${v.deviceScaleFactor}x, touch only)`)
+      log(`    ${art(`screenshot-phone-${o}`)}  (on a ${o} phone, ${v.width}×${v.height} @${v.deviceScaleFactor}x, ${phoneByController(result.manifest) ? 'with a controller' : 'touch only'})`)
     }
     // Earned, not required: said after the verdict, and never counted as a failure.
     if (result.platforms.includes('web')) for (const line of tvLines(result.tv)) log(`  ${line}`)

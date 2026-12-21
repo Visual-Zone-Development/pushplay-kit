@@ -10,6 +10,7 @@ The general `game-ui` skill covers the audit questions, HUD rules, onboarding by
 - Everything that isn't one of the resources the player acts on goes on the pause screen or the `select` (Tab) overlay.
 - Keep the top-right or top-left corner clear for the ≥ 56×56 on-screen pause button the starter draws.
 - A custom grid (level select, upgrade tree, a row of faces, a side rail beside cards) is still a `createMenu`: give it a `look` with `menu.place({ look })` whose `rect(i, box)` returns where the game puts each item and `nav: 'grid'`, and the menu moves to the nearest item, takes clicks and taps on those rects, and the check finds them (the look's contract is at the top of `menu.js`).
+- Where the nearest item is the wrong one, the look says so and no game handles that input by hand: `lane(i, box)` keeps up and down inside a lane (a side rail and its page of cards; only left and right cross), and `clip(i, box)` gives the area a scrolling part shows in, so an item scrolled out of it takes no click or tap, and focusing one calls the look's `scrollBy(dx, dy, i)` to bring it into view.
 
 ## Menus
 

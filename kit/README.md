@@ -51,11 +51,44 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
-## v53: a settings screen in the game's own look
+## v60: a settings screen in the game's own look
 
 - `settings.js`: `createSettingsScreen` takes a `look`, the same shape `menu.place({ look })` takes. The settings then sit on one `menu.js` menu that the look places and draws (`screen.menu`), in section order with Back last; each row carries its `section` and `description`, and `screen.sections` lists them as `[{ name, items }]` for headings. Everything a change does is unchanged: the steps and words of each setting, `audio.setVolume`, and `settings.save()` on leaving. A runtime test drives every setting through the built-in look and through a look of its own and compares the values, the volume calls and the saves.
 - Without `look`, the classic and console screens are as they were.
 - Games: a game with menus of its own (ejected, or drawn from scratch) that rebuilt Settings by hand over `settings.data` can pass its look instead.
+
+## v57: each build's zip has its own name
+
+- A build's zip is `<id>-<platform>-<first 12 characters of its sha256>.zip` in the rolling release and the index (`old-builds.mjs`), instead of `<id>-<platform>.zip` overwritten by every build. The launchers and Studio read the name from the index, so nothing else changes for them. Before, a launcher that hadn't heard of a new build yet downloaded it from the old link against the old build's size and checksum, and refused it ("Download is larger than 27 MB" for a growing Livefire beta). A beta promoted in Studio pointed at the beta's file in the same way, so the next beta push changed it.
+- Publish deletes the build zips the index no longer lists once they were last uploaded more than 30 days ago (`KEEP_OLD_BUILDS_DAYS`), the old-style names included. A failure there is a line in the log, never a failed build.
+- Publish then asks PushPlay's API to read the release now (`POST <apiUrl>/v1/repos/<owner>/<repo>/sync`; `apiUrl` is new in `brand.json`, from the launcher's), so a new build reaches players in seconds instead of at Studio's next check, at most 10 minutes later. No answer only means the usual wait.
+- Games: nothing to change. The next push publishes the new names.
+## v56: the game asks which button is A on a controller that could have it either way
+
+- `input.js`: some controllers can have A at the bottom or on the right and give the same name either way. An 8BitDo in its Switch mode is a "Pro Controller" whether it is printed with Xbox letters or Nintendo ones, so its A came in as B on one and as A on the other, and nothing could tell which from the name. The first time a controller like that is used (its name says Nintendo, Pro Controller, Joy-Con, Switch or 8BitDo), a "Press A on your controller" card goes over the game, in plain DOM, so no game has to draw it. Whichever face button the player presses becomes `a` (X and Y follow), and the answer is kept in localStorage under that controller's name, so it is asked once per game. Meanwhile `input.asking` is true, onPause fires and that controller reaches the game as nothing; a tap on the card skips it for the session. `input.pads[i].swapped` says what was decided. `input.setFaceButtons('auto' | 'on' | 'off')` is the player's say: 'auto' asks (and, chosen again, forgets every answer), 'on' swaps every controller, 'off' none.
+- `settings.js`: given `input` (`createSettingsScreen({ settings, audio, input })`), the screen has a **Swap A/B and X/Y** row (Auto, Off, On, saved as `settings.data.faceButtons`), in a new Controller section of the console look, and applies the saved choice when it is made. The templates pass `input`.
+- Games: `update-runtime` brings both; then pass `input` to `createSettingsScreen`, or, with a settings screen of your own, offer the row and call `input.setFaceButtons` with the saved choice at startup.
+- Each game remembers its own answers: the launcher and the app give every game its own storage. Asking once for every game would need them to keep the answers.
+
+## v55: phones with a controller
+
+- New runtime file, `device-gate.js` (`createDeviceGate(input, fit, { inputs })`), added to every game by `new-game` and `update-runtime`. On a phone or tablet with only its touch screen, a game that doesn't play by touch shows a card in front of its screens until it has one of its inputs: a phone held upright is asked to turn sideways, then the player is asked to pair a controller and press any button (a keyboard or mouse lets it in too, for a game that lists them). It reads `window.pushplay.device.kind` where the launcher or the app gives it, and the browser's pointer and screen size elsewhere, so it never shows on a Deck, a PC or a TV. A tap on it in a phone's own browser goes full screen and locks the screen sideways.
+- Manifest: `phone` no longer needs `"touch"` in `inputs` when `"gamepad"` is there. Such a game plays on a phone with a controller paired; the PushPlay app already lists a Phone + Controller game with "Pair a controller to play". A `phone` game with neither is still a ✗; one without touch that isn't `landscape` gets a ⚠.
+- New check pass for those games, the **phone pass with a controller** (in place of the touch-only phone pass): at 390×844 or 844×390 at 3×, a tap on the title with no controller must not start play (⚠, pointing at `device-gate.js`), then with a controller paired A must start play, the page being hidden must pause and Start must pause. Text under 32 px in the phone space is a ⚠ for them, not a ✗. A static ⚠ asks such a game to import `device-gate.js`.
+- `fit.js`: pins the page's body (`position: fixed; inset: 0`). On a phone, a canvas wider than the screen before it is fitted (a 3D engine sizes its canvas to 1280×800 first) widened the page, so `innerWidth` read too large and the page stayed zoomed out after the phone turned (lesson issue #100).
+- Games: nothing changes until `update-runtime`. The Phone label for a controller game also needs PushPlay's site to count `"gamepad"` where it now counts only `"touch"` (pushplay-studio).
+
+## v54: menu looks with lanes and a part that scrolls
+
+- `menu.js`: a look given with `menu.place({ look })` may have `lane(i, box)`. With `nav: 'row'` or `'grid'`, up and down then stay in the focused item's lane and wrap inside it; left and right still go to the nearest item of any lane. For a side rail beside a page of cards: down from the last card no longer jumps into the rail.
+- A look may have `clip(i, box)`: the area a scrolling item shows in (nothing for an item that doesn't scroll). A click, tap or hover counts only inside it, and when the focus moves to an item that isn't wholly inside (arrows, stick, `menu.select`), the menu calls the look's `scrollBy(dx, dy, i)` with how far to scroll. The look keeps the scroll position.
+- A look with neither behaves as before; the kit's own templates use neither.
+- Games: nothing changes until `update-runtime`, and then only for a look that adds `lane` or `clip`.
+
+## v53: button prompts that read on a light screen
+
+- `prompts.js`: `drawPrompts` takes `ground`, the `#rrggbb` colour the prompts are drawn over. Where that colour is light, the chips are drawn in dark shades (the outline at 3:1 or more against the ground) and `color` defaults to a dark ink, so a light theme needs no dark plate under its legends. With no `ground`, or a dark one, every colour is as before. The coloured A/B/X/Y circles are the same on both.
+- `party-lobby.js`: passes its backdrop (or, with none, the theme's ground) as `ground`, so the lobby's Join, Try again and Start prompts show on a light theme.
 
 ## v52: more fonts for covers, a game's own font, and an error for a font that isn't there
 

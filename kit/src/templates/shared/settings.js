@@ -1,4 +1,4 @@
-// {{SLUG}} runtime v53 — replaced by `update-runtime`; don't edit, extend from game.js.
+// {{SLUG}} runtime v60 — replaced by `update-runtime`; don't edit, extend from game.js.
 //
 // A ready-made settings screen (master / music / SFX volume, reduced screen shake, text size,
 // graphics) built on menu.js, so it works with every input. Reachable from the title and the
@@ -26,6 +26,10 @@
 //   screen.draw(ctx, { ui })      // calls myLook.draw(ctx, d); or draw from screen.menu yourself
 // The rows are screen.menu.items, in section order with Back last; each carries its `section` and
 // `description`, and screen.sections lists them as [{ name, items }] for headings.
+
+// Pass input and a Controller section gets "Swap A/B and X/Y" (settings.data.faceButtons: Auto, Off,
+// On; see input.js on asking which button is A); the saved choice is applied when the screen is
+// made (input.setFaceButtons), so make the screen at startup.
 //
 // Graphics is settings.data.quality: Low, Medium or High. It starts where createSettings put it
 // (Low on a device the launcher or the app calls slow, otherwise High) and is saved once the
@@ -36,7 +40,7 @@ import { createMenu } from './menu.js'
 
 const pct = (v) => `${Math.round(v * 100)}%`
 
-export function createSettingsScreen({ settings, audio, extra = [], title = 'Settings', x = 640, y = 190, width = 680, style, look, gameSection = 'Game', name = '' } = {}) {
+export function createSettingsScreen({ settings, audio, input, extra = [], title = 'Settings', x = 640, y = 190, width = 680, style, look, gameSection = 'Game', name = '' } = {}) {
   const data = settings.data
   const volume = (id, label) => ({
     id,
@@ -70,6 +74,7 @@ export function createSettingsScreen({ settings, audio, extra = [], title = 'Set
       ],
       onChange: (v) => (data.textScale = v)
     },
+    ...(input ? [faceButtonsRow(data, input)] : []),
     // A game's own item with the same id takes this row's place.
     ...(extra.some((item) => item.id === 'quality')
       ? []
@@ -131,17 +136,39 @@ export function createSettingsScreen({ settings, audio, extra = [], title = 'Set
   }
 }
 
+/** The Swap A/B and X/Y row; applies the saved choice now, so a game that makes its screen at startup has it from the first frame. */
+function faceButtonsRow(data, input) {
+  const value = ['auto', 'on', 'off'].includes(data.faceButtons) ? data.faceButtons : 'auto'
+  input.setFaceButtons(value)
+  return {
+    id: 'faceButtons',
+    label: 'Swap A/B and X/Y',
+    type: 'choice',
+    value,
+    options: [
+      { value: 'auto', label: 'Auto' },
+      { value: 'off', label: 'Off' },
+      { value: 'on', label: 'On' }
+    ],
+    onChange: (v) => {
+      data.faceButtons = v
+      input.setFaceButtons(v)
+    }
+  }
+}
+
 const VALUE_TYPES = new Set(['toggle', 'range', 'choice'])
-const SECTION_OF = { master: 'Sound', music: 'Sound', sfx: 'Sound', textScale: 'Display', quality: 'Display', reducedShake: 'Accessibility' }
+const SECTION_OF = { master: 'Sound', music: 'Sound', sfx: 'Sound', textScale: 'Display', quality: 'Display', reducedShake: 'Accessibility', faceButtons: 'Controller' }
 const DESCRIPTION_OF = {
   master: 'Everything the game plays, at once.',
   music: 'The music, under the sound effects.',
   sfx: 'Every sound the game makes, other than the music.',
   textScale: 'Makes every word in the game bigger.',
   quality: 'Low draws less: for an older device, or to save battery.',
-  reducedShake: 'Keeps the screen still when something hits hard.'
+  reducedShake: 'Keeps the screen still when something hits hard.',
+  faceButtons: 'Auto asks you to press A the first time you use a controller that could have it at the bottom or on the right, and remembers it. Choose Auto again to be asked again.'
 }
-const SECTION_ORDER = ['Sound', 'Display', 'Accessibility']
+const SECTION_ORDER = ['Sound', 'Display', 'Controller', 'Accessibility']
 
 /**
  * Give each row its section and description, and return the sections in the order they show:

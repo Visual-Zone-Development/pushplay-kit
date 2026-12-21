@@ -176,6 +176,115 @@ describe('input', async () => {
     off()
   })
 
+  it('asks which button is A on a controller that could have it either way, and remembers the answer', () => {
+    localStorage.clear()
+    let paused = 0
+    const off = input.onPause(() => paused++)
+    // An 8BitDo in its Switch mode: a "Pro Controller" whatever letters are printed on it.
+    const pro = (buttons) => ({ ...pad(buttons), id: 'Pro Controller' })
+    const card = () => document.querySelector('[role="dialog"]')
+    try {
+      // Its first press brings the card up, reaches the game as nothing and pauses it.
+      pads = [pro({ 9: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      expect(card().textContent).toMatch(/Press A on your controller/)
+      expect(input.held('start')).toBe(false)
+      expect(paused).toBe(1)
+      // Still held, a face button doesn't answer: the card waits for a fresh press.
+      pads = [pro({ 9: true, 1: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      pads = [pro({})]
+      input.update(1 / 60)
+      // Its A is the button it reports as 1 (Xbox letters, Nintendo order): from now on that is a.
+      pads = [pro({ 1: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      expect(card()).toBeNull()
+      expect(input.held('a')).toBe(false) // the answer itself never reaches the game
+      pads = [pro({})]
+      input.update(1 / 60)
+      pads = [pro({ 1: true, 2: true })]
+      input.update(1 / 60)
+      expect(input.pressed('a')).toBe(true)
+      expect(input.held('y')).toBe(true)
+      expect(input.pads[0].swapped).toBe(true)
+      expect(JSON.parse(localStorage.getItem(`${brand.slug}-pads-v1`))).toEqual({ 'Pro Controller': 'swap' })
+      // A controller whose name says where A is (an Xbox pad) is never asked.
+      pads = [{ ...pad({ 0: true }), id: 'Xbox Wireless Controller' }]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      expect(input.held('a')).toBe(true)
+    } finally {
+      off()
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
+  it('a Nintendo-lettered controller answers with the button it reports as 0, and a tap on the card skips it for now', () => {
+    localStorage.clear()
+    input.setFaceButtons('off')
+    input.setFaceButtons('auto') // back to Auto forgets what this session was told
+    const pro = (id, buttons) => ({ ...pad(buttons), id })
+    try {
+      pads = [pro('8BitDo SN30 Pro', { 3: true })]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', {})]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', { 0: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      pads = [pro('8BitDo SN30 Pro', {})]
+      input.update(1 / 60)
+      pads = [pro('8BitDo SN30 Pro', { 0: true })]
+      input.update(1 / 60)
+      expect(input.pressed('a')).toBe(true)
+      expect(input.pads[0].swapped).toBe(false)
+      // Another one: the player taps the card instead (no A to press). It is read as it reports, unremembered.
+      pads = [pro('Joy-Con (L/R)', { 5: true })]
+      input.update(1 / 60)
+      expect(input.asking).toBe(true)
+      document.querySelector('[role="dialog"]').dispatchEvent(new Event('pointerdown'))
+      expect(input.asking).toBe(false)
+      pads = [pro('Joy-Con (L/R)', { 0: true })]
+      input.update(1 / 60)
+      expect(input.held('a')).toBe(true)
+      expect(JSON.parse(localStorage.getItem(`${brand.slug}-pads-v1`))).toEqual({ '8BitDo SN30 Pro': 'keep' })
+    } finally {
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
+  it('setFaceButtons swaps A with B and X with Y on every controller, or on none, and never asks then', () => {
+    localStorage.clear()
+    try {
+      input.setFaceButtons('on')
+      expect(input.faceButtons).toBe('on')
+      pads = [pad({ 0: true, 2: true })]
+      input.update(1 / 60)
+      expect(input.held('b')).toBe(true)
+      expect(input.held('y')).toBe(true)
+      expect(input.held('a')).toBe(false)
+      // Start, the bumpers and the d-pad never move.
+      pads = [pad({ 9: true, 4: true, 12: true })]
+      input.update(1 / 60)
+      expect(['start', 'lb', 'up'].every((b) => input.held(b))).toBe(true)
+      input.setFaceButtons('off')
+      pads = [{ ...pad({ 1: true }), id: 'Pro Controller' }]
+      input.update(1 / 60)
+      expect(input.asking).toBe(false)
+      expect(input.held('b')).toBe(true)
+      expect(() => input.setFaceButtons('sideways')).toThrow(/auto.*on.*off/)
+    } finally {
+      input.setFaceButtons('auto')
+      pads = []
+      input.update(1 / 60)
+    }
+  })
+
   it('inject adds an on-screen stick and buttons to the frame, with pressed and released', () => {
     let presses = 0
     const off = input.onAnyPress(() => presses++)
@@ -557,6 +666,100 @@ describe('menu', async () => {
     expect(menu.rect(0).y).toBe(top.y + 40)
   })
 
+  /** A side rail of five rows beside a page of four cards, two to a row: the rail reaches lower than the cards. */
+  const railAndCards = (extra = {}) => {
+    const items = [...['home', 'shop', 'team', 'news', 'quit'].map((id) => ({ id, label: id })), ...['c1', 'c2', 'c3', 'c4'].map((id) => ({ id, label: id }))]
+    const menu = createMenu(items)
+    const look = {
+      nav: 'grid',
+      rect: (i) => (i < 5 ? { x: 100, y: 100 + i * 80, w: 200, h: 60 } : { x: 400 + ((i - 5) % 2) * 300, y: 100 + Math.floor((i - 5) / 2) * 200, w: 260, h: 160 }),
+      draw() {},
+      ...extra
+    }
+    menu.place({ look })
+    return menu
+  }
+  const lanes = { lane: (i) => (i < 5 ? 'rail' : 'cards') }
+
+  it('a look with lanes keeps up and down in the lane, and lets left and right cross', () => {
+    const menu = railAndCards(lanes)
+    menu.select('c4')
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('c2') // wraps to the top of its own column, not into the rail
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('c4')
+    menu.select('c3')
+    menu.update(fakeInput([], { navX: -1 }))
+    expect(menu.selected.id).toBe('news') // left crosses into the rail, to the nearest row
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('quit')
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('home') // and the rail wraps inside itself
+    menu.update(fakeInput([], { navX: 1 }))
+    expect(menu.selected.id).toBe('c1') // right crosses back to the cards
+    menu.update(fakeInput([], { navX: 1 }))
+    expect(menu.selected.id).toBe('c2') // and still moves along the cards
+  })
+
+  it('a look without lanes goes to the nearest item as before, the rail included', () => {
+    const menu = railAndCards()
+    menu.select('c4')
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('quit')
+  })
+
+  /** A rail item that stays put beside six rows that scroll inside a 300-tall area under a header. */
+  const scrolling = () => {
+    const scrolls = []
+    let scroll = 0
+    const area = { x: 400, y: 100, w: 600, h: 300 }
+    const menu = createMenu([{ id: 'rail', label: 'Rail' }, ...[0, 1, 2, 3, 4, 5].map((n) => ({ id: `row${n}`, label: `Row ${n}` }))])
+    menu.place({
+      look: {
+        nav: 'grid',
+        lane: (i) => (i ? 'rows' : 'rail'),
+        rect: (i) => (i ? { x: 400, y: 100 + (i - 1) * 100 - scroll, w: 600, h: 100 } : { x: 100, y: 450, w: 200, h: 60 }),
+        clip: (i) => (i ? area : null),
+        scrollBy: (dx, dy, i) => {
+          scrolls.push([dx, dy, menu.items[i].id])
+          scroll += dy
+        },
+        draw() {}
+      }
+    })
+    return { menu, scrolls }
+  }
+  const tapAt = (x, y, mode = 'touch') => fakeInput([], { mode, pointer: { active: true, x, y, pressed: false, released: true } })
+
+  it('an item scrolled out of its area takes no click or tap, and focusing it scrolls it into view', () => {
+    const { menu, scrolls } = scrolling()
+    menu.select('row0')
+    // Row 3 sits under the foot (y 400–500, the area ends at 400): a tap or a click there does nothing.
+    expect(menu.update(tapAt(700, 450))).toBeNull()
+    expect(menu.update(tapAt(700, 450, 'mouse'))).toBeNull()
+    expect(menu.selected.id).toBe('row0')
+    expect(menu.hovered).toBe(-1)
+    // The arrows reach it: rows still in view scroll nothing, the first one out of view scrolls by a row.
+    menu.update(fakeInput([], { navY: 1 }))
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(scrolls).toEqual([])
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('row3')
+    expect(scrolls).toEqual([[0, 100, 'row3']])
+    // Now it is in view, the same tap chooses it; row 0 has gone under the header and takes none.
+    expect(menu.update(tapAt(700, 350))).toBe('row3')
+    expect(menu.update(tapAt(700, 50))).toBeNull()
+    expect(menu.selected.id).toBe('row3')
+    // Wrapping from the last row to the first scrolls back to the top; menu.select scrolls too.
+    menu.select('row5')
+    menu.update(fakeInput([], { navY: 1 }))
+    expect(menu.selected.id).toBe('row0')
+    expect(scrolls).toEqual([[0, 100, 'row3'], [0, 200, 'row5'], [0, -300, 'row0']])
+    // An item with no area of its own (the rail) is picked wherever it sits, and scrolls nothing.
+    expect(menu.update(tapAt(200, 480))).toBe('rail')
+    expect(scrolls).toHaveLength(3)
+  })
+
   it('tapping the left or right half of a value row changes it; tapping an action chooses it', () => {
     const menu = createMenu([
       { id: 'vol', label: 'Volume', type: 'range', value: 0.5, min: 0, max: 1, step: 0.1 },
@@ -781,6 +984,27 @@ describe('settings screen', async () => {
     }
     const later = open()
     expect(later.screen.menu.display(later.row)).toBe('Medium')
+  })
+
+  it('with input, adds Swap A/B and X/Y (Auto, Off, On) to the controller rows, applies the saved choice and saves a new one', () => {
+    localStorage.clear()
+    const calls = []
+    const fakeIn = { setFaceButtons: (v) => calls.push(v) }
+    localStorage.setItem('demo-settings-v1', JSON.stringify({ faceButtons: 'on' }))
+    const settings = createSettings('demo')
+    const screen = createSettingsScreen({ settings, input: fakeIn })
+    expect(calls).toEqual(['on'])
+    const row = screen.menu.items.find((i) => i.id === 'faceButtons')
+    expect(row.label).toBe('Swap A/B and X/Y')
+    expect(row.options.map((o) => o.label)).toEqual(['Auto', 'Off', 'On'])
+    screen.menu.select('faceButtons')
+    screen.update(fakeInput([], { navX: -1 }))
+    expect(settings.data.faceButtons).toBe('off')
+    expect(calls).toEqual(['on', 'off'])
+    expect(screen.update(fakeInput(['b']))).toBe('back')
+    expect(JSON.parse(localStorage.getItem('demo-settings-v1')).faceButtons).toBe('off')
+    // Without input, the screen has no such row (a game with no controller support).
+    expect(createSettingsScreen({ settings }).menu.items.some((i) => i.id === 'faceButtons')).toBe(false)
   })
 
   it("a game's own item with the id quality takes the place of the Graphics row", () => {
@@ -1015,6 +1239,75 @@ describe('touch controls', async () => {
   })
 })
 
+describe('device gate', async () => {
+  const { gateFor, probeDevice, createDeviceGate } = await load('device-gate.js')
+  const CONTROLLER_GAME = ['gamepad', 'keyboard', 'mouse']
+  const phone = { inputs: CONTROLLER_GAME, touchOnly: true, phone: true }
+
+  it('never stands on a PC, a Deck or a TV', () => {
+    expect(gateFor({ inputs: CONTROLLER_GAME })).toBe(null)
+    expect(gateFor({ inputs: CONTROLLER_GAME, portrait: true })).toBe(null)
+  })
+
+  it('asks a phone held upright to turn first, then for a controller, and lifts once one is connected', () => {
+    expect(gateFor({ ...phone, portrait: true })).toBe('turn')
+    expect(gateFor({ ...phone, portrait: true, pad: true })).toBe('turn')
+    expect(gateFor(phone)).toBe('controller')
+    expect(gateFor({ ...phone, pad: true })).toBe(null)
+  })
+
+  it('lets a keyboard or mouse lift it only for a game that lists them', () => {
+    expect(gateFor({ ...phone, keys: true })).toBe(null)
+    expect(gateFor({ ...phone, inputs: ['gamepad'], keys: true })).toBe('controller')
+  })
+
+  it('never asks a tablet to turn, and never asks a touch game for a controller', () => {
+    expect(gateFor({ inputs: CONTROLLER_GAME, touchOnly: true, portrait: true })).toBe('controller')
+    expect(gateFor({ ...phone, inputs: [...CONTROLLER_GAME, 'touch'] })).toBe(null)
+    expect(gateFor({ ...phone, inputs: ['touch'], portrait: true })).toBe('turn')
+    expect(gateFor({ ...phone, inputs: ['touch'], orientation: 'portrait', portrait: true })).toBe(null)
+    expect(gateFor({ ...phone, orientation: 'any', portrait: true })).toBe('controller')
+  })
+
+  const browser = ({ touch = 5, fine = false, hover = false, width = 390, height = 844, pushplay } = {}) => ({
+    navigator: { maxTouchPoints: touch },
+    matchMedia: (q) => ({ matches: q.includes('pointer: fine') ? fine : q.includes('hover') ? hover : false }),
+    screen: { width, height },
+    pushplay
+  })
+
+  it("tells a phone, a tablet and a computer apart, and takes the launcher's word for the device", () => {
+    expect(probeDevice(browser())).toEqual({ touchOnly: true, phone: true })
+    expect(probeDevice(browser({ width: 820, height: 1180 }))).toEqual({ touchOnly: true, phone: false })
+    expect(probeDevice(browser({ fine: true, hover: true, width: 1920, height: 1080 }))).toEqual({ touchOnly: false, phone: false })
+    expect(probeDevice(browser({ fine: true, pushplay: { device: { kind: 'phone' } } }))).toEqual({ touchOnly: true, phone: true })
+    expect(probeDevice(browser({ pushplay: { device: { kind: 'tv', performance: 'low' } } }))).toEqual({ touchOnly: false, phone: false })
+  })
+
+  it('follows the controller and the way the phone is held, and holds back the frame that lifts it', () => {
+    const pads = [{ connected: false }]
+    const fit = { orientation: 'portrait' }
+    const fakeInput = { pads, pointer: { pressed: false }, space: { w: 1280, h: 800 } }
+    const gate = createDeviceGate(fakeInput, fit, { inputs: CONTROLLER_GAME, env: browser() })
+    expect(gate.update()).toBe(true)
+    expect(gate.need).toBe('turn')
+    fit.orientation = 'landscape'
+    gate.update()
+    expect(gate.need).toBe('controller')
+    pads[0].connected = true
+    expect(gate.update()).toBe(true) // the press that connected it doesn't reach the menu
+    expect(gate.need).toBe(null)
+    expect(gate.update()).toBe(false)
+    pads[0].connected = false
+    gate.update()
+    expect(gate.need).toBe('controller')
+  })
+
+  it('needs the game\'s inputs', () => {
+    expect(() => createDeviceGate({ pads: [] }, {}, {})).toThrow(/inputs/)
+  })
+})
+
 describe('fit', async () => {
   const { fitCanvas } = await load('fit.js')
 
@@ -1032,6 +1325,9 @@ describe('fit', async () => {
     expect(transforms.at(-1)).toEqual([1.35, 0, 0, 1.35, 0, 0])
     expect(fit.toGame(96 + 135, 540)).toEqual({ x: 100, y: 400 })
     expect(document.body.style.background).toBe('rgb(17, 34, 51)')
+    // Pinned, so a canvas wider than a phone (before it is fitted) can't widen the page and zoom it out.
+    expect(document.body.style.position).toBe('fixed')
+    expect(document.body.style.inset).toMatch(/^0(px)?$/)
   })
 
   it('fits the phone spaces, reports safe-area insets in game units and asks for an orientation without throwing', () => {

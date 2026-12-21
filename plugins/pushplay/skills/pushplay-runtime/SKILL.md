@@ -1,6 +1,6 @@
 ---
 name: pushplay-runtime
-description: How to do things with PushPlay's runtime files in a game (input.js, menu.js, fit.js, audio.js, save.js, settings.js, prompts.js, touch.js, net.js, lobby.js, party.js, controller.js, phone-menus.js) and the PushPlay side of every craft skill. Use whenever a general skill says "the game's menu system", "its save data", "the input-prompt helper", "the audio layer", "the project's checks" or "a debug hook" and you need the actual PushPlay call, and for "how do I read the controller", "add a setting", "save progress", "play a sound", "show button prompts", "use the on-screen stick", "sync state online", "send something to a phone". Also refreshes those files to the kit's current ones, for "update the runtime files", "refresh input.js / menu.js", "get the latest runtime".
+description: How to do things with PushPlay's runtime files in a game (input.js, menu.js, fit.js, audio.js, save.js, settings.js, prompts.js, touch.js, device-gate.js, net.js, lobby.js, party.js, controller.js, phone-menus.js) and the PushPlay side of every craft skill. Use whenever a general skill says "the game's menu system", "its save data", "the input-prompt helper", "the audio layer", "the project's checks" or "a debug hook" and you need the actual PushPlay call, and for "how do I read the controller", "add a setting", "save progress", "play a sound", "show button prompts", "use the on-screen stick", "only playable on a phone with a controller", "sync state online", "send something to a phone". Also refreshes those files to the kit's current ones, for "update the runtime files", "refresh input.js / menu.js", "get the latest runtime".
 ---
 
 # The PushPlay runtime
@@ -15,7 +15,7 @@ The craft skills (`game-feel`, `game-ui`, `game-audio`, …) are written for any
 |---|---|
 | the game's input state, a button, a stick | `input.js`: `input.update()` first thing every frame; `input.x / y`, `input.aimX / aimY`, `input.held(b)`, `input.pressed(b)`, `input.released(b)`, `input.navX / navY` for menus, `input.pointer` and `input.pointers` |
 | per-player controllers | `input.pads[i]` (`{ index, connected, x, y, aimX, aimY, held(), pressed() }`) |
-| the input-prompt helper | `input.label('a')`, `input.label('menu')`, `input.stickLabel()`, `input.dpadLabel()`, and `drawPrompts(ctx, input, [['a', 'Jump']], opts)` from `prompts.js`. Never a literal "A" or "Space". |
+| the input-prompt helper | `input.label('a')`, `input.label('menu')`, `input.stickLabel()`, `input.dpadLabel()`, and `drawPrompts(ctx, input, [['a', 'Jump']], opts)` from `prompts.js`. Never a literal "A" or "Space". On a light screen pass `ground` (the colour under the prompts, such as `ui.theme.ground`): the chips and words are then drawn dark, with no plate under them. |
 | which device the player is using | `input.mode`: `'gamepad' \| 'keyboard' \| 'mouse' \| 'touch'` |
 | a game-specific key | `input.extendKeys({ KeyR: 'y' })` in `game.js` |
 | the pause input, the pause button | `menu` (Start / Esc / P); the on-screen button calls `input.requestMenu()`; `input.onPause(cb)` for auto-pause |
@@ -28,6 +28,7 @@ The craft skills (`game-feel`, `game-ui`, `game-audio`, …) are written for any
 | the game's save data | `createSave(id, 1, defaults, migrate?)` from `save.js`: `save.data`, `save.save()` after every change that matters, on pause and in `input.onPause` |
 | the game's audio layer, its buses | `createAudio({ settings })` from `audio.js`: `audio.tone()`, `audio.noise()`, `audio.load()` + `audio.play()`, buses `master`, `music`, `sfx` |
 | on-screen touch controls | `createTouchControls(input, { stick, buttons, labels })` from `touch.js`: `touch.update()` right after `input.update()`, `touch.draw(ctx)` last during play |
+| play on a phone only with a controller paired ("needs a controller", no touch play) | `createDeviceGate(input, fit, { inputs })` from `device-gate.js`: `if (gate.update()) return` right after `input.update()` (pause first if playing), `gate.draw(ctx)` last; *Phones with a controller* in [phone.md](references/phone.md) |
 | the logical resolution, the scaling layer | At least 1280×800 (or the phone spaces 720×1280 and 1280×720) through `fitCanvas(canvas, { w, h, fill: true, maxDpr: 2, … })` from `fit.js`: `fit.w` / `fit.h` follow the screen's shape, `fit.minW` / `fit.minH` are the size asked for, `fit.onResize(cb)` to lay out again (`menu.place()`, `settingsScreen.place()`); `fit.safe` for notches; `input.attach(canvas, w, h)` (see the `screen-shapes` skill) |
 | the target device | A Steam Deck or Legion Go: a mid-range integrated GPU, a 7–8" screen, 60 fps at 1280×800 and no drops at DPR 2; also a TV across the room (16:9, a docked handheld or a PC) and a tablet (4:3) |
 | a debug hook | `window.__game = { state, TUNING }` (the check needs it), with helpers of your own such as `window.__game.jumpTo('boss')`; `?debug` and `?seed=` in the URL |
@@ -80,7 +81,7 @@ When you use a craft skill in a PushPlay game, also read its page in `references
 **Only when the user asks** ("update the runtime files", "get the latest runtime"). It touches shared files in the games it updates, so work on a branch and keep it apart from game changes.
 
 1. Start from a clean working tree (`git status`) and run `pushplay update-runtime <id> …` with the ids of the games you were asked about (with no id it updates every game in the repo; `pushplay update-runtime --help` lists the games it would touch and changes nothing). In each of those games built on the runtime files it:
-   - **replaces** each file that carries the runtime header (`input.js`, `menu.js`, `fit.js`, `audio.js`, `save.js`, `settings.js`, `prompts.js`, `touch.js`, plus `net.js` and `lobby.js` in an online game and `party.js`, `party-lobby.js`, `qr.js`, `controller.js`, `phone-menus.js` and `net.js` in a party game);
+   - **replaces** each file that carries the runtime header (`input.js`, `menu.js`, `fit.js`, `audio.js`, `save.js`, `settings.js`, `prompts.js`, `touch.js`, `device-gate.js`, plus `net.js` and `lobby.js` in an online game and `party.js`, `party-lobby.js`, `qr.js`, `controller.js`, `phone-menus.js` and `net.js` in a party game);
    - **adds** a runtime file the game doesn't have yet (`touch.js`, say), which does nothing until the game imports it;
    - leaves games that aren't on the runtime files alone. With none in the repo there is nothing to do: say so.
 

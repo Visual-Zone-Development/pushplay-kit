@@ -76,6 +76,7 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 |---|---|
 | `id` | **Required.** Lowercase letters, digits and dashes, up to 64 characters. Permanent: players' saves and the game's listing follow it, so never change it. |
 | `name` | **Required.** The title players see, up to 80 characters. |
+| `bestOn` | Optional device recommendations, e.g. `["desktop", "handheld"]` or `["phone"]`. Choose from `desktop`, `handheld` (including Steam Deck), `phone`, `tablet`, and `tv`. This only adds a “Best on” line to game details. It never limits who can play. |
 | `entry` | **Required.** What starts the game, per platform: `web` (an HTML page), `linux-x64`, `linux-arm64`, `windows-x64`, `darwin-arm64`, `darwin-x64` (a program). With `build.outputs`, each is a path inside that platform's folder. |
 | `description` | **Asked for by the check**, at least 20 characters. 1–3 plain sentences: what you do and what makes it fun. Shown in the library. |
 | `genres` | **Asked for by the check.** 1–3 genres from the list under [Genres, modes and tags](#genres-modes-and-tags), the main one first: `["sports", "party"]`. Players browse the library and Discover by them. |
@@ -98,14 +99,14 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 | `web.isolated` | `true` serves the web build cross-origin isolated, which engine exports that use threads (`SharedArrayBuffer`) need. Everything the game loads must then be its own files. |
 | `online` | `true` for an online multiplayer game built on PushPlay's relay; it may then connect to the relay. |
 | `party` | `true` for a party game (see [Party games](#party-games)). |
-| `phone` | `{ "orientation": "portrait" \| "landscape" \| "any" }` for a game laid out for a phone (see [Phones](#phones)). `inputs` must then include `"touch"`. |
+| `phone` | `{ "orientation": "portrait" \| "landscape" \| "any" }` for a game laid out for a phone (see [Phones](#phones)). `inputs` must then include `"touch"`, or `"gamepad"` for a game played on a phone with a controller paired to it ([Phones with a controller](#phones-with-a-controller)). |
 | `movedFrom` | Written by `pushplay promote` so players' copies follow a game to its new repo. Don't edit it. |
 
 A game's labels are worked out from the manifest and the check, never typed in. There are two lists. **Plays on** says which screens it plays on:
 
 | Plays on | What earns it |
 |---|---|
-| **Phone** | `phone`, `touch` in `inputs`, and a passing phone check (see [Phones](#phones)) |
+| **Phone** | `phone`, `touch` or `gamepad` in `inputs`, and a passing phone check (see [Phones](#phones)) |
 | **Tablet** | `touch` or `gamepad` in `inputs`, or a game played with phones |
 | **TV** | The check's TV pass (see [TVs](#tvs)) |
 | **PC & handheld** | The check's controller pass, or its keyboard and mouse passes, or a game played with phones: anything the launcher runs, on a PC, a Steam Deck or another handheld |
@@ -137,22 +138,22 @@ The pictures players see first. The build makes the game's art in four shapes, s
 
 | Field | Size (px) | Where it shows | Text |
 |---|---|---|---|
-| `art.cover`, e.g. `art/cover.svg` | 720×500 | The library tile, shown at about 216×150 | **Must include the game's title**, big and bold |
-| `art.hero`, e.g. `art/hero.svg` | 3840×900 | Wide places (from about 2.2:1 to 5:1), such as the top of the game's page | **None**: the launcher and the app write the title over it |
+| `art.cover`, e.g. `art/cover.svg` | 1232×706 | The library tile, shown at about 216×124 | **Must include the game's title**, big and bold |
+| `art.hero`, e.g. `art/hero.svg` | 3840×1240 | Wide places (from about 2.2:1 to 5:1), such as the top of the game's page | **None**: the launcher and the app write the title over it |
 | `art.banner` (optional) | 3840×640 (6:1) | Very wide places (over 5:1), such as a strip across an ultrawide screen | None |
 | `art.landscape` (optional) | 1920×1080 (16:9) | Places nearer 16:9 (under about 2.2:1), such as a big picture on a TV, a tablet or a phone | None |
 
-**Only `cover` and `hero` are needed.** With no `art.banner` or `art.landscape`, the build draws them from the hero's file at their own sizes: an SVG or HTML hero is opened again at 3840×640 and at 1920×1080, and a picture is cropped to fill them. With no art at all, a web game gets every shape made from its screenshot (the cover with the title written on it). Give a banner or a landscape of its own when the hero doesn't crop well.
+**Reuse your Steam Main Capsule (1232×706) and Library Hero (3840×1240).** Map them to `art.cover` and `art.hero`. Keep the title on the cover and leave the hero text-free. With no `art.banner` or `art.landscape`, the build draws them from the hero's file at their own sizes: an SVG or HTML hero is opened again at 3840×640 and at 1920×1080, and a picture is cropped to fill them. With no art at all, a web game gets every shape made from its screenshot (the cover with the title written on it). Give a banner or a landscape of its own when the hero doesn't crop well.
 
 **Keep the hero safe to crop.** The same hero fills a 16:9 screen and a 6:1 strip, so plan it for both:
 
-- Keep the **key visual in the middle 40% of the width and the top 55% of the height**. A 16:9 crop keeps only about the middle 40% of a 3840×900 hero, and a 6:1 crop trims some of the top and bottom.
+- Keep the subject in the middle 40% of the width, between 20% and 60% down. A 16:9 crop keeps 57% of the width. A 6:1 banner keeps about 52% of the height. Leave the lower left clear for the title.
 - Keep the **lower left dark and free of text**: titles sit there. A cover has its title in the art; the other shapes never contain text.
 - Fill the whole frame to the edges with a background (no transparency), and keep important detail away from the very edges.
 
 How each kind of file fills a shape:
 
-- **SVG**: set `width`, `height` and `viewBox` on the root `<svg>` (3840×900 for a hero). The build sizes it to each shape and crops it like a picture (below). To decide the crop yourself, set `preserveAspectRatio` on the root, for example `xMidYMid slice`.
+- **SVG**: set `width`, `height` and `viewBox` on the root `<svg>` (3840×1240 for a hero). The build sizes it to each shape and crops it like a picture (below). To decide the crop yourself, set `preserveAspectRatio` on the root, for example `xMidYMid slice`.
 - **HTML**: the page is opened in a window of the shape's size, so lay it out from the window (`100vw` × `100vh`, or read `innerWidth` and `innerHeight`) and it draws itself for every shape.
 - **PNG, JPG or WebP**: scaled to cover the shape, centred across and anchored 30% down from the top, then cropped.
 
@@ -205,7 +206,7 @@ The bundled fonts are all under the SIL Open Font License; the kit lists each on
 
 A game's page in the launcher and the phone app shows a row of screenshots, and before them a short clip if the game has one. They show what playing is like, so take them in play, not from the title screen.
 
-- **Screenshots:** `art.screenshots`, up to 8 `.png`, `.jpg` or `.webp` files in the game's folder, in the order the page shows them. Take them at **1920×1200** (16:10, the shape of the game's own 1280×800 screen at 1.5×). The build fits each to exactly 1920×1200 and publishes it as a JPEG: a picture of another shape is scaled to cover it, centred, and cropped (⚠ `is 1600 × 900 (16:9); the build crops it to 16:10`), and a smaller one is scaled up and looks soft (⚠). A web game with none gets a ⚠ and has them on its list of things to do before sharing it.
+- **Screenshots** — Supply up to eight PNG, JPG or WebP files in `art.screenshots`. Both 1920×1080 and 1920×1200 keep the full frame. The build fits each inside 1920×1200 without upscaling.
 - **Clip:** `art.clip`, one `.webm` video of up to 15 seconds and at most 8 MB, played muted and on a loop. The build checks its size and ships it as it is.
 - The build publishes them beside the art (`<id>-shot-1.jpg` … and `<id>-clip.webm`) and doesn't copy their source files into the game's build a second time. A game without screenshots of its own keeps the frame the check takes about 3 seconds into play as its only one.
 
@@ -259,7 +260,7 @@ With no files of ours at all, the launcher finds the zips by their names (`Game-
 - **`release`** names the file for each platform in your newest release that isn't a draft or a prerelease, exactly as it appears there. If the name changes with each version, put `*` where it changes: `StarDrift-*-linux.zip` matches `StarDrift-1.2.0-linux.zip` (and not `StarDrift-linux.zip`). A name that matches nothing leaves that platform out, and the launcher shows which platforms it found. `"release": true` keeps finding them by name.
 - A phone plays web builds only, and so does Discover, so name a web zip too (`"web": "StarDrift-web.zip"`) if you export one.
 - **`entry`** is optional. Without it the launcher looks inside the zip for an `index.html` or the program. Name it when the zip holds more than one program.
-- **`art`**: a 720×500 cover and a 3840×900 hero kept in the repo, and optionally a 3840×640 banner and a 1920×1080 landscape (see [The art](#the-art)). Without the workflow file the launcher shows PNG, JPG and WebP pictures as they are, and a shape you don't give is stood in for by the nearest one you do; SVG and HTML art, and the banner and landscape drawn from the hero, are made by the build, so they need the workflow. With no art the launcher makes up a cover.
+- **`art`**: a 1232×706 cover and a 3840×1240 hero kept in the repo, and optionally a 3840×640 banner and a 1920×1080 landscape (see [The art](#the-art)). Without the workflow file the launcher shows PNG, JPG and WebP pictures as they are, and a shape you don't give is stood in for by the nearest one you do; SVG and HTML art, and the banner and landscape drawn from the hero, are made by the build, so they need the workflow. With no art the launcher makes up a cover.
 - Everything except `id`, `name` and `release` is optional. `pushplay check` reads the file and tells you what would make the game look better; it doesn't check the game's files, because they are in your releases.
 - The launcher reads the file from the default branch each time it looks at the repo, so a change shows up without a new release.
 
@@ -316,6 +317,7 @@ What it does:
 - On every push, on any branch, it builds the games that changed and checks them. Running it by hand (`workflow_dispatch`) rebuilds every game.
 - On the default branch it publishes them to a release named `pushplay-latest`, where the launcher picks them up. A branch named `beta` publishes to `pushplay-beta`, and a branch one of your [channels](#other-versions-channels) names (`"branch": "next"`) to `pushplay-next`. Other branches only check.
 - `pushplay-latest` is a prerelease, so your repo's own "Latest" release is untouched.
+- Each build's zip gets its own name there (`<id>-web-<12 characters of its checksum>.zip`), so a new build never replaces a file a player is still downloading. A zip the newest builds no longer use is deleted 30 days after it was published. Once it has published, the workflow tells PushPlay, which offers the new build to players straight away.
 - For a game with `release` in its manifest, publishing one of your own releases is what triggers it: it takes that release's zips, checks them, renders the art and publishes them to `pushplay-latest`. Pushes only check the manifest.
 - The build itself is shared by every game repo, so there is nothing to keep up to date in yours.
 - Keep both permissions, whatever the game. The shared build asks for `id-token` for every game (it is how an online game proves which repo built it), and GitHub refuses to start a called workflow that asks for more than its caller grants.
@@ -541,7 +543,7 @@ Each folder holds the program and every file it needs beside it. With no web bui
 |---|---|
 | **Every game** | The manifest is valid; `inputs` is there; art files that are named exist, screenshots and the clip included (at most 8 screenshots, a `.webm` clip of at most 8 MB); every `entry` exists. A missing `description`, `genres` or (for a web game) screenshots, a tag on none of the lists, and art that is still the starter's placeholder are ⚠ notes: the game still passes. |
 | **A web build** (your own engine, or an engine's export) | Must not crash, must not request the internet, must not open `alert` / `confirm` dialogs, must have no missing files, and must show a picture within 30 seconds (a loading screen counts). Pausing and menus are only reported (⚠), never failed. Nothing inside an exported folder is scanned. An `F10` binding in your own JavaScript is only pointed out. What the phone app's content policy would block (inline scripts, `eval`, iframes; see [Phones](#phones)) is a ⚠. |
-| **A JavaScript game on the runtime files** | All of the above within 3 seconds, plus every play pass: a controller, keyboard only (Enter starts, Esc pauses), mouse only, touch, a 16:9 window at 2× pixels, and for a `phone` game a touch-only pass at phone size. A pass fails the game only for an input it lists in `inputs`; for one it leaves out, it is a ⚠ note. The 16:9 pass also notes (⚠) a game that shows bars there. See [The runtime files](#the-runtime-files-optional-javascript-only). |
+| **A JavaScript game on the runtime files** | All of the above within 3 seconds, plus every play pass: a controller, keyboard only (Enter starts, Esc pauses), mouse only, touch, a 16:9 window at 2× pixels, and for a `phone` game a pass at phone size: touch only, or with a controller paired for a game that leaves out `touch`. A pass fails the game only for an input it lists in `inputs`; for one it leaves out, it is a ⚠ note. The 16:9 pass also notes (⚠) a game that shows bars there. See [The runtime files](#the-runtime-files-optional-javascript-only). |
 | **A native build** | The entry exists in its folder and is a real program for that platform. It is not played. |
 | **No web build** | `art.cover` and `art.hero` are required: there is no screenshot to make them from. |
 
@@ -565,9 +567,12 @@ The messages you are most likely to see:
 | `"inputs" lists "motion", which needs "phones" in "inputs" and the kit's motion.js` | List `"phones"` too and use `motion.js` (`pushplay new-game <id> --party --controller motion`), or remove `"motion"`. |
 | ⚠ `the game takes phones, so add "phones" to "inputs"` | Add it (and `"motion"` for a motion game). The game still builds without it. |
 | ⚠ `"inputs" leaves out "gamepad": add a controller if the game can be played with one` | Most players on a TV or a handheld have a controller. Leave it out if it doesn't suit the game; a game that lists `"phones"` isn't asked. |
+| `a phone game … "inputs" must include "touch" or "gamepad"` | Make touch play work and list `"touch"`, or list `"gamepad"` for a phone game played with a controller ([Phones with a controller](#phones-with-a-controller)), or remove `phone`. |
+| ⚠ `on a phone with no controller, a tap started play …` / `… should stand createDeviceGate from device-gate.js in front of its screens` | A phone game without `"touch"` let a tap into a game touch can't play. Stand `createDeviceGate` in front of the game's screens ([Phones with a controller](#phones-with-a-controller)). |
+| `on a phone with a controller paired, pressing A on the title didn't start the game` | Once a controller is paired the game must play like on a handheld: let it in (the device gate stands down by itself) and make the title menu's first item start play. |
 | ⚠ `<file> is still the placeholder, so the library shows the starter's picture` | Replace the starter image with your own before you share the game (see [The art](#the-art)). |
 | ⚠ `add screenshots for the game's page: write the moments to show in art/shots.json and run pushplay screenshots …` | Take them before you share the game (see [Screenshots and clip](#screenshots-and-clip)). |
-| ⚠ `art.screenshots "<file>" is 1600 × 900 (16:9); the build crops it to 16:10 (1920 × 1200)` / `… smaller than 1920 × 1200, so the build scales it up` | Take it again at 1920×1200: `pushplay screenshots` does. |
+| ⚠ Screenshot may look soft | Supply a 1920 px wide capture for large screens. |
 | `art.screenshots lists 9 pictures, and the game's page shows up to 8` | Keep your best 8. |
 | `art.screenshots "<file>" doesn't exist` / `must be a .png, .jpg or .webp picture` | Fix the path, or take it with `pushplay screenshots`. |
 | `art.clip "<file>" must be a .webm video` / `is 9.1 MB, over the 8.0 MB a clip may be` | Record a WebM of up to 15 s with `pushplay screenshots`, shorter or with less moving at once if it is too big. |
@@ -697,6 +702,21 @@ What a phone layout needs:
 - **A controller still works.** A phone or tablet with a Bluetooth controller should play like a handheld: hide on-screen controls when a controller is in use. Don't write your own orientation lock; the PushPlay app turns the game as the manifest says.
 
 For a JavaScript game on the runtime files the check plays a phone game with touch only at 390×844 (portrait) or 844×390 (landscape) at 3× pixels: menus by tap, the pause button, a pause when the page is hidden, and no text under 32 px. `pushplay new-game <id> --phone portrait|landscape` starts a game already laid out this way, and `pushplay dev --host` serves it on your Wi-Fi to try on a real phone.
+
+### Phones with a controller
+
+A game that doesn't play by touch (a shooter, a racer, anything built for a controller) can still play on a phone once a controller is paired to it. Say so with `phone` and leave `touch` out of `inputs`:
+
+```json
+"inputs": ["gamepad", "keyboard", "mouse"],
+"phone": { "orientation": "landscape" }
+```
+
+The game earns **Phone** and **Controller**, so the phone app lists it on a phone with "Pair a controller to play" until one is paired, and as playing there once one is. `landscape` fits it best: a phone in a controller clip or on a stand is held sideways, and a game laid out in 1280×800 is already landscape.
+
+On a phone or tablet with only its touch screen, the game must not show menus that touch can't play. For a game on the runtime files, `device-gate.js` does it ([The runtime files](#the-runtime-files-optional-javascript-only)): it stands in front of the game's screens, asks a phone held upright to turn sideways, then asks for a controller and lets the game in on its first press. A keyboard or mouse used on the device lets it in too, for a game that lists them. A controller that disconnects pauses the game (the runtime's pause hook) and the gate comes back until one is paired again. On a Steam Deck, a PC or a TV it never shows. A tap on it in a phone's own browser goes full screen and locks the screen sideways; inside the launcher and the app it leaves the screen alone.
+
+The check plays such a game on a phone (844×390 at 3× pixels for `landscape`): first with no controller, where a tap on the title must not start play (a ⚠ when it does), then with a controller paired, where A must start play, the page being hidden must pause and Start must pause. Text under 32 px is a ⚠ here, not a failure, because the same layout also plays on a handheld and a TV: make the HUD and menus larger on a phone where you can.
 
 ## TVs
 
@@ -884,6 +904,7 @@ It writes a working starter with title, pause and settings screens, the runtime 
 | `ui.js`, `ui-templates.js`, `fonts.js` | A game's screens: the title with the game's key art, the pause screen with its stats, the results. `createTheme()` gives them the game's colours, fonts and logo. `createUI({ template })` picks the layout: `console` (PushPlay's own look, the default), `marquee`, `storybook`, `party`, `cinematic` or `zen`, or one of the game's own. New games start on it |
 | `prompts.js` | Button-prompt icons for the device in use |
 | `touch.js` | An on-screen stick and buttons for touch play |
+| `device-gate.js` | For a game that doesn't play by touch: on a phone or tablet with only its touch screen, asks the player to turn the phone sideways and pair a controller before the game takes input (see [Phones with a controller](#phones-with-a-controller)) |
 | `net.js`, `lobby.js` | Online games (`--online`): rooms, synced state and a lobby through PushPlay's relay |
 | `party.js`, `party-lobby.js`, `qr.js`, `controller.js`, `controller-layouts.js`, `phone-menus.js`, `net.js` | Party games (`--party`): phones as controllers and their shared layouts, the lobby and its QR code, the TV's menus and the safety card on the phones |
 | `motion.js` | Motion party games (`--controller motion`): tilt, steering and swings from the phones |
