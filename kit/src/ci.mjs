@@ -129,6 +129,7 @@ async function build() {
             name: m.name,
             description: m.description,
             version: m.version ?? (fromRelease ? branch : null),
+            ...(m.bestOn?.length ? { bestOn: [...new Set(m.bestOn)] } : {}),
             players: m.players ?? null,
             controls: m.controls ?? null,
             tags: m.tags ?? [],
