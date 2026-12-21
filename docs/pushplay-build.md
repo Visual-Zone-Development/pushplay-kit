@@ -137,22 +137,22 @@ The pictures players see first. The build makes the game's art in four shapes, s
 
 | Field | Size (px) | Where it shows | Text |
 |---|---|---|---|
-| `art.cover`, e.g. `art/cover.svg` | 720×500 | The library tile, shown at about 216×150 | **Must include the game's title**, big and bold |
-| `art.hero`, e.g. `art/hero.svg` | 3840×900 | Wide places (from about 2.2:1 to 5:1), such as the top of the game's page | **None**: the launcher and the app write the title over it |
+| `art.cover`, e.g. `art/cover.svg` | 1232×706 | The library tile, shown at about 216×124 | **Must include the game's title**, big and bold |
+| `art.hero`, e.g. `art/hero.svg` | 3840×1240 | Wide places (from about 2.2:1 to 5:1), such as the top of the game's page | **None**: the launcher and the app write the title over it |
 | `art.banner` (optional) | 3840×640 (6:1) | Very wide places (over 5:1), such as a strip across an ultrawide screen | None |
 | `art.landscape` (optional) | 1920×1080 (16:9) | Places nearer 16:9 (under about 2.2:1), such as a big picture on a TV, a tablet or a phone | None |
 
-**Only `cover` and `hero` are needed.** With no `art.banner` or `art.landscape`, the build draws them from the hero's file at their own sizes: an SVG or HTML hero is opened again at 3840×640 and at 1920×1080, and a picture is cropped to fill them. With no art at all, a web game gets every shape made from its screenshot (the cover with the title written on it). Give a banner or a landscape of its own when the hero doesn't crop well.
+**Reuse your Steam Main Capsule (1232×706) and Library Hero (3840×1240).** Map them to `art.cover` and `art.hero`. Keep the title on the cover and leave the hero text-free. With no `art.banner` or `art.landscape`, the build draws them from the hero's file at their own sizes: an SVG or HTML hero is opened again at 3840×640 and at 1920×1080, and a picture is cropped to fill them. With no art at all, a web game gets every shape made from its screenshot (the cover with the title written on it). Give a banner or a landscape of its own when the hero doesn't crop well.
 
 **Keep the hero safe to crop.** The same hero fills a 16:9 screen and a 6:1 strip, so plan it for both:
 
-- Keep the **key visual in the middle 40% of the width and the top 55% of the height**. A 16:9 crop keeps only about the middle 40% of a 3840×900 hero, and a 6:1 crop trims some of the top and bottom.
+- Keep the subject in the middle 40% of the width, between 20% and 60% down. A 16:9 crop keeps 57% of the width. A 6:1 banner keeps about 52% of the height. Leave the lower left clear for the title.
 - Keep the **lower left dark and free of text**: titles sit there. A cover has its title in the art; the other shapes never contain text.
 - Fill the whole frame to the edges with a background (no transparency), and keep important detail away from the very edges.
 
 How each kind of file fills a shape:
 
-- **SVG**: set `width`, `height` and `viewBox` on the root `<svg>` (3840×900 for a hero). The build sizes it to each shape and crops it like a picture (below). To decide the crop yourself, set `preserveAspectRatio` on the root, for example `xMidYMid slice`.
+- **SVG**: set `width`, `height` and `viewBox` on the root `<svg>` (3840×1240 for a hero). The build sizes it to each shape and crops it like a picture (below). To decide the crop yourself, set `preserveAspectRatio` on the root, for example `xMidYMid slice`.
 - **HTML**: the page is opened in a window of the shape's size, so lay it out from the window (`100vw` × `100vh`, or read `innerWidth` and `innerHeight`) and it draws itself for every shape.
 - **PNG, JPG or WebP**: scaled to cover the shape, centred across and anchored 30% down from the top, then cropped.
 
@@ -205,7 +205,7 @@ The bundled fonts are all under the SIL Open Font License; the kit lists each on
 
 A game's page in the launcher and the phone app shows a row of screenshots, and before them a short clip if the game has one. They show what playing is like, so take them in play, not from the title screen.
 
-- **Screenshots:** `art.screenshots`, up to 8 `.png`, `.jpg` or `.webp` files in the game's folder, in the order the page shows them. Take them at **1920×1200** (16:10, the shape of the game's own 1280×800 screen at 1.5×). The build fits each to exactly 1920×1200 and publishes it as a JPEG: a picture of another shape is scaled to cover it, centred, and cropped (⚠ `is 1600 × 900 (16:9); the build crops it to 16:10`), and a smaller one is scaled up and looks soft (⚠). A web game with none gets a ⚠ and has them on its list of things to do before sharing it.
+- **Screenshots** — Supply up to eight PNG, JPG or WebP files in `art.screenshots`. Both 1920×1080 and 1920×1200 keep the full frame. The build fits each inside 1920×1200 without upscaling.
 - **Clip:** `art.clip`, one `.webm` video of up to 15 seconds and at most 8 MB, played muted and on a loop. The build checks its size and ships it as it is.
 - The build publishes them beside the art (`<id>-shot-1.jpg` … and `<id>-clip.webm`) and doesn't copy their source files into the game's build a second time. A game without screenshots of its own keeps the frame the check takes about 3 seconds into play as its only one.
 
@@ -259,7 +259,7 @@ With no files of ours at all, the launcher finds the zips by their names (`Game-
 - **`release`** names the file for each platform in your newest release that isn't a draft or a prerelease, exactly as it appears there. If the name changes with each version, put `*` where it changes: `StarDrift-*-linux.zip` matches `StarDrift-1.2.0-linux.zip` (and not `StarDrift-linux.zip`). A name that matches nothing leaves that platform out, and the launcher shows which platforms it found. `"release": true` keeps finding them by name.
 - A phone plays web builds only, and so does Discover, so name a web zip too (`"web": "StarDrift-web.zip"`) if you export one.
 - **`entry`** is optional. Without it the launcher looks inside the zip for an `index.html` or the program. Name it when the zip holds more than one program.
-- **`art`**: a 720×500 cover and a 3840×900 hero kept in the repo, and optionally a 3840×640 banner and a 1920×1080 landscape (see [The art](#the-art)). Without the workflow file the launcher shows PNG, JPG and WebP pictures as they are, and a shape you don't give is stood in for by the nearest one you do; SVG and HTML art, and the banner and landscape drawn from the hero, are made by the build, so they need the workflow. With no art the launcher makes up a cover.
+- **`art`**: a 1232×706 cover and a 3840×1240 hero kept in the repo, and optionally a 3840×640 banner and a 1920×1080 landscape (see [The art](#the-art)). Without the workflow file the launcher shows PNG, JPG and WebP pictures as they are, and a shape you don't give is stood in for by the nearest one you do; SVG and HTML art, and the banner and landscape drawn from the hero, are made by the build, so they need the workflow. With no art the launcher makes up a cover.
 - Everything except `id`, `name` and `release` is optional. `pushplay check` reads the file and tells you what would make the game look better; it doesn't check the game's files, because they are in your releases.
 - The launcher reads the file from the default branch each time it looks at the repo, so a change shows up without a new release.
 
@@ -571,7 +571,7 @@ The messages you are most likely to see:
 | `on a phone with a controller paired, pressing A on the title didn't start the game` | Once a controller is paired the game must play like on a handheld: let it in (the device gate stands down by itself) and make the title menu's first item start play. |
 | ⚠ `<file> is still the placeholder, so the library shows the starter's picture` | Replace the starter image with your own before you share the game (see [The art](#the-art)). |
 | ⚠ `add screenshots for the game's page: write the moments to show in art/shots.json and run pushplay screenshots …` | Take them before you share the game (see [Screenshots and clip](#screenshots-and-clip)). |
-| ⚠ `art.screenshots "<file>" is 1600 × 900 (16:9); the build crops it to 16:10 (1920 × 1200)` / `… smaller than 1920 × 1200, so the build scales it up` | Take it again at 1920×1200: `pushplay screenshots` does. |
+| ⚠ Screenshot may look soft | Supply a 1920 px wide capture for large screens. |
 | `art.screenshots lists 9 pictures, and the game's page shows up to 8` | Keep your best 8. |
 | `art.screenshots "<file>" doesn't exist` / `must be a .png, .jpg or .webp picture` | Fix the path, or take it with `pushplay screenshots`. |
 | `art.clip "<file>" must be a .webm video` / `is 9.1 MB, over the 8.0 MB a clip may be` | Record a WebM of up to 15 s with `pushplay screenshots`, shorter or with less moving at once if it is too big. |

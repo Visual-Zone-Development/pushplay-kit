@@ -94,8 +94,8 @@ Run `pushplay check` after each milestone and fix every ✗.
   - `inputs` (required): the inputs the whole game is playable with; drop `"mouse"` or `"touch"` only when gameplay genuinely can't, and say so on the title screen.
   - `online` if the game is networked (the `--online` scaffold sets it), or `party` for a party game (`--party` sets it), or `phone: { orientation }` for a phone game (`--phone` sets it; it needs `"touch"` in `inputs`, or `"gamepad"` for a controller game that plays on a phone with a controller paired: *Phones with a controller* in the `pushplay-runtime` skill's phone.md).
 - **Art** (use the `cover-art` skill):
-  - `art/cover.svg`: 720×500, big title.
-  - `art/hero.svg`: 3840×900, no text, key visual in the middle 40% of the width and the top 55% of the height, lower left dark. The build draws the banner (3840×640) and the landscape (1920×1080) from it.
+  - `art/cover.svg`: 1232×706, big title.
+  - `art/hero.svg`: 3840×1240, no text, key visual in the middle 40% of the width and the area 20–60% down, lower left dark. The build draws the banner (3840×640) and the landscape (1920×1080) from it.
   - Both use DESIGN.md's palette, font and hero object; see the style's sheet in the `art-styles` skill.
 - **Check and review:** run `pushplay check`, then **open the PNGs it lists** (the four art shapes and the screenshot; if the screenshot doesn't show real gameplay, see *The library screenshot* in the `cover-art` skill):
   - Does the cover read at thumbnail size?

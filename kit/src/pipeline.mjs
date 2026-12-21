@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { chromium } from 'playwright'
-import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, SHOT_SHAPE_SLACK, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { fontFaces, fontProblems, FONTSOURCE, missingFonts } from './art/fonts.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { buildZipName, isBuildZipOf } from './old-builds.mjs'
@@ -87,6 +87,8 @@ export async function buildGame(game, browser, { pack = true, beforePack } = {})
     warnings.push('no headless browser, so the play passes (controller, keyboard, mouse, touch, phone), the art and the screenshot were skipped. Run `' + CMD + ' setup` (or set KIT_BROWSER to a Chrome/Chromium executable) to run them; GitHub Actions runs them on push')
     return { id, manifest: shippedFor(webEntry ? { web: webEntry } : Object.fromEntries(Object.entries(natives).map(([p, n]) => [p, n.entry]))), out, files: {}, warnings, share, platforms, skipped: true, tv: tvSkipped('no headless browser'), phonePads: false, motion: false }
   }
+  // Give the starter the same game identity in checks and in the packaged build.
+  if (webEntry) writeFileSync(join(out, MANIFEST_FILE), JSON.stringify(shippedFor({ web: webEntry })))
   const net = webEntry && manifest.online ? netLibrary(game.dir) : null
   if (net) warnings.push(...net.warnings)
   const phonePads = Boolean(webEntry && !manifest.party && usesPhonePads(game.dir))
@@ -1553,47 +1555,34 @@ export async function renderArt(browser, server, manifest, kind, target, { error
   return problems
 }
 
-/**
- * Render one of the game page's screenshots at exactly SHOT's size, as a JPEG: the picture fills
- * it (object-fit: cover), centred, and is cropped to fit. Returns the source's own pixel size, for
- * shotWarnings.
- */
+/** Fit inside the capture budget without cropping HUD elements or enlarging small images. */
 export async function renderShot(browser, server, source, target) {
   const page = await browser.newPage({ viewport: SHOT, deviceScaleFactor: 1 })
   try {
     await page.setContent(
-      `<style>html,body{margin:0;background:#000}img{display:block;width:${SHOT.width}px;height:${SHOT.height}px;object-fit:cover;object-position:center}</style>` +
+      `<style>html,body{margin:0;background:#000}img{display:block;width:100vw;height:100vh;object-fit:contain}</style>` +
         `<img src="${server.url}/__src/${encodeURI(source)}">`
     )
     const size = await page.locator('img').evaluate(async (img) => {
       await img.decode()
       return { width: img.naturalWidth, height: img.naturalHeight }
     })
-    await page.screenshot({ path: target, type: 'jpeg', quality: 85, clip: { x: 0, y: 0, ...SHOT } })
+    const scale = Math.min(1, SHOT.width / size.width, SHOT.height / size.height)
+    await page.setViewportSize({
+      width: Math.max(1, Math.round(size.width * scale)),
+      height: Math.max(1, Math.round(size.height * scale))
+    })
+    await page.screenshot({ path: target, type: 'jpeg', quality: 85 })
     return size
   } finally {
     await page.close()
   }
 }
 
-/** The name of a picture's shape: "16:9", "4:3" … for the common ones, else its ratio to 1. */
-function shapeName({ width, height }) {
-  const ratio = width / height
-  const known = [[16, 10], [16, 9], [4, 3], [3, 2], [21, 9], [1, 1], [10, 16], [9, 16], [3, 4]].find(([w, h]) => Math.abs(ratio / (w / h) - 1) < 0.01)
-  return known ? `${known[0]}:${known[1]}` : `${ratio.toFixed(2)}:1`
-}
-
-/** What the build changes about a screenshot: a crop when its shape is off 16:10, scaling up when it is small. */
 export function shotWarnings(rel, size) {
-  const warnings = []
-  const target = `${SHOT.width} × ${SHOT.height}`
-  const is = `art.screenshots "${rel}" is ${size.width} × ${size.height}`
-  if (Math.abs(size.width / size.height / (SHOT.width / SHOT.height) - 1) > SHOT_SHAPE_SLACK) {
-    warnings.push(`${is} (${shapeName(size)}); the build crops it to 16:10 (${target}). Take it again with ${CMD} screenshots to keep the edges`)
-  } else if (size.width < SHOT.width || size.height < SHOT.height) {
-    warnings.push(`${is}, smaller than ${target}, so the build scales it up and it looks soft. Take it again with ${CMD} screenshots, which takes it at ${target}`)
-  }
-  return warnings
+  return size.width < SHOT.width && size.height < 1080
+    ? [`art.screenshots "${rel}" is ${size.width} × ${size.height}. For sharper images use a 1920 px wide capture.`]
+    : []
 }
 
 /** A warning for each rendered art PNG over ART_WARN_BYTES. */
