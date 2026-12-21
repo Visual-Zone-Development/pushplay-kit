@@ -76,6 +76,7 @@ Below, `pushplay` stands for `npx github:Visual-Zone-Development/pushplay-kit`: 
 |---|---|
 | `id` | **Required.** Lowercase letters, digits and dashes, up to 64 characters. Permanent: players' saves and the game's listing follow it, so never change it. |
 | `name` | **Required.** The title players see, up to 80 characters. |
+| `bestOn` | Optional device recommendations, e.g. `["desktop", "handheld"]` or `["phone"]`. Choose from `desktop`, `handheld` (including Steam Deck), `phone`, `tablet`, and `tv`. This only adds a “Best on” line to game details. It never limits who can play. |
 | `entry` | **Required.** What starts the game, per platform: `web` (an HTML page), `linux-x64`, `linux-arm64`, `windows-x64`, `darwin-arm64`, `darwin-x64` (a program). With `build.outputs`, each is a path inside that platform's folder. |
 | `description` | **Asked for by the check**, at least 20 characters. 1–3 plain sentences: what you do and what makes it fun. Shown in the library. |
 | `genres` | **Asked for by the check.** 1–3 genres from the list under [Genres, modes and tags](#genres-modes-and-tags), the main one first: `["sports", "party"]`. Players browse the library and Discover by them. |
