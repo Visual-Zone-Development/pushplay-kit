@@ -309,7 +309,7 @@ describe('build kit', () => {
       expect(readFileSync(join(dir, file), 'utf8').startsWith(RUNTIME_HEADER)).toBe(true)
       expect(readFileSync(join(dir, file), 'utf8')).not.toContain('{{SLUG}}')
     }
-    expect(readFileSync(join(dir, 'game.js'), 'utf8')).toContain("const ID = 'orb-run'")
+    expect(readFileSync(join(dir, 'game.js'), 'utf8')).toContain("new URL('./pushplay.json', import.meta.url)")
     const m = JSON.parse(readFileSync(join(dir, MANIFEST_FILE), 'utf8'))
     expect(m.inputs).toEqual(['gamepad', 'keyboard', 'mouse', 'touch'])
     // What a person (or the AI) fills in before the first check.
@@ -1292,8 +1292,8 @@ describe('art in every shape', () => {
     })
   }
 
-  it('renders the hero at 3840×900, the banner at 3840×640 and the landscape at 1920×1080', () => {
-    expect(ART).toEqual({ cover: { width: 720, height: 500 }, hero: { width: 3840, height: 900 }, banner: { width: 3840, height: 640 }, landscape: { width: 1920, height: 1080 } })
+  it('renders the hero at 3840×1240, the banner at 3840×640 and the landscape at 1920×1080', () => {
+    expect(ART).toEqual({ cover: { width: 1232, height: 706 }, hero: { width: 3840, height: 1240 }, banner: { width: 3840, height: 640 }, landscape: { width: 1920, height: 1080 } })
   })
 
   it('renders the banner and the landscape from the hero source, filling them to the edges', async () => {
@@ -1371,7 +1371,7 @@ describe('art in every shape', () => {
 })
 
 describe("the game page's screenshots and clip", () => {
-  /** A 16:9 picture, red with green stripes 60 px wide at its sides: the crop to 16:10 cuts them off. */
+  /** A 16:9 picture, red with green stripes 60 px wide at its sides: both edges should survive. */
   const WIDE = solidPng(1600, 900, [255, 0, 0], { width: 60, color: [0, 255, 0] })
   let root, run, browser
   const shot = (n) => join(root, KIT_DIR, `.work/dist/media-shot-${n}.jpg`)
@@ -1426,17 +1426,15 @@ describe("the game page's screenshots and clip", () => {
   }, 300_000)
   afterAll(async () => browser?.close())
 
-  it('renders every screenshot as a 1920×1200 JPEG, whatever its size', () => {
+  it('preserves both screenshot ratios', () => {
     expect(run.status, run.output).toBe(0)
     expect(jpegSize(shot(1))).toEqual({ width: 1920, height: 1200 })
-    expect(jpegSize(shot(2))).toEqual({ width: 1920, height: 1200 })
+    expect(jpegSize(shot(2))).toEqual({ width: 1600, height: 900 })
   })
 
-  it('crops a 16:9 screenshot to 16:10 and says so', async () => {
-    // The green stripes at the sides are cut off: the edges are the red middle.
-    expect(near(await pixel(shot(2), 0, 0.5), [255, 0, 0]), 'left edge').toBe(true)
-    expect(near(await pixel(shot(2), 1, 0.5), [255, 0, 0]), 'right edge').toBe(true)
-    expect(run.output).toMatch(/⚠ art\.screenshots "art\/wide\.png" is 1600 × 900 \(16:9\); the build crops it to 16:10 \(1920 × 1200\)\. Take it again with \S+ screenshots to keep the edges/)
+  it('keeps the green stripes at both edges of a 16:9 screenshot', async () => {
+    expect(near(await pixel(shot(2), 0, 0.5), [0, 255, 0]), 'left edge').toBe(true)
+    expect(near(await pixel(shot(2), 1, 0.5), [0, 255, 0]), 'right edge').toBe(true)
     expect(run.output).not.toMatch(/fight\.png" is/)
   })
 

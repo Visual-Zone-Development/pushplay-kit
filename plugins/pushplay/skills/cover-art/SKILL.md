@@ -1,6 +1,6 @@
 ---
 name: cover-art
-description: Make or improve how the game in this repo looks in the PushPlay library and on its game page — the 720×500 cover with the title (art/cover.svg or cover.html), the 3840×900 hero (art/hero.svg), the 3840×640 banner and 1920×1080 landscape the build draws from it (or from art of their own), the game page's 1920×1200 screenshots and short clip (pushplay screenshots, from art/shots.json), and the screenshot the build captures about 3 seconds into play. Use for "make the cover", "the cover looks bad / generic", "new banner / hero", "the art looks cropped on a TV / ultrawide", the check's notes about placeholder art, art over 6 MB or missing screenshots, the art step of new-game, "make screenshots", "record a clip / trailer", "the screenshot is boring / shows nothing / is just the title", or before announcing a game.
+description: Make or improve how the game in this repo looks in the PushPlay library and on its game page — the 1232×706 cover with the title (art/cover.svg or cover.html), the 3840×1240 hero (art/hero.svg), the 3840×640 banner and 1920×1080 landscape the build draws from it (or from art of their own), the game page's 1920×1200 screenshots and short clip (pushplay screenshots, from art/shots.json), and the screenshot the build captures about 3 seconds into play. Use for "make the cover", "the cover looks bad / generic", "new banner / hero", "the art looks cropped on a TV / ultrawide", the check's notes about placeholder art, art over 6 MB or missing screenshots, the art step of new-game, "make screenshots", "record a clip / trailer", "the screenshot is boring / shows nothing / is just the title", or before announcing a game.
 ---
 
 # Cover art, screenshots and the clip
@@ -12,15 +12,15 @@ The build makes four shapes; [The art in the build guide](https://github.com/Vis
 
 | | Cover `art/cover.svg` | Hero `art/hero.svg` | Banner (optional) | Landscape (optional) |
 |---|---|---|---|---|
-| Size | exactly 720×500 (`width`, `height`, `viewBox`) | 3840×900 | 3840×640 (6:1) | 1920×1080 (16:9) |
+| Size | exactly 1232×706 (`width`, `height`, `viewBox`) | 3840×1240 | 3840×640 (6:1) | 1920×1080 (16:9) |
 | Made from | `art.cover`, else the screenshot + title | `art.hero`, else the screenshot | `art.banner`, else the hero's file at this size, else the screenshot | `art.landscape`, else the hero's file at this size, else the screenshot |
 | Text | **the title, big and bold** | **no text at all** | none | none |
 | Keep clear | nothing the title needs covered | the **lower left**: titles sit there, so keep it calm **and dark** | the same | the same |
-| Focal point | the hero object, large, breaking out of the frame | the **middle 40% of the width and the top 55% of the height** | the same | the same |
+| Focal point | the hero object, large, breaking out of the frame | the **middle 40% of the width and the area 20–60% down** | the same | the same |
 
 **Usually make only the cover and the hero.** The build opens an SVG or HTML hero again at the banner's and the landscape's sizes, so one well-planned hero gives all three wide shapes:
 
-- **SVG:** the build sizes the root to each shape and crops the drawing like a picture (scaled to cover, centred across, anchored 30% down). On a 3840×900 hero the 16:9 landscape keeps only about **x 1120–2720** (full height), and the 6:1 banner keeps about **y 80–720** (full width). So the key visual sits in **x 1152–2688, y 80–495**; scenery can run on to the sides. A `preserveAspectRatio` on the root replaces the build's crop with your own (`xMidYMid slice` centres it vertically, which trims about 130 px off the top of the banner).
+- **SVG:** the build sizes the root to each shape and crops the drawing like a picture (scaled to cover, centred across, anchored 30% down). On a 3840×1240 hero the 16:9 landscape keeps only about **x 818–3022** (full height), and the 6:1 banner keeps about **y 180–820** (full width). So the key visual sits in **x 1152–2688, y 248–744**; scenery can run on to the sides. A `preserveAspectRatio` on the root replaces the build's crop with your own (`xMidYMid slice` centres it vertically, which trims 300 px off the top of the banner).
 - **HTML:** the page opens in a window of each shape's size. Lay it out from the window (`100vw` × `100vh`, or `innerWidth` / `innerHeight`), keep the subject in the middle and high, and it composes itself for each shape: wider strips can show more scenery, 16:9 can draw the subject bigger.
 - **PNG, JPG, WebP:** cropped the same way as an SVG with no `preserveAspectRatio`.
 
@@ -63,7 +63,7 @@ The bundled fonts need nothing in the repo: name one in `font-family`. One weigh
 4. **Title:** 70–130 px tall, one or two lines, a thick outline or drop shadow (an offset copy, not a filter blur) so it reads on any background.
 5. **Depth with few layers:** background gradient or shapes → mid-ground hint of the world → hero → title. Diagonals and a slight tilt give energy.
 6. **Lighting from the game:** light the scene as the game's own levels are lit (its key light's direction and colour, its glow, its fog), with a rim light or a darker backdrop to lift the subject off the background. Flat, evenly lit art looks like a placeholder.
-7. **Hero:** a wide version of the same scene, with no text; key visual in the middle 40% of the width and the top 55% of the height, a calm, darker area in the lower left for the title the launcher and the app write there.
+7. **Hero:** a wide version of the same scene, with no text; key visual in the middle 40% of the width and the area 20–60% down, a calm, darker area in the lower left for the title the launcher and the app write there.
 
 ### The bar: would this sell the game on a store shelf?
 The aim is art that looks like a real game's store art and makes someone want to play. Before rendering, and again at each look in § 3, the cover and the hero each pass all of these:
@@ -73,7 +73,7 @@ The aim is art that looks like a real game's store art and makes someone want to
 - [ ] **Depth:** three planes that read apart: something in the foreground, the subject, the world behind. Overlap and size, darker or hazier with distance.
 - [ ] **The game's lighting:** the same mood, light direction and colours as play, pushed further, not a different game's.
 - [ ] **A title with real treatment (cover only):** a font chosen for this game's genre and look, with deliberate size, tracking, tilt or stacking, and an outline, shadow or plate that belongs to the art. Not the default face typed straight across the middle.
-- [ ] **Reads at the smallest tile:** at about 216×150 the subject and the title are both clear.
+- [ ] **Reads at the smallest tile:** at about 216×124 the subject and the title are both clear.
 - [ ] **Honest:** everything in it is in the game (§ 1).
 
 A cover that passes the first six and fails the last is the worst outcome: fix honesty first.
@@ -93,7 +93,7 @@ Whichever route, the title stays real text in a bundled font, the picture is emb
 ## 3. Render, look, iterate
 1. `pushplay art-shots` renders every shape as the build does (`cover.png`, `hero.png`, `banner.png`, `landscape.png`, plus `cover-thumb.png`) and prints their paths; `pushplay check` renders them too, in the build.
 2. **Open all of them** and judge them:
-   - Shrink test: does the cover still read at ~216×150 (`cover-thumb.png`)? Is the title legible?
+   - Shrink test: does the cover still read at ~216×124 (`cover-thumb.png`)? Is the title legible?
    - Does it look like *this* game, in its palette, and not a generic placeholder?
    - Do the banner and the landscape still show the key visual whole, not cut off at a side or the top?
    - Is the lower left of the hero, banner and landscape dark and empty enough for a light title? No text in any of them?
