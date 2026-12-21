@@ -51,6 +51,12 @@ The kit builds a JavaScript project itself (`npm run build`, or the folder as it
 
 The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a game repo installs it). Where that download is blocked, set `KIT_BROWSER=/path/to/chrome` to use an installed Chrome or Chromium; with no browser at all, `check.mjs` runs the static checks and says what it skipped.
 
+## v60: HTML art draws its canvas again once the fonts are in
+
+- The build's art render and `art-shots` send an HTML or SVG art page an `art:ready` event on `window`, and a `resize`, once its fonts have loaded, then wait two frames before the picture. A page that draws canvas text at load and again on either event gets it in the bundled font it named; before, it was drawn in a fallback font and nothing said so.
+- A page that draws its canvas once and listens for neither is drawn as before. `docs/pushplay-build.md` (*What the check does*) says what a page should do.
+- Games: nothing to update. The next build of a game whose art already redraws on `resize` may show its canvas text in the right font for the first time.
+
 ## v60: a settings screen in the game's own look
 
 - `settings.js`: `createSettingsScreen` takes a `look`, the same shape `menu.place({ look })` takes. The settings then sit on one `menu.js` menu that the look places and draws (`screen.menu`), in section order with Back last; each row carries its `section` and `description`, and `screen.sections` lists them as `[{ name, items }]` for headings. Everything a change does is unchanged: the steps and words of each setting, `audio.setVolume`, and `settings.save()` on leaving. A runtime test drives every setting through the built-in look and through a look of its own and compares the values, the volume calls and the saves.

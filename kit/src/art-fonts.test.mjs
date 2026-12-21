@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFi
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { FONTSOURCE } from './art/fonts.mjs'
+import { ART_READY, FONTSOURCE } from './art/fonts.mjs'
 import { ART_FONTS, INDEX_ASSET, MANIFEST_FILE } from './config.mjs'
 import { launchBrowser, renderArt } from './pipeline.mjs'
 import { serve } from './server.mjs'
@@ -96,6 +96,52 @@ describe('fonts when art is rendered', () => {
     const problems = await render('art/lost.svg')
     expect(problems).toHaveLength(1)
     expect(problems[0]).toMatch(/^art\/lost\.svg uses the font "House Title", but the file its @font-face names didn't load/)
+  }, 60_000)
+})
+
+describe('canvas text in HTML art', () => {
+  let dir, server, browser
+  const render = async (file) => {
+    const target = join(dir, file.replace(/\W/g, '-') + '.png')
+    expect(await renderArt(browser, server, { id: 'canvas', name: 'Canvas', art: { cover: file } }, 'cover', target)).toEqual([])
+    return readFileSync(target)
+  }
+  // A page that draws its title on a canvas in `font`. `script` says when: as it loads, unless told otherwise.
+  const canvasPage = (font, script = 'draw()') =>
+    `<body style="margin:0"><canvas id="c" width="720" height="500"></canvas><script>
+      function draw() { const x = c.getContext('2d'); x.fillStyle = '#123'; x.fillRect(0, 0, 720, 500); x.fillStyle = '#fff'; x.font = "90px ${font}"; x.fillText('Title', 60, 280) }
+      ${script}
+    </script></body>`
+  const BUNGEE = `'Bungee', sans-serif`
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'kit-art-canvas-'))
+    server = await serve({ '/__src/': dir, '/__fonts/': FONTSOURCE })
+    browser = await launchBrowser()
+    // What to compare with: the title drawn only after the page loaded the font file itself, and the title in the fallback font.
+    write(join(dir, 'art/loaded.html'), canvasPage(BUNGEE, `new FontFace('Bungee', 'url(/__fonts/bungee/files/bungee-latin-400-normal.woff2)').load().then((f) => (document.fonts.add(f), draw()))`))
+    write(join(dir, 'art/fallback.html'), canvasPage('sans-serif'))
+    write(join(dir, 'art/ready.html'), canvasPage(BUNGEE, `draw(); addEventListener('${ART_READY}', draw)`))
+    write(join(dir, 'art/resize.html'), canvasPage(BUNGEE, `draw(); addEventListener('resize', draw)`))
+    write(join(dir, 'art/once.html'), canvasPage(BUNGEE))
+  })
+  afterAll(async () => {
+    await browser?.close()
+    await server?.close()
+  })
+
+  it('is drawn in a bundled font by a page that draws at load and again on art:ready', async () => {
+    const [loaded, fallback, ready] = [await render('art/loaded.html'), await render('art/fallback.html'), await render('art/ready.html')]
+    expect(loaded.equals(fallback), 'the bundled font and the fallback should not look alike').toBe(false)
+    expect(ready.equals(loaded)).toBe(true)
+  }, 60_000)
+
+  it('is drawn in a bundled font by a page that already redraws on resize', async () => {
+    expect((await render('art/resize.html')).equals(await render('art/loaded.html'))).toBe(true)
+  }, 60_000)
+
+  it('stays in the fallback font on a page that draws once and never again', async () => {
+    expect((await render('art/once.html')).equals(await render('art/fallback.html'))).toBe(true)
   }, 60_000)
 })
 
