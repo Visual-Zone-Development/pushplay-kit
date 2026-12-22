@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { chmodSync, closeSync, copyFileSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { chromium } from 'playwright'
-import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
+import { ART, ART_FROM_HERO, ART_SHAPES, ART_WARN_BYTES, brand, CHECK_RUN_MS, CMD, CHECK_FIRST_PICTURE_MS, DOCS_URL, MANIFEST_FILE, NET_MEET_MS, NET_PLAY_MS, NET_START_MS, NET_STATE_MS, NET_ANSWER_MS, NET_WARN_BYTES_PER_SEC, ONLINE_RUNTIME_FILES, PARTY_RUNTIME_FILES, PHONE_MIN_TEXT_PX, phonePolicy, RUNTIME_FILES, RUNTIME_HEADER_RE, SHOT, VIEWPORT, VIEWPORT_DENSE, VIEWPORT_PHONE } from './config.mjs'
 import { fontFaces, fontProblems, FONTSOURCE, missingFonts, redrawAfterFonts } from './art/fonts.mjs'
 import { startLocalRelay } from './local-relay.mjs'
 import { buildZipName, isBuildZipOf } from './old-builds.mjs'
@@ -1155,6 +1155,19 @@ function netLibrary(dir) {
 }
 
 /**
+ * Whether the host's state reached this copy: true, false, or null when its page never answered.
+ * waitForFunction looks once a frame, and a copy that takes a second or more over each frame can
+ * run out its time with the state already there. So before calling it missing, ask the page itself.
+ */
+export async function stateArrived(page, { wait = NET_STATE_MS, answer = NET_ANSWER_MS } = {}) {
+  const has = () => JSON.stringify(window.__kitNet.state) !== '{}'
+  if (await page.waitForFunction(has, null, { timeout: wait }).then(() => true, () => false)) return true
+  let timer
+  const late = new Promise((r) => (timer = setTimeout(() => r(null), answer)))
+  return Promise.race([page.evaluate(has).catch(() => false), late]).finally(() => clearTimeout(timer))
+}
+
+/**
  * Online games: two copies quick-match through the local relay, the host starts, and they play
  * for a moment. Checks that they met, that the second copy received the host's game state, and
  * how much the game sends.
@@ -1212,8 +1225,9 @@ async function netCheck(browser, server, entry, relay) {
     await guest.waitForTimeout(NET_PLAY_MS)
     const perSecond = Math.round(((relay.stats.bytes - before) / NET_PLAY_MS) * 1000)
     // The state may still be on its way when the host draws slowly: wait a little longer before calling it missing.
-    const received = await guest.waitForFunction(() => JSON.stringify(window.__kitNet.state) !== '{}', null, { timeout: NET_STATE_MS }).then(() => true, () => false)
-    if (!received) errors.push("the second player never received any game state. On the host, write what players need to see into net.state (net.js sends the changes)")
+    const received = await stateArrived(guest)
+    if (received === false) errors.push("the second player never received any game state. On the host, write what players need to see into net.state (net.js sends the changes)")
+    if (received === null) errors.push(`the second player's copy stopped answering for ${NET_ANSWER_MS / 1000}s once the match began. Look for a loop that never ends, or work that takes seconds per frame`)
     // Private views (net.privateView(id)), when the game uses them, reach their player.
     const secret = await host.evaluate(() => {
       const net = window.__kitNet

@@ -8,7 +8,7 @@ export const brand = JSON.parse(readFileSync(join(import.meta.dirname, 'brand.js
  * Bumped whenever the kit's files change (kit-lock.json holds their hash; a test enforces the bump).
  * ci.mjs writes it into the release index, so the launcher can tell a repo its kit is outdated.
  */
-export const KIT_VERSION = 60
+export const KIT_VERSION = 61
 /**
  * Runtime modules copied into every game; `update-runtime` replaces them by this header. The number
  * after `v` is the KIT_VERSION that shipped the file, so a game folder says which kit it carries.
@@ -206,6 +206,8 @@ export const NET_PLAY_MS = 3000
  */
 export const NET_START_MS = 30_000
 export const NET_STATE_MS = 10_000
+/** Then the second copy is asked directly, and gets this long to answer: one that draws slowly answers late. */
+export const NET_ANSWER_MS = 20_000
 /** Above this, the check warns that a game sends more than it needs to (bytes/s through the relay). */
 export const NET_WARN_BYTES_PER_SEC = 20 * 1024
 
