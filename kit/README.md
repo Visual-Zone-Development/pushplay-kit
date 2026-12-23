@@ -55,6 +55,7 @@ The play passes and the TV pass need Playwright's Chromium (`npm run setup` in a
 
 - `net.js`: a guest sends its input at most once every 12 ms. It used to send one a frame, so a guest moving on a 120 or 144 Hz screen went over the relay's 90 messages a second and was cut off within seconds. 60 and 75 Hz screens still send every frame, and the last input always goes out.
 - `relay-rooms.mjs`: a room's host may send a player's allowance once per guest, up to four times (`roomHostFactor`), as on the hosted relay. A busy match for more than about four players was cut off before.
+- `relay-rooms.mjs`: hooks (`onOpen`, `onRefuse`) that let the hosted relay count its use. The local relay doesn't set them, so nothing changes in `dev` or the check.
 - `net.js`: `net.isLeader` and `net.leaderId` say who starts the match and picks its settings, and `leader` fires when that changes. On the relay that is the host, as before. On a dedicated game server (`apps/game-server` in the launcher's repo) the server is the host, `net.hostedByServer` is true and the leader is the room's longest-standing player. `net.start()` and `lobby.js` go by the leader.
 - Games: run `update-runtime` and rebuild to get the input fix. `net.isHost` means what it did.
 
