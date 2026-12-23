@@ -45,10 +45,15 @@ export const LIMITS = {
   maxPlayers: 8,
   /** Largest frame a client may send. */
   maxMessageBytes: 16 * 1024,
-  /** Per player, counting every copy forwarded (a host sending to 3 players pays 3×). */
+  /** Per player, counting every copy forwarded (a host sending to 3 players pays 3×, see roomHostFactor). */
   bytesPerSecond: 48 * 1024,
   burstBytes: 128 * 1024,
   messagesPerSecond: 90,
+  /**
+   * A room's host sends the match to every guest, so it gets a player's rate once per guest, up to
+   * this many times (4: 192 KB/s, about 27 KB/s to each guest in a full room of 8).
+   */
+  roomHostFactor: 4,
   roomsPerGame: 200,
   idleRoomMs: 10 * 60_000,
   /** How long a started room keeps a dropped player's slot (phones suspend sockets in the background). */
@@ -251,12 +256,19 @@ export class Relay {
     }
   }
 
+  /** How many times a player's rate this client gets: hosts send to everyone else. */
+  #factor(client) {
+    const room = client.room
+    if (room?.host !== client) return client.factor
+    return Math.max(1, Math.min(this.limits.roomHostFactor, room.players.length - 1))
+  }
+
   /** Token buckets for bytes and messages. Over the limit: drop, warn, and eventually disconnect. */
   #spend(client, bytes) {
     const now = this.now()
     const seconds = (now - client.refilled) / 1000
     client.refilled = now
-    const f = client.factor
+    const f = this.#factor(client)
     const [bytesPerSecond, burstBytes, messagesPerSecond] = [this.limits.bytesPerSecond * f, this.limits.burstBytes * f, this.limits.messagesPerSecond * f]
     client.bytes = Math.min(burstBytes, client.bytes + seconds * bytesPerSecond)
     client.messages = Math.min(messagesPerSecond, client.messages + seconds * messagesPerSecond)

@@ -43,6 +43,7 @@ function hostUpdate(dt) {
 | API | |
 |---|---|
 | `net.isHost`, `net.me`, `net.players` | Who you are; player ids in join order, host first |
+| `net.isLeader`, `net.leaderId` | Who starts the match and picks its settings: the host. Use these for Start, Match settings and Rematch, and `net.isHost` only for running the rules |
 | `net.slot(id)` | 0 for the host, 1, 2…: use it for colours and spawn points |
 | `net.state` | Host: write the game here. Players: the newest state received |
 | `net.view` | Draw this on every copy (the host's is its own state) |
