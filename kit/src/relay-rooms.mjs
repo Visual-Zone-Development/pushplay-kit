@@ -45,10 +45,15 @@ export const LIMITS = {
   maxPlayers: 8,
   /** Largest frame a client may send. */
   maxMessageBytes: 16 * 1024,
-  /** Per player, counting every copy forwarded (a host sending to 3 players pays 3×). */
+  /** Per player, counting every copy forwarded (a host sending to 3 players pays 3×, see roomHostFactor). */
   bytesPerSecond: 48 * 1024,
   burstBytes: 128 * 1024,
   messagesPerSecond: 90,
+  /**
+   * A room's host sends the match to every guest, so it gets a player's rate once per guest, up to
+   * this many times (4: 192 KB/s, about 27 KB/s to each guest in a full room of 8).
+   */
+  roomHostFactor: 4,
   roomsPerGame: 200,
   idleRoomMs: 10 * 60_000,
   /** How long a started room keeps a dropped player's slot (phones suspend sockets in the background). */
@@ -85,14 +90,19 @@ export class Relay {
   /**
    * @param {object} [opts]
    * @param {Partial<typeof LIMITS>} [opts.limits]
-   * @param {(bytes: number) => void} [opts.onTraffic] bytes sent to clients, for bandwidth budgets
+   * @param {(bytes: number, game: string|null) => void} [opts.onTraffic] bytes sent to clients, for bandwidth budgets
+   * @param {(kind: 'room'|'party', game: string) => void} [opts.onOpen] a room or party opened, for counting
+   * @param {(reason: string, game: string|null) => void} [opts.onRefuse] someone was turned away or cut off:
+   *   'wrong-code', 'full' (or already started), 'too-fast', 'too-big'
    * @param {() => number} [opts.now]
    * @param {(code: string) => string} [opts.joinUrl] the join page link for a party (the TV's QR code)
    */
-  constructor({ limits = {}, onTraffic = () => {}, now = Date.now, joinUrl = () => '' } = {}) {
+  constructor({ limits = {}, onTraffic = () => {}, onOpen = () => {}, onRefuse = () => {}, now = Date.now, joinUrl = () => '' } = {}) {
     this.limits = { ...LIMITS, ...limits }
     this.joinUrl = joinUrl
     this.onTraffic = onTraffic
+    this.onOpen = onOpen
+    this.onRefuse = onRefuse
     this.now = now
     /** game → Map(code → room) */
     this.games = new Map()
@@ -180,7 +190,10 @@ export class Relay {
 
   #receive(client, text) {
     const size = typeof text === 'string' ? Buffer.byteLength(text) : text.length
-    if (size > this.limits.maxMessageBytes) return client.socket.close(CLOSE.tooBig, 'message too big')
+    if (size > this.limits.maxMessageBytes) {
+      this.onRefuse('too-big', this.#gameOf(client))
+      return client.socket.close(CLOSE.tooBig, 'message too big')
+    }
     let msg
     try {
       msg = JSON.parse(text)
@@ -251,12 +264,19 @@ export class Relay {
     }
   }
 
+  /** How many times a player's rate this client gets: hosts send to everyone else. */
+  #factor(client) {
+    const room = client.room
+    if (room?.host !== client) return client.factor
+    return Math.max(1, Math.min(this.limits.roomHostFactor, room.players.length - 1))
+  }
+
   /** Token buckets for bytes and messages. Over the limit: drop, warn, and eventually disconnect. */
   #spend(client, bytes) {
     const now = this.now()
     const seconds = (now - client.refilled) / 1000
     client.refilled = now
-    const f = client.factor
+    const f = this.#factor(client)
     const [bytesPerSecond, burstBytes, messagesPerSecond] = [this.limits.bytesPerSecond * f, this.limits.burstBytes * f, this.limits.messagesPerSecond * f]
     client.bytes = Math.min(burstBytes, client.bytes + seconds * bytesPerSecond)
     client.messages = Math.min(messagesPerSecond, client.messages + seconds * messagesPerSecond)
@@ -266,6 +286,8 @@ export class Relay {
       return true
     }
     if (++client.strikes > this.limits.strikes) {
+      // Counted once: more messages can arrive before the socket has closed.
+      if (client.strikes === this.limits.strikes + 1) this.onRefuse('too-fast', this.#gameOf(client))
       client.socket.close(CLOSE.rate, 'sending too much')
       return false
     }
@@ -302,6 +324,7 @@ export class Relay {
     const now = this.now()
     const room = { id, game: client.game, host: client, players: [client], max: this.#max(max), open: true, created: now, active: now }
     rooms.set(id, room)
+    this.onOpen('room', room.game)
     client.room = room
     client.resume = crypto.randomUUID()
     this.#sendJoined(client)
@@ -309,10 +332,14 @@ export class Relay {
 
   #join(client, id) {
     const room = this.games.get(client.game)?.get(id)
-    if (!room) return this.#send(client, { t: 'error', code: 'not-found' })
+    const refuse = (code) => {
+      this.onRefuse(code === 'not-found' ? 'wrong-code' : 'full', client.game)
+      this.#send(client, { t: 'error', code })
+    }
+    if (!room) return refuse('not-found')
     if (room === client.room) return this.#sendJoined(client)
-    if (!room.open) return this.#send(client, { t: 'error', code: 'started' })
-    if (room.players.length >= room.max) return this.#send(client, { t: 'error', code: 'full' })
+    if (!room.open) return refuse('started')
+    if (room.players.length >= room.max) return refuse('full')
     this.#leaveParty(client)
     this.#leave(client)
     this.#broadcast(room, { t: 'peer-join', id: client.id })
@@ -461,6 +488,7 @@ export class Relay {
       active: now
     }
     this.parties.set(party.code, party)
+    this.onOpen('party', party.game)
     client.party = party
     this.#makeHost(client)
     this.#sendParty(client)
@@ -482,6 +510,7 @@ export class Relay {
     if (!client.phone) return this.#send(client, { t: 'error', code: 'bad-message' })
     const blocked = this.joinFailures.get(client.ip)
     if (blocked && blocked.blockedUntil > this.now()) {
+      this.onRefuse('wrong-code', null)
       this.#send(client, { t: 'error', code: 'slow-down' })
       return client.socket.close(CLOSE.wrongCodes, 'too many wrong room codes')
     }
@@ -528,6 +557,7 @@ export class Relay {
 
   /** A join that didn't get in: counted against the socket and its address (see joinFailuresPerIp). */
   #joinFailed(client, code) {
+    this.onRefuse(code === 'not-found' ? 'wrong-code' : 'full', null)
     const now = this.now()
     const { joinFailuresPerSocket, joinFailuresPerIp, joinFailureWindowMs, joinBlockMs } = this.limits
     let f = this.joinFailures.get(client.ip)
@@ -588,6 +618,11 @@ export class Relay {
     return target && target !== client && target.away === null ? [target] : []
   }
 
+  /** A phone has no game of its own: it counts towards the party it's in. */
+  #gameOf(client) {
+    return client.game ?? client.party?.game ?? null
+  }
+
   #broadcast(room, msg) {
     const out = JSON.stringify(msg)
     for (const p of room.players) this.#sendRaw(p, out)
@@ -599,7 +634,7 @@ export class Relay {
 
   #sendRaw(client, text) {
     if (client.away !== null) return // a dropped player: nothing to send to until it rejoins
-    this.onTraffic(Buffer.byteLength(text))
+    this.onTraffic(Buffer.byteLength(text), this.#gameOf(client))
     client.socket.send(text)
   }
 }

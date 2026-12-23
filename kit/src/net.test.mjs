@@ -203,4 +203,68 @@ describe('net.js reconnect', () => {
     expect(again.status).toBe('error')
     expect(again.error).toMatch(/resting/)
   })
+
+  /** A guest in a started room, at the match's screen. */
+  async function guestInMatch(joined = {}) {
+    const net = createNet({ maxPlayers: 4 })
+    void net.quickMatch()
+    await tick(1)
+    const socket = FakeSocket.all.at(-1)
+    socket.say({ t: 'joined', room: 'ABCD', you: 'p2', host: 'p1', players: ['p1', 'p2'], max: 4, resume: 't', started: false, away: [], ...joined })
+    return { net, socket }
+  }
+
+  it('sends a moving guest’s input no faster than the relay allows, whatever the screen’s refresh rate', async () => {
+    for (const hz of [60, 75, 90, 120, 144, 165, 240]) {
+      const { net, socket } = await guestInMatch()
+      socket.say({ t: 'start' })
+      const sentAt = []
+      const seconds = 5
+      for (let i = 0; i < hz * seconds; i++) {
+        const before = socket.sent.length
+        net.setInput({ x: i })
+        net.update(1000 + (i * 1000) / hz)
+        if (socket.sent.length > before) sentAt.push(i)
+      }
+      const perSecond = sentAt.length / seconds
+      expect(perSecond, `${hz} Hz`).toBeLessThan(86) // the relay's limit is 90, and events count too
+      expect(perSecond, `${hz} Hz`).toBeGreaterThanOrEqual(45)
+      net.disconnect()
+    }
+  })
+
+  it('still sends the last input once the player stops changing it', async () => {
+    const { net, socket } = await guestInMatch()
+    socket.say({ t: 'start' })
+    net.setInput({ x: 1 })
+    net.update(1000)
+    net.setInput({ x: 0 })
+    net.update(1004) // too soon after the last one: held back
+    expect(socket.sent.at(-1).d.i).toEqual({ x: 1 })
+    net.update(1020)
+    expect(socket.sent.at(-1).d.i).toEqual({ x: 0 })
+  })
+
+  it('makes the host the leader on the relay', async () => {
+    const { net, socket } = await guestInMatch()
+    expect([net.leaderId, net.isLeader, net.hostedByServer]).toEqual(['p1', false, false])
+    net.start()
+    expect(socket.sent.filter((m) => m.t === 'start')).toEqual([])
+  })
+
+  it('on a game server, lets the leader start the match and hands the lead on', async () => {
+    const { net, socket } = await guestInMatch({ host: 'server', leader: 'p1' })
+    const leaders = []
+    net.on('leader', (id) => leaders.push(id))
+    expect([net.isHost, net.isLeader, net.hostedByServer]).toEqual([false, false, true])
+    expect(net.slot('p1')).toBe(0)
+    socket.say({ t: 'peer-leave', id: 'p1' })
+    socket.say({ t: 'leader', id: 'p2' })
+    expect(leaders).toEqual(['p2'])
+    expect(net.isLeader).toBe(true)
+    net.start()
+    expect(socket.sent.at(-1)).toEqual({ t: 'start' })
+    net.leave()
+    expect(net.isLeader).toBe(false)
+  })
 })
