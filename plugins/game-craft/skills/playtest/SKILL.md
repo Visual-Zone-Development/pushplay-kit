@@ -16,6 +16,8 @@ Pick 3–6 questions from the design, for example:
 - Where do runs end (which enemy, hazard or level)?
 - Is the first minute nearly impossible to lose?
 - Does the score or progress grow at the rate the design expects?
+- What do players do with the main mechanics? Take the test questions from `DESIGN.md`.
+- Do the rules together cause a problem none of them has alone: a runaway leader, one strategy that always wins, stalling, a long wait after being knocked out?
 
 ## 2. What a bot needs from the game
 Four things. If the game lacks one, add it first, the way the project's rules say.
@@ -31,6 +33,7 @@ How to get them: in a browser, the harness below. In any other engine use its ow
 
 ## 3. Bots, seeds and captures
 - **Bots of 2–3 skill levels**, each reading the state about 10 times a second and choosing inputs: *idle* (presses nothing, finds the floor of difficulty), *random* (mashes and wanders), *greedy* (moves toward the nearest pickup and away from the nearest threat, with a reaction delay of 150–300 ms). Keep each bot to a few dozen lines.
+- **Single-minded bots**, when the game offers a choice: one bot per strategy (only the strong attack, only defending, never leaving one spot), each played against the greedy bot, or on the same seeds in a solo game. Swap sides or starting places between runs.
 - **Seeds:** run each bot on 5–10 seeds if the game is seeded; otherwise run more times.
 - **Logging:** record the state line every second, and the cause on game over if the state exposes it.
 - **Screen captures** at 5 s, 30 s, 60 s, 2 min, and at each death.
@@ -47,6 +50,10 @@ Look at every capture and the numbers:
 | random bot does about as well as greedy | skill doesn't matter | reward precision: combos, risk/reward pickups |
 | all bots die at the same spot | a spike | smooth that step in the curve |
 | greedy bot never dies | too easy at the top end | steeper late ramp, a new threat type |
+| a single-minded bot beats the greedy bot on most seeds | one strategy dominates | give it a cost or a counter before weakening it |
+| in versus, whoever leads at half-time nearly always wins, between bots of equal skill | a lead snowballs | make a lead pay less, shorten the round, then catch-up help (local-multiplayer) |
+| a defending or waiting bot does as well as one that attacks | stalling pays | a clock, a shrinking space, a reward for acting |
+| the first player knocked out waits longer than a quick rematch would take | dead time | a way back in, something to do, or a shorter round (local-multiplayer) |
 | nothing new on screen between two captures 60 s apart | boring stretch | add content there (level-design) |
 | frame rate below 55 fps anywhere (target 60) | performance | cap entities or particles (performance-pass) |
 | captures hard to read at a target's size and viewing distance | readability | game-ui |

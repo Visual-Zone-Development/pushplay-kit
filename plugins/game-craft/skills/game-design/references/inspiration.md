@@ -14,6 +14,7 @@ Before designing, look at 2–3 games that already nail the feel you're after. T
    - **How it teaches itself:** first level, first minute.
    - **How it keeps you playing:** ramp, variety, progression, meta loop.
    - **What critics complain about:** that's a free list of things to avoid.
+   - **Looking for a mechanic, or for what goes wrong with one?** [Mechanics Atlas](https://mechanicsatlas.app/) (optional, free, no account) has a card for each of about 1,400, with what to tune, common pitfalls and related mechanics. Search it at `https://mechanicsatlas.app/api/search?q=<words>`. Its cards are design opinion, partly written with AI, and some serve monetisation: check them against the fun targets. The text is CC BY 4.0, so credit it if you reuse any.
 3. **Distill** each reference into one row of DESIGN.md's **Inspirations** table:
 
    | Game | Borrow | Why it's fun (the feeling, not the feature) | Change / avoid |

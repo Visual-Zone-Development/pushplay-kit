@@ -44,7 +44,10 @@ version, and a contents list linking each section.
   each as *verb → challenge → reward → growth*.
 - The **30-second fun test:** what the core verb alone, in an empty room,
   should feel like.
-- **Done:** each fun target names the mechanic or feedback that delivers it.
+- The **choice the player keeps making**, and for each main mechanic what to
+  build first, its trap and its test question (the brief template's tables).
+- **Done:** each fun target names the mechanic or feedback that delivers it,
+  and the choice has no answer that is always right.
 
 ## 5. A new player's first ten minutes
 
