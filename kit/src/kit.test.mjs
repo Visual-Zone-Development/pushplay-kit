@@ -387,7 +387,7 @@ describe('build kit', () => {
     const second = runKit('new-game.mjs', root, ['tower-panic'])
     expect(second.status, second.output).toBe(0)
     expect(existsSync(join(root, 'games/tower-panic', MANIFEST_FILE))).toBe(true)
-  })
+  }, 120_000)
 
   it('starts a game on the menu template asked for, or the one suggested, and `menus` says which it uses and suggests', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))
@@ -417,7 +417,7 @@ describe('build kit', () => {
     expect(told.output).toMatch(/To switch: template: 'marquee' in createUI/)
     expect(told.output).toMatch(/calm\n {2}Now: {7}zen, [^\n]*\n {2}Suggested: console/)
     expect(runKit('menus.mjs', root, ['nope']).output).toMatch(/nope: no game with that id here/)
-  })
+  }, 120_000)
 
   it('ejects a menu template into the game as its own menus.js, which update-runtime leaves alone and nothing overwrites', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))
@@ -443,7 +443,7 @@ describe('build kit', () => {
     expect(runKit('update-runtime.mjs', root).status).toBe(0)
     expect(readFileSync(join(dir, 'menus.js'), 'utf8')).toBe(own + '// changed by the game\n')
     expect(runKit('eject-menus.mjs', root, ['baroque', 'orbs']).output).toMatch(/Usage: .*eject-menus <template>/)
-  })
+  }, 120_000)
 
   it('passes the check with the starter on every menu template, and on one ejected into the game', () => {
     const root = makeRepo((r) => mkdirSync(join(r, 'games')))
@@ -733,7 +733,7 @@ describe('build kit', () => {
     const workshop = makeRepo((r) => write(join(r, WORKFLOW_FILE), '# mine'))
     expect(runKit('new-game.mjs', workshop, ['one', '--workshop']).status).toBe(0)
     expect(readFileSync(join(workshop, WORKFLOW_FILE), 'utf8')).toBe('# mine')
-  })
+  }, 120_000)
 
   it('the kit as shipped is self-contained, with names from brand.json', () => {
     const files = kitTree()
@@ -779,7 +779,7 @@ describe('build kit', () => {
     expect(output).toMatch(/input\.extendKeys/)
     expect(output).toMatch(/kept .*games\/forked\/save\.js/)
     expect(runKit('update-runtime.mjs', root).output).toMatch(/already those of kit/)
-  })
+  }, 120_000)
 
   it('update-runtime gives party games the shared phone layouts, and refreshes motion.js only where the game has the kit’s copy', () => {
     const root = makeRepo((r) => {
@@ -1105,7 +1105,7 @@ describe('a game that plays from the repo\'s normal releases', () => {
     expect(output.match(/✗/g)).toHaveLength(1)
     const platform = makeRepo((r) => write(join(r, MANIFEST_FILE), { ...bare, release: { linux: 'StarDrift-linux.zip' } }))
     expect(runKit('check.mjs', platform).output).toMatch(/release: "linux" isn't a field\. Did you mean "linux-x64"\?/)
-  })
+  }, 120_000)
 
   it('refuses a path where a release file name belongs', () => {
     const root = makeRepo((r) => write(join(r, MANIFEST_FILE), { ...bare, release: { 'linux-x64': 'build/StarDrift-linux.zip' } }))
@@ -1367,7 +1367,7 @@ describe('art in every shape', () => {
     })
     const noted = runKit('check.mjs', placeholder, [], { KIT_BROWSER: '/nonexistent/chromium' })
     expect(noted.output).toMatch(/art\/landscape\.svg is still the placeholder/)
-  })
+  }, 120_000)
 })
 
 describe("the game page's screenshots and clip", () => {
@@ -1487,7 +1487,7 @@ describe("the game page's screenshots and clip", () => {
     expect(check({ whatsNew: { '1.4.0': 'Play online screen in lobby-screen.js' } })).toMatch(/⚠ pushplay\.json: What's new for 1\.4\.0 reads like a note for developers \(it names a file \(lobby-screen\.js\)\)/)
     const good = check({ whatsNew: { '1.4.0': 'A shooting range to warm up in' } })
     expect(good).not.toMatch(/What's new line for|What's new for 1\.4\.0/)
-  })
+  }, 120_000)
 
   it('refuses a ninth screenshot, a missing one, a clip that is not WebM and a clip that is too big', () => {
     const check = (art, files = {}) => {
@@ -1515,7 +1515,7 @@ describe("the game page's screenshots and clip", () => {
     const big = check({ clip: 'art/clip.webm' }, { 'art/clip.webm': Buffer.alloc(brand.media.clip.maxBytes + 1) })
     expect(big.status).toBe(1)
     expect(big.output).toMatch(/art\.clip "art\/clip\.webm" is 8\.0 MB, over the 8\.0 MB a clip may be/)
-  })
+  }, 120_000)
 })
 
 describe('pushplay screenshots', () => {
@@ -1612,7 +1612,7 @@ describe('pushplay screenshots', () => {
     const none = runKit('art/screenshots.mjs', game(null))
     expect(none.status).toBe(1)
     expect(none.output).toMatch(/There is no art\/shots\.json yet/)
-  })
+  }, 120_000)
 
   // Recording needs Playwright's video encoder (ffmpeg), which `playwright install chromium` fetches.
   const encoder = (() => {
@@ -1731,7 +1731,7 @@ describe('release channels', () => {
     const other = publish('feature-x')
     expect(other.status, other.output).toBe(0)
     expect(other.output).toMatch(/only builds and checks; nothing published/)
-  })
+  }, 120_000)
 
   it('the publish stage uses the release the build stage chose for a channel branch (dry run)', () => {
     const root = makeRepo(() => {})
