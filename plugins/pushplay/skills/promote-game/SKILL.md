@@ -17,7 +17,7 @@ Players don't lose anything: the launcher sees `movedFrom` and moves its tile to
 
 ## 1. Confirm
 - The user has played it and calls it ready. Read `games/<id>/DESIGN.md` and mention unticked Definition of done items in one line; they don't block promoting.
-- Ask once only for what isn't known: the **repo name** (default: the game id, under the same owner as this repo) and **public or private** (public by default; only public repos can be listed on Discover).
+- Ask once only for what isn't known: the **repo name** (default: the game id, under the same owner as this repo) and **public or private** (public by default; a private repo's game can be on Discover too, if the PushPlay Studio GitHub app can read the repo).
 
 ## 2. Run it (pick what this environment can do)
 
