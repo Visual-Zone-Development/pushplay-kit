@@ -35,6 +35,16 @@ See framework.md (in the `game-design` skill's `references/`). Each target must 
 - **Round (minutes):** …
 - **Meta (across sessions):** …
 
+### The choice the player keeps making
+<The decision the core loop asks for again and again, where neither answer is always right: "shoot now, or hold for a stronger shot and risk being hit?" A game built on feel, rhythm or calm may not need one: say so here.>
+
+### Main mechanics
+One row for each mechanic the loop depends on, three or so.
+
+| Mechanic | Build first | Trap | Test question |
+|---|---|---|---|
+| | <the smallest version that can be played> | <what would be built too early, or how it goes wrong> | <what a player does if it works, answered by watching them> |
+
 ## The 8 formal elements
 | Element | This game |
 |---|---|

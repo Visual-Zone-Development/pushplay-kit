@@ -10,7 +10,7 @@ Follow the `pushplay-rules` skill. `pushplay` is the command the `pushplay-rules
 ## 0. Get context, pick a mode
 1. Read `DESIGN.md` and the code relevant to the request.
 2. **No DESIGN.md?** Reverse-engineer one from the code, using [DESIGN.template.md](../new-game/references/DESIGN.template.md):
-   - infer the fun targets, core loop, 8 elements and controls
+   - infer the fun targets, core loop, the choice the player keeps making, main mechanics, 8 elements and controls
    - check it against [complete-game.md](../new-game/references/complete-game.md) to fill in Definition of done, ticking what already exists
 
    Save it. For a direct change, just mention it to the user; for an open-ended request, confirm it with them as part of the debrief.

@@ -46,6 +46,7 @@ Pick a short, catchy name and a `kebab-case` id. Then:
    - The **Kickoff** table holds every interview answer (or assumption), including the *Devices* row (the space and the Plays on and Plays with labels it should earn).
    - Every one of the 8 formal elements is decided.
    - Each fun target maps to concrete mechanics and juice.
+   - The **choice the player keeps making** is named (or the brief says why this game needs none), and each main mechanic has what to build first, its trap and a test question.
    - Scope is split into v1 and stretch (v1 = one sitting; cut to ≤ 3 core systems).
    - The **Definition of done** is tailored from complete-game.md.
 

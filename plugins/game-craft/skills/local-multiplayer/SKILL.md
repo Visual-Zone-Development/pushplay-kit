@@ -1,6 +1,6 @@
 ---
 name: local-multiplayer
-description: Add or improve couch multiplayer for the game in this repo — 2–4 players on one screen with one input device each, a join screen where each device presses a button to claim a slot, what happens when a controller disconnects or a player joins late, player colours and markers, spawns, a shared camera and a HUD per player, co-op or versus rules, catch-up mechanics, rounds and a results screen; on a handheld, a PC, a TV or a tablet with several controllers. Use for "add local co-op", "make it 2 player", "versus mode", "my friends want to play together on one screen", "two controllers on my tablet", or improving a local multiplayer game. For online play use online-netcode.
+description: Add or improve couch multiplayer for the game in this repo — 2–4 players on one screen with one input device each, a join screen where each device presses a button to claim a slot, what happens when a controller disconnects or a player joins late, player colours and markers, spawns, a shared camera and a HUD per player, co-op or versus rules, catch-up mechanics, handicaps, knocked-out players, rounds and a results screen; on a handheld, a PC, a TV or a tablet with several controllers. Use for "add local co-op", "make it 2 player", "versus mode", "my friends want to play together on one screen", "two controllers on my tablet", or improving a local multiplayer game. For online play use online-netcode.
 ---
 
 # Local multiplayer
@@ -36,7 +36,10 @@ Follow the project's own rules first (its `AGENTS.md` or platform guide): they d
 - A marker above each character's head at all times in versus, and for 2 s after every spawn in co-op.
 
 ## 5. Fairness and fun
-- **Catch-up mechanics:** the leader is a bigger target, trailing players respawn faster or get better pickups, rubber-banding in racers; keep it subtle.
+- **Catch-up mechanics:** first play without any and see how fast a lead grows. If matches are decided early, start with help everyone can see: the leader is a bigger target, trailing players respawn faster or get better pickups, rubber-banding in racers.
+- **Keep the lead worth having:** the better player still wins most of the time, and falling behind on purpose never pays. Check both: do trailing players try to the end, and do leaders still feel rewarded?
+- **Mixed skill** (a parent and a child, a regular and a guest): offer a handicap the players set themselves, shown to everyone. A hidden one feels like cheating once it's noticed.
+- **Knocked-out players:** nobody sits out for long. Prefer a respawn or a revive; if being out is the point, keep the rest of the round short or give them a small part to play (nudge a hazard, haunt the arena), never one so good that players get knocked out on purpose. Time how long the first one out waits.
 - **Spawns:** spread evenly, never on top of an opponent, 1–2 s of invulnerability after respawn.
 - **Moments to shine:** individual stats on the results screen (most hits, longest combo, "clutch save").
 - **Readable chaos:** cap effects, keep each player's character distinct, and label who did what in big moments.
